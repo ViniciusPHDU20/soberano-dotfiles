@@ -116,14 +116,13 @@ hl.window_rule({
     no_focus = true,
 })
 
--- Layer Blur Rules (Wayle + Fuzzel)
+-- Layer Rules (Wayle + Fuzzel)
 hl.layer_rule({
     name = "wayle",
     match = { namespace = "^(wayle.*)$" },
-    no_anim = false,
-    ignore_alpha = 0.5,
-    blur = true,
-    blur_popups = true,
+    no_anim = true,
+    blur = false,
+    blur_popups = false,
 })
 
 hl.layer_rule({

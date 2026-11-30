@@ -22,7 +22,7 @@ hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
 hl.env("NVD_BACKEND", "direct")
 hl.config({
     cursor = {
-        no_hardware_cursors = true,
+        no_hardware_cursors = false,
         enable_hyprcursor = true,
     }
 })

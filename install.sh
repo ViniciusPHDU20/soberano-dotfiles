@@ -690,10 +690,11 @@ ln -sfn "$DOTFILES_DIR/scripts/soberano-livewallpaper.sh" "$HOME/.local/bin/live
 ln -sfn "$DOTFILES_DIR/scripts/soberano-hardware-menu.py" "$HOME/.local/bin/soberano-hardware-menu" 2>/dev/null || true
 ln -sfn "$DOTFILES_DIR/scripts/ScreenShot.sh" "$HOME/.local/bin/soberano-screenshot" 2>/dev/null || true
 ln -sfn "$DOTFILES_DIR/scripts/ScreenShot.sh" "$HOME/.local/bin/screenshot" 2>/dev/null || true
-for unit in "$DOTFILES_DIR"/config/systemd/user/*; do
-    [ -f "$unit" ] || continue
-    sed "s|%h/dotfiles|${DOTFILES_DIR}|g" "$unit" > "$CONFIG_DIR/systemd/user/$(basename "$unit")"
-done
+while IFS= read -r -d '' unit; do
+    rel_unit="${unit#"$DOTFILES_DIR/config/systemd/user/"}"
+    mkdir -p "$CONFIG_DIR/systemd/user/$(dirname "$rel_unit")"
+    sed "s|%h/dotfiles|${DOTFILES_DIR}|g" "$unit" > "$CONFIG_DIR/systemd/user/$rel_unit"
+done < <(find "$DOTFILES_DIR/config/systemd/user" -type f -print0)
 
 CONFIGS=(
     hypr
@@ -770,12 +771,13 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
 "\Zb\Z2O Soberano Dotfiles está pronto para uso!\ZB\Zn
 
 \ZbPrincipais Atalhos:\Zn
- • \ZbSuper + Q:\Zn         Abrir Terminal Kitty
+ • \ZbSuper + Enter:\Zn     Abrir Terminal Kitty
  • \ZbSuper + Espaço:\Zn    Lançador de Aplicativos (Fuzzel)
  • \ZbSuper + W:\Zn         Galeria de Wallpapers GTK4 (Cinema Studio)
  • \ZbSuper + Ctrl + B:\Zn  Seletor de Presets da Barra Wayle
  • \ZbSuper + Alt + S:\Zn   Alternar Shaders GLSL de Tela
- • \ZbSuper + M:\Zn         Cheat-Sheet de Teclas e Comandos
+ • \ZbSuper + M:\Zn         Gerenciador de Monitores & Hz (Display Picker)
+ • \ZbSuper + K:\Zn         Cheat-Sheet de Teclas e Comandos
 
 $([ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && echo "Para iniciar seu desktop agora mesmo, digite:\n   \Zb\Z2Hyprland\ZB\Zn" || echo "Sua sessão atual foi 100% atualizada sem reiniciar!")" \
         18 74

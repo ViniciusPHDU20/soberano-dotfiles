@@ -234,21 +234,20 @@ sync_symlinks_and_units() {
     ln -sfn "$DOTFILES_DIR/scripts/ScreenShot.sh" "$HOME/.local/bin/soberano-screenshot" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/ScreenShot.sh" "$HOME/.local/bin/screenshot" 2>/dev/null || true
 
-    # Sync updated systemd user units
+    # Sync updated systemd user units (including drop-ins like wayle.service.d/*.conf)
     local unit_updated=false
     if [ -d "$DOTFILES_DIR/config/systemd/user" ]; then
-        for unit in "$DOTFILES_DIR"/config/systemd/user/*; do
-            [ -f "$unit" ] || continue
-            local base
-            base="$(basename "$unit")"
-            local dst="$CONFIG_DIR/systemd/user/$base"
-            local tmp_unit="$BACKUP_DIR/$base.unit"
+        while IFS= read -r -d '' unit; do
+            local rel_unit="${unit#"$DOTFILES_DIR/config/systemd/user/"}"
+            local dst="$CONFIG_DIR/systemd/user/$rel_unit"
+            local tmp_unit="$BACKUP_DIR/unit_$(echo "$rel_unit" | tr '/' '_')"
             sed "s|%h/dotfiles|${DOTFILES_DIR}|g" "$unit" > "$tmp_unit"
+            mkdir -p "$(dirname "$dst")"
             if [ ! -f "$dst" ] || ! cmp -s "$tmp_unit" "$dst"; then
                 cp -f "$tmp_unit" "$dst"
                 unit_updated=true
             fi
-        done
+        done < <(find "$DOTFILES_DIR/config/systemd/user" -type f -print0)
     fi
 
     if [ "$unit_updated" = true ] && command -v systemctl >/dev/null 2>&1; then
@@ -321,7 +320,7 @@ if git -c gc.auto=0 pull --rebase origin "$BRANCH" --quiet 2>/dev/null; then
         fi
     fi
 
-    if [ "$WAYLE_RELOADED" = false ] && printf '%s\n' "$CHANGED_FILES" | grep -q "^config/wayle/"; then
+    if [ "$WAYLE_RELOADED" = false ] && printf '%s\n' "$CHANGED_FILES" | grep -qE "^(config/wayle/|config/systemd/user/wayle\.service\.d/)"; then
         if command -v systemctl >/dev/null 2>&1 && systemctl --user is-active --quiet wayle.service 2>/dev/null; then
             systemctl --user restart wayle.service >/dev/null 2>&1 || true
         fi

@@ -77,7 +77,7 @@ show = true
 left = ["dashboard", "hyprland-workspaces", "window-title"]
 center = ["clock", "media", "cava"]
 right = [
-    { name = "hardware", modules = ["custom-cpu", "custom-ram", "custom-storage"] },
+    { name = "hardware", modules = ["cpu", "ram", "storage"] },
     "weather",
     "volume",
     "microphone",
@@ -100,7 +100,7 @@ show = true
 left = ["dashboard", "hyprland-workspaces", "window-title"]
 center = []
 right = [
-    { name = "hardware", modules = ["custom-cpu", "custom-ram", "custom-storage"] },
+    { name = "hardware", modules = ["cpu", "ram", "storage"] },
     "weather",
     "volume",
     "custom-updates",
@@ -139,7 +139,7 @@ right = ["volume", "custom-updates", "notifications"]"""
 L_TELEMETRY = """[[bar.layout]]
 monitor = "*"
 show = true
-left = ["dashboard", "hyprland-workspaces", { name = "telemetry", modules = ["custom-cpu", "custom-ram", "custom-storage"] }]
+left = ["dashboard", "hyprland-workspaces", { name = "telemetry", modules = ["cpu", "ram", "storage"] }]
 center = ["window-title"]
 right = ["cava", "volume", "microphone", "network", "clock", "notifications"]"""
 
@@ -162,7 +162,7 @@ monitor = "*"
 show = true
 left = ["dashboard", "hyprland-workspaces", "window-title"]
 center = ["clock", "cava"]
-right = [{ name = "sys", modules = ["custom-cpu", "custom-ram"] }, "volume", "network", "custom-updates", "notifications"]"""
+right = [{ name = "sys", modules = ["cpu", "ram"] }, "volume", "network", "custom-updates", "notifications"]"""
 
 L_ARCHIPELAGO = """[[bar.layout]]
 monitor = "*"

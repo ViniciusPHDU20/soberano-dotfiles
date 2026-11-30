@@ -48,7 +48,8 @@ sed -i "s/^matugen-scheme = .*/matugen-scheme = \"${scheme}\"/" "$WAYLE_CFG"
 # Re-extract Matugen colors for both Wayle and system apps
 img=$(cat "$WALL_STATE" 2>/dev/null || echo "${HOME}/dotfiles/wallpapers/Anime-City-Night.png")
 if [ -f "$img" ]; then
-    wayle wallpaper set "$img" --monitor DP-1 >/dev/null 2>&1 || true
+    mon=$(hyprctl monitors -j 2>/dev/null | jq -r '.[0].name' 2>/dev/null || true)
+    [ -n "$mon" ] && wayle wallpaper set "$img" --monitor "$mon" >/dev/null 2>&1 || wayle wallpaper set "$img" >/dev/null 2>&1 || true
     matugen image "$img" -t "scheme-${scheme}" -m dark --prefer saturation --contrast -0.45 >/dev/null 2>&1 || true
 fi
 
