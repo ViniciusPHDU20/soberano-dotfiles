@@ -220,10 +220,11 @@ apply_live() {
     fi
 
     if [ -n "$preview" ] && [ -f "$preview" ]; then
-        local scheme
+        local scheme contrast
         scheme=$(cat "$SCHEME_FILE" 2>/dev/null || echo "vibrant")
+        contrast=$(cat "${XDG_CACHE_HOME:-$HOME/.cache}/soberano_matugen_contrast.txt" 2>/dev/null || echo "0.0")
         pkill -x matugen 2>/dev/null || true
-        matugen image "$preview" -t "scheme-${scheme}" -m dark --prefer saturation --contrast -0.45 >/dev/null 2>&1 || true
+        matugen image "$preview" --source-color-index 0 -t "scheme-${scheme}" -m dark --prefer saturation --contrast "$contrast" >/dev/null 2>&1 || true
         sed -i "s|^wallpaper = .*|wallpaper = \"$preview\"|" "${HOME}/dotfiles/config/wayle/config.toml" 2>/dev/null || true
         wayle wallpaper set "$preview" >/dev/null 2>&1 || true
     fi

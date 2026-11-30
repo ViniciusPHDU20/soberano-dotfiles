@@ -108,10 +108,12 @@ RUNTIME_FILES=(
     "config/btop/themes/matugen.theme"
     "config/fish/fish_variables"
     "config/fuzzel/colors.ini"
+    "config/hypr/config/animations.lua"
     "config/hypr/config/colors_dynamic.lua"
     "config/hypr/config/gaps_dynamic.lua"
     "config/hypr/config/monitors.lua"
     "config/hypr/config/hardware.lua"
+    "config/kitty/kitty.conf"
     "config/kitty/themes/matugen.conf"
     "config/wayle/config.toml"
 )

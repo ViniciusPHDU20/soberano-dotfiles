@@ -47,10 +47,11 @@ sed -i "s/^matugen-scheme = .*/matugen-scheme = \"${scheme}\"/" "$WAYLE_CFG"
 
 # Re-extract Matugen colors for both Wayle and system apps
 img=$(cat "$WALL_STATE" 2>/dev/null || echo "${HOME}/dotfiles/wallpapers/Anime-City-Night.png")
+contrast=$(cat "${XDG_CACHE_HOME:-$HOME/.cache}/soberano_matugen_contrast.txt" 2>/dev/null || echo "0.0")
 if [ -f "$img" ]; then
     mon=$(hyprctl monitors -j 2>/dev/null | jq -r '.[0].name' 2>/dev/null || true)
     [ -n "$mon" ] && wayle wallpaper set "$img" --monitor "$mon" >/dev/null 2>&1 || wayle wallpaper set "$img" >/dev/null 2>&1 || true
-    matugen image "$img" -t "scheme-${scheme}" -m dark --prefer saturation --contrast -0.45 >/dev/null 2>&1 || true
+    matugen image "$img" --source-color-index 0 -t "scheme-${scheme}" -m dark --prefer saturation --contrast "$contrast" >/dev/null 2>&1 || true
 fi
 
 notify-send -u low -a "Soberano" "󰏘 Esquema Matugen" "Ativado: ${scheme}" 2>/dev/null || true

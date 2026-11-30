@@ -8,6 +8,7 @@ set -euo pipefail
 WALL_DIR="${HOME}/dotfiles/wallpapers"
 STATE_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/soberano_wallpaper.txt"
 SCHEME_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/soberano_matugen_scheme.txt"
+CONTRAST_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/soberano_matugen_contrast.txt"
 PICKER_BIN="${HOME}/dotfiles/scripts/wallpaper-picker-rs"
 
 get_monitor() {
@@ -58,9 +59,10 @@ apply_wallpaper() {
     awww img "$img" --transition-type grow --transition-fps 144 >/dev/null 2>&1 || true
 
     # Synchronous Matugen color extraction
-    local scheme
+    local scheme contrast
     scheme=$(cat "$SCHEME_FILE" 2>/dev/null || echo "vibrant")
-    matugen image "$img" -t "scheme-${scheme}" -m dark --prefer saturation --contrast -0.45 >/dev/null 2>&1 || true
+    contrast=$(cat "$CONTRAST_FILE" 2>/dev/null || echo "0.0")
+    matugen image "$img" --source-color-index 0 -t "scheme-${scheme}" -m dark --prefer saturation --contrast "$contrast" >/dev/null 2>&1 || true
 
     notify-send -u low -a "Soberano" "󰸉 Wallpaper & Matugen" "$(basename "$img") (${scheme})" 2>/dev/null || true
 }

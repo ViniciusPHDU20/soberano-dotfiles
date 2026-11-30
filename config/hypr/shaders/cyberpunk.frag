@@ -9,8 +9,8 @@ void main() {
     vec2 dir = uv - center;
     float dist = length(dir);
 
-    // Radial aberration: strongest towards outer edges
-    float strength = pow(dist, 2.0) * 0.012;
+    // Gentle radial edge aberration (keeps text crisp across center/mid-screen)
+    float strength = pow(dist, 2.4) * 0.0045;
 
     float r = texture2D(tex, uv - dir * strength).r;
     float g = texture2D(tex, uv).g;
@@ -18,12 +18,10 @@ void main() {
 
     vec3 col = vec3(r, g, b);
 
-    // Electric neon tint: subtle cyan/magenta pop
-    col.r *= 1.04;
-    col.b *= 1.06;
-
-    // Slight contrast pop
-    col = clamp(((col - 0.5) * 1.1) + 0.5, 0.0, 1.0);
+    // Subtle cyan/magenta neon lift + deep blacks without clipping highlights
+    col.r *= 1.03;
+    col.b *= 1.05;
+    col = clamp(((col - 0.5) * 1.06) + 0.5, 0.0, 1.0);
 
     gl_FragColor = vec4(col, 1.0);
 }
