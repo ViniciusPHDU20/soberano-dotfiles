@@ -118,10 +118,9 @@ backup_tracked_edits() {
         git ls-files --others --exclude-standard 2>/dev/null || true
     )
     # Os overrides do cliente são ignorados pelo git; entram sempre na cópia.
-    for rel in config/hypr/config/user_variables.lua \
-               config/hypr/config/user_rules.lua \
-               config/hypr/config/user_binds.lua; do
-        [ -f "$DOTFILES_DIR/$rel" ] && files+=("$rel")
+    for rel in "$DOTFILES_DIR"/config/hypr/config/user_*.lua; do
+        [ -f "$rel" ] || continue
+        files+=("${rel#"$DOTFILES_DIR/"}")
     done
     [ ${#files[@]} -gt 0 ] || return 0
 
