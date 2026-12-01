@@ -53,8 +53,8 @@ esac
 theme="$(cat "$THEME_STATE" 2>/dev/null || true)"
 [ -n "$theme" ] || theme="nordic-slate"
 
-sound="${SOUNDS_DIR}/${theme}/${event}.ogg"
-[ -f "$sound" ] || sound="${SOUNDS_DIR}/nordic-slate/${event}.ogg"
+sound="${SOUNDS_DIR}/${theme}/${event}.opus"
+[ -f "$sound" ] || sound="${SOUNDS_DIR}/nordic-slate/${event}.opus"
 [ -f "$sound" ] || exit 0
 
 # Debounce per event: volume keys repeat, menus open/close in bursts.

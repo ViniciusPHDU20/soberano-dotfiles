@@ -246,7 +246,7 @@ soberano-dotfiles/
 │   ├── soberano-livewallpaper.sh # Motor de Live Wallpapers (Steam Wallpaper Engine + Matugen)
 │   ├── soberano-hw-lib.sh        # Camada de hardware compartilhada (governor, EPP, tetos por núcleo, GPU)
 │   ├── soberano-power-profile.sh # Perfis de energia eco / balanced / compute / game
-│   ├── soberano-sounds-gen.sh    # Gerador do pack de 150 sons (15 temas × 10 eventos via sox)
+│   ├── soberano-sounds-gen.sh    # Gerador do pack de 150 sons (sox + Opus, 32 kbps mono)
 │   ├── soberano-sound.sh         # Reprodutor de um evento do tema ativo (debounce + guarda fullscreen)
 │   ├── soberano-soundd.py        # Daemon de eventos do Hyprland + notificações do D-Bus
 │   ├── WallpaperSelect.sh        # Seletor de Wallpaper Estático + Matugen
@@ -256,7 +256,7 @@ soberano-dotfiles/
 │   ├── GameMode.sh               # Modo de baixa latência para jogos
 │   └── KeyBinds.sh               # HUD de atalhos interativo
 ├── sounds/
-│   └── themes/             # 15 packs × 10 eventos (.ogg, 48 kHz) regerados por soberano-sounds-gen.sh
+│   └── themes/             # 15 packs × 10 eventos (.opus 48 kHz mono, 136 KB) gerados por soberano-sounds-gen.sh
 ├── wallpapers/             # Biblioteca curada de papéis de parede dinâmicos
 └── install.sh              # Instalador TUI Gentoo-Style com autoprobing
 ```

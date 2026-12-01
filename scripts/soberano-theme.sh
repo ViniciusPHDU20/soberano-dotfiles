@@ -313,7 +313,7 @@ case "$id" in
         ;;
 esac
 
-# Slug do pack de interação: sounds/themes/<slug>/{theme,open,close,...}.ogg
+# Slug do pack de interação: sounds/themes/<slug>/{theme,open,close,...}.opus
 declare -a sound_slugs=(
     "nordic-slate" "cyberpunk-glow" "catppuccin-velvet" "japanese-minimalist"
     "everforest-mist" "crimson-eclipse" "aurora-soundstage" "tokyo-sakura"
@@ -321,7 +321,7 @@ declare -a sound_slugs=(
     "archipelago-float" "macos-dock" "stealth-dark"
 )
 SOUND_THEME="${sound_slugs[$((id - 1))]}"
-THEME_SOUND="$SOUNDS_DIR/${SOUND_THEME}/theme.ogg"
+THEME_SOUND="$SOUNDS_DIR/${SOUND_THEME}/theme.opus"
 
 mkdir -p "$CACHE_DIR"
 echo "$id"              > "$THEME_STATE"

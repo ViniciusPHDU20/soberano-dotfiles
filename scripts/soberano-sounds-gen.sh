@@ -17,7 +17,7 @@
 #   tail        reverb amount (0 = dry)
 #
 # Output: sounds/themes/<slug>/{theme,open,close,workspace,notify,error,
-#                               volume,mute,shot,lock}.ogg
+#                               volume,mute,shot,lock}.opus
 # Run:    ./scripts/soberano-sounds-gen.sh [--force]
 # ==============================================================================
 set -euo pipefail
@@ -29,11 +29,16 @@ OUT="${DOTFILES_DIR}/sounds/themes"
 FORCE="${1:-}"
 
 command -v sox >/dev/null 2>&1 || { echo "sox ausente" >&2; exit 1; }
+command -v ffmpeg >/dev/null 2>&1 || { echo "ffmpeg ausente" >&2; exit 1; }
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 RATE=48000
+# Opus mono: a 30ms blip in Vorbis costs 4.5 kB because the codebook header
+# dwarfs the samples. Opus headers are ~250 B, so the pack is payload, not
+# metadata. 32k mono is transparent for this material and 3-10x smaller.
+BITRATE=32k
 EVENTS=(theme open close workspace notify error volume mute shot lock)
 
 # slug | wave | r2 | r3 | atk | spd | drop | lp | hp | drive | tail | base
@@ -157,7 +162,8 @@ for row in "${THEMES[@]}"; do
     mkdir -p "$dir"
 
     for ev in "${EVENTS[@]}"; do
-        dst="$dir/$ev.ogg"
+        dst="$dir/$ev.opus"
+        rm -f "$dir/$ev.ogg"
         if [ -f "$dst" ] && [ "$FORCE" != "--force" ]; then
             continue
         fi
@@ -172,7 +178,9 @@ for row in "${THEMES[@]}"; do
         [ "$tail" -gt 0 ] && chain+=(gain -4 reverb "$tail" 50)
         chain+=(norm -9)
 
-        sox "$TMP/raw.wav" -r "$RATE" -c 2 "$dst" "${chain[@]}"
+        sox "$TMP/raw.wav" -r "$RATE" -c 1 "$TMP/proc.wav" "${chain[@]}"
+        ffmpeg -hide_banner -loglevel error -y -i "$TMP/proc.wav" \
+            -c:a libopus -b:a "$BITRATE" -ac 1 -application audio "$dst"
         total=$((total + 1))
     done
     printf "  %-24s %2d eventos\n" "$slug" "${#EVENTS[@]}"
