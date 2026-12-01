@@ -53,6 +53,9 @@ Scope {
                 target: GlobalStates
                 function onOverviewOpenChanged() {
                     if (GlobalStates.overviewOpen) {
+                        // Relê a paleta do Matugen a cada abertura: o cache muda
+                        // quando o tema troca e o overview fica residente.
+                        Appearance.refresh();
                         delayedGrabTimer.start();
                     }
                 }

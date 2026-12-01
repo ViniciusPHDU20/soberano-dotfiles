@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import "functions"
 
 Singleton {
@@ -144,5 +145,70 @@ Singleton {
 
     sizes: QtObject {
         property real elevationMargin: 10
+    }
+
+    // Paleta viva do Matugen. O Wayle já extrai as cores do wallpaper e mantém
+    // este cache; o overview lê o mesmo arquivo em vez de carregar um tema fixo.
+    FileView {
+        id: matugenFile
+        path: Quickshell.env("HOME") + "/.cache/wayle/matugen-colors.json"
+        watchChanges: true
+        preload: true
+        printErrors: false
+        onLoaded: root.applyMatugenColors()
+        onTextChanged: root.applyMatugenColors()
+    }
+
+    function applyMatugenColors() {
+        if (!root.m3colors) return;
+
+        const raw = matugenFile.text();
+        if (!raw) return;
+
+        let data;
+        try {
+            data = JSON.parse(raw);
+        } catch (e) {
+            return;
+        }
+
+        const colors = data && data.colors;
+        if (!colors) return;
+
+        const pick = (name, fallback) => {
+            const entry = colors[name];
+            const value = entry && entry.default && entry.default.color;
+            return value ? value : fallback;
+        };
+
+        root.m3colors.m3primary = pick("primary", root.m3colors.m3primary);
+        root.m3colors.m3onPrimary = pick("on_primary", root.m3colors.m3onPrimary);
+        root.m3colors.m3primaryContainer = pick("primary_container", root.m3colors.m3primaryContainer);
+        root.m3colors.m3onPrimaryContainer = pick("on_primary_container", root.m3colors.m3onPrimaryContainer);
+        root.m3colors.m3secondary = pick("secondary", root.m3colors.m3secondary);
+        root.m3colors.m3onSecondary = pick("on_secondary", root.m3colors.m3onSecondary);
+        root.m3colors.m3secondaryContainer = pick("secondary_container", root.m3colors.m3secondaryContainer);
+        root.m3colors.m3onSecondaryContainer = pick("on_secondary_container", root.m3colors.m3onSecondaryContainer);
+        root.m3colors.m3background = pick("background", root.m3colors.m3background);
+        root.m3colors.m3onBackground = pick("on_background", root.m3colors.m3onBackground);
+        root.m3colors.m3surface = pick("surface", root.m3colors.m3surface);
+        root.m3colors.m3surfaceContainerLow = pick("surface_container_low", root.m3colors.m3surfaceContainerLow);
+        root.m3colors.m3surfaceContainer = pick("surface_container", root.m3colors.m3surfaceContainer);
+        root.m3colors.m3surfaceContainerHigh = pick("surface_container_high", root.m3colors.m3surfaceContainerHigh);
+        root.m3colors.m3surfaceContainerHighest = pick("surface_container_highest", root.m3colors.m3surfaceContainerHighest);
+        root.m3colors.m3onSurface = pick("on_surface", root.m3colors.m3onSurface);
+        root.m3colors.m3surfaceVariant = pick("surface_variant", root.m3colors.m3surfaceVariant);
+        root.m3colors.m3onSurfaceVariant = pick("on_surface_variant", root.m3colors.m3onSurfaceVariant);
+        root.m3colors.m3inverseSurface = pick("inverse_surface", root.m3colors.m3inverseSurface);
+        root.m3colors.m3inverseOnSurface = pick("inverse_on_surface", root.m3colors.m3inverseOnSurface);
+        root.m3colors.m3outline = pick("outline", root.m3colors.m3outline);
+        root.m3colors.m3outlineVariant = pick("outline_variant", root.m3colors.m3outlineVariant);
+        root.m3colors.m3shadow = pick("shadow", root.m3colors.m3shadow);
+    }
+
+    // Releitura sob demanda. O FileView não acompanha de forma confiável as
+    // reescritas do Wayle, então o overview relê ao abrir.
+    function refresh() {
+        matugenFile.reload();
     }
 }
