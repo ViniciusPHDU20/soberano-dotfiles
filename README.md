@@ -61,6 +61,7 @@ No login, o bundle ativo toca a própria assinatura (`theme.opus`) uma vez, depo
   - Comando direto `soberano-update` no terminal.
 - **Wayle Desktop Shell (Rust)**:
   - 15 bundles visuais completos alternáveis instantaneamente via `Super + Ctrl + B` (Floating Pill, Cyber Blade, Dynamic Island, macOS Dock, Audiophile Soundstage, etc.).
+  - 18 presets de geometria da barra via `WayleBarPresetSelect.sh`, do Floating Pill ao Cockpit Split Dual-Surface; o preset 18 sobe a barra inferior nativa `soberano-cockpit-bar-rs`.
 - **Material You Engine (Matugen)**:
   - Extração harmônica de cores em tempo real via algoritmo Material Design 3 (`Super + Alt + B`).
   - Papéis de parede sem croma (P&B, monocromáticos) usam um fallback neutro; o azul padrão do Matugen não entra mais no lugar da cor do wallpaper.
@@ -81,6 +82,7 @@ O Soberano Dotfiles abandonou deliberadamente soluções obsoletas baseadas em J
 ### 2. Utilitários Nativos Soberano (`tools/` em Rust + GTK4)
 - **`wallpaper-picker-rs` (Super + W)**: Seletor de papéis de parede ultrarrápido com renderização assíncrona de miniaturas na GPU e extração instantânea via Matugen.
 - **`display-picker-rs` (Super + M)**: Gerenciador gráfico de monitores, resoluções, taxas de atualização (Hz) e escala HiDPI. Utiliza `gtk4::WindowHandle` integrado à GPU do Hyprland, eliminando qualquer atraso de arrasto do cursor (movimentação 1:1 com latência zero).
+- **`soberano-cockpit-bar-rs` (Preset 18)**: Barra inferior GTK4 `layer-shell` do bundle Cockpit Split Dual-Surface — relógio com calendário, notificações, volume e rede em ilhas. Sobe e desce junto com o preset 18 e herda a paleta do Matugen via `~/.config/gtk-4.0/gtk.css`, sem extração de cor própria.
 - **Compilação Otimizada no Cliente (`target-cpu=native`)**: Durante a instalação via `install.sh`, as ferramentas são compiladas ou executadas especificamente para a microarquitetura da CPU do usuário (Zen 4/5, Raptor Lake, Arrow Lake) tirando proveito de instruções vetoriais como **AVX-512, AVX2 e FMA**.
 - **Organização Modular da Suíte Nativa**: Todo o código-fonte das ferramentas em Rust (`display-picker-rs`, `wallpaper-picker-rs` e `soberano-cockpit-bar-rs`) é mantido unificado em `tools/`, facilitando auditorias, builds incrementais e atualizações cirúrgicas.
 
@@ -260,10 +262,11 @@ soberano-dotfiles/
 │   ├── soberano-sound-menu.sh    # Menu Fuzzel do controle de sons
 │   ├── WallpaperSelect.sh        # Seletor de Wallpaper Estático + Matugen
 │   ├── MatugenSchemeSelect.sh    # Seletor de Esquemas de Cores
-│   ├── WayleBarPresetSelect.sh   # Seletor dos 10 Presets do Wayle
+│   ├── WayleBarPresetSelect.sh   # Seletor dos 18 presets da barra (Cockpit no 18)
 │   ├── HyprAnimationsSelector.sh # Perfis de física e animações
 │   ├── GameMode.sh               # Modo de baixa latência para jogos
 │   └── KeyBinds.sh               # HUD de atalhos interativo
+├── tools/                  # Crates Rust: wallpaper-picker-rs, display-picker-rs e soberano-cockpit-bar-rs
 ├── sounds/
 │   └── themes/             # 15 packs × 10 eventos (.opus 48 kHz mono, 136 KB) gerados por soberano-sounds-gen.sh
 ├── wallpapers/             # Biblioteca curada de papéis de parede dinâmicos
