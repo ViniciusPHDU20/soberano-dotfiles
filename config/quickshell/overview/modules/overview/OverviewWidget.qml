@@ -40,7 +40,7 @@ Item {
     property int workspaceZ: 0
     property int windowZ: 1
     property int windowDraggingZ: 99999
-    property real workspaceSpacing: 5
+    property real workspaceSpacing: 10
 
     property int draggingFromWorkspace: -1
     property int draggingTargetWorkspace: -1
@@ -56,13 +56,13 @@ Item {
     }
     Rectangle { // Background
         id: overviewBackground
-        property real padding: 10
+        property real padding: 14
         anchors.fill: parent
         anchors.margins: Appearance.sizes.elevationMargin
 
         implicitWidth: workspaceColumnLayout.implicitWidth + padding * 2
         implicitHeight: workspaceColumnLayout.implicitHeight + padding * 2
-        radius: Appearance.rounding.screenRounding * root.scale + padding
+        radius: Appearance.rounding.large
         color: Appearance.colors.colLayer0
         border.width: 1
         border.color: Appearance.colors.colLayer0Border
@@ -87,16 +87,30 @@ Item {
                             property int colIndex: index
                             property int workspaceValue: root.workspaceGroup * workspacesShown + rowIndex * Config.options.overview.columns + colIndex + 1
                             property color defaultWorkspaceColor: Appearance.colors.colLayer1
-                            property color hoveredWorkspaceColor: ColorUtils.mix(defaultWorkspaceColor, Appearance.colors.colLayer1Hover, 0.1)
+                            property color hoveredWorkspaceColor: Appearance.colors.colLayer1Hover
                             property color hoveredBorderColor: Appearance.colors.colLayer2Hover
                             property bool hoveredWhileDragging: false
+                            property bool isActive: workspaceValue === (root.monitor.activeWorkspace?.id ?? -1)
 
                             implicitWidth: root.workspaceImplicitWidth
                             implicitHeight: root.workspaceImplicitHeight
-                            color: hoveredWhileDragging ? hoveredWorkspaceColor : defaultWorkspaceColor
-                            radius: Appearance.rounding.screenRounding * root.scale
-                            border.width: 2
-                            border.color: hoveredWhileDragging ? hoveredBorderColor : "transparent"
+                            color: (hoveredWhileDragging || hoverHandler.hovered) ? hoveredWorkspaceColor : defaultWorkspaceColor
+                            radius: Appearance.rounding.small + 2
+                            border.width: 1
+                            border.color: (hoveredWhileDragging || hoverHandler.hovered)
+                                ? hoveredBorderColor
+                                : ColorUtils.transparentize(Appearance.m3colors.m3outlineVariant, 0.72)
+
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: Appearance.animationCurves.expressiveEffectsDuration
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
+
+                            HoverHandler {
+                                id: hoverHandler
+                            }
 
                             StyledText {
                                 anchors.centerIn: parent
@@ -106,7 +120,9 @@ Item {
                                     weight: Font.DemiBold
                                     family: Appearance.font.family.expressive
                                 }
-                                color: ColorUtils.transparentize(Appearance.colors.colOnLayer1, 0.8)
+                                color: workspace.isActive
+                                    ? ColorUtils.transparentize(Appearance.colors.colOnLayer1, 0.45)
+                                    : ColorUtils.transparentize(Appearance.colors.colOnLayer1, 0.82)
                                 horizontalAlignment: Text.AlignHCenter
                                 verticalAlignment: Text.AlignVCenter
                             }
@@ -300,13 +316,13 @@ Item {
                 property int activeWorkspaceColIndex: (activeWorkspaceInGroup - 1) % Config.options.overview.columns
                 x: (root.workspaceImplicitWidth + workspaceSpacing) * activeWorkspaceColIndex
                 y: (root.workspaceImplicitHeight + workspaceSpacing) * activeWorkspaceRowIndex
-                z: root.windowZ
+                z: root.windowDraggingZ - 1
                 width: root.workspaceImplicitWidth
                 height: root.workspaceImplicitHeight
-                color: "transparent"
-                radius: Appearance.rounding.screenRounding * root.scale
+                color: ColorUtils.transparentize(Appearance.colors.colPrimary, 0.93)
+                radius: Appearance.rounding.small + 2
                 border.width: 2
-                border.color: root.activeBorderColor
+                border.color: ColorUtils.transparentize(root.activeBorderColor, 0.15)
                 Behavior on x {
                     animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
                 }
