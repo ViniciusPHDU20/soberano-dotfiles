@@ -45,7 +45,10 @@ case "$event" in
             fs="$(hyprctl -j activewindow 2>/dev/null \
                 | grep -o '"fullscreen":[[:space:]]*[0-9]*' \
                 | grep -o '[0-9]*$' | head -1)"
-            [ "${fs:-0}" != "0" ] && exit 0
+            # Sem janela ativa o JSON vem vazio: ausência não é fullscreen.
+            if [ -n "$fs" ] && [ "$fs" != "0" ]; then
+                exit 0
+            fi
         fi
         ;;
 esac
@@ -66,10 +69,20 @@ if [ $(( now - last )) -lt "$DEBOUNCE_MS" ]; then
 fi
 printf '%s' "$now" > "$stamp"
 
-if command -v pw-play >/dev/null 2>&1; then
-    (pw-play --volume "$VOLUME" "$sound" >/dev/null 2>&1 &)
-elif command -v paplay >/dev/null 2>&1; then
-    (paplay --volume "$(awk -v v="$VOLUME" 'BEGIN{printf "%d", v*65536}')" "$sound" >/dev/null 2>&1 &)
-else
-    exit 0
-fi
+# Playback cascade. pw-play is the fast path; the plain retry covers a
+# pw-play that rejects --volume; paplay covers PulseAudio; ffplay covers a
+# libsndfile without Opus. One fork: the whole chain runs in the background.
+(
+    if command -v pw-play >/dev/null 2>&1; then
+        pw-play --volume "$VOLUME" "$sound" >/dev/null 2>&1 && exit 0
+        pw-play "$sound" >/dev/null 2>&1 && exit 0
+    fi
+    if command -v paplay >/dev/null 2>&1; then
+        paplay --volume "$(awk -v v="$VOLUME" 'BEGIN{printf "%d", v*65536}')" "$sound" >/dev/null 2>&1 && exit 0
+        paplay "$sound" >/dev/null 2>&1 && exit 0
+    fi
+    if command -v ffplay >/dev/null 2>&1; then
+        ffplay -nodisp -autoexit -loglevel quiet \
+            -volume "$(awk -v v="$VOLUME" 'BEGIN{printf "%d", v*100}')" "$sound" >/dev/null 2>&1
+    fi
+) >/dev/null 2>&1 &

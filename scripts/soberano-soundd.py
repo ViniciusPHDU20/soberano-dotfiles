@@ -4,9 +4,13 @@
 #
 # Hyprland 0.57 (Lua config) no longer writes the legacy socket2 event stream,
 # and the Lua `hl.on("window.open")` handlers only bind on a fresh compositor
-# start — not on `hyprctl reload`. So the daemon diffs Hyprland state instead:
-# two `hyprctl -j` calls at 4 Hz (~2ms each), which costs under 2% of one core
-# and works identically before and after a reload.
+# start — not on `hyprctl reload`. So the daemon diffs Hyprland state instead.
+#
+# The state comes straight from the command socket (`.socket.sock`), not from
+# `hyprctl`: one connect, one write, one read. No fork/exec every 150 ms, which
+# is what keeps this at a fraction of a percent of a core on weak hardware.
+# If the socket is missing (older build, different runtime dir), it falls back
+# to spawning hyprctl, so the feature degrades instead of dying.
 #
 #   new window address   -> open
 #   address gone         -> close
@@ -14,16 +18,18 @@
 #   Notify on the bus    -> notify
 #
 # Every event goes through soberano-sound.sh, which resolves the active theme,
-# debounces, and stays quiet over a fullscreen window (game or video).
+# debounces and stays quiet over a fullscreen window.
 #
 # Start: exec-once from autostart.lua. Single instance via flock.
 # ==============================================================================
 from __future__ import annotations
 
 import fcntl
+import glob
 import json
 import os
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -35,9 +41,11 @@ SCRIPT = HOME / "dotfiles" / "scripts" / "soberano-sound.sh"
 RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "soberano-sound"
 LOG = RUNTIME / "daemon.log"
 
-INTERVAL = 0.25          # poll period
+INTERVAL = 0.15          # poll period
 MIN_GAP = 0.060          # global floor between two spawns
 HYPRCTL = "hyprctl"
+
+_socket_path: Path | None = None
 
 
 def log(msg: str) -> None:
@@ -64,22 +72,60 @@ def play(event: str) -> None:
         log(f"spawn {event}: {exc}")
 
 
+def find_socket() -> Path | None:
+    """Locate the compositor command socket, cached after the first hit."""
+    global _socket_path
+    if _socket_path and _socket_path.exists():
+        return _socket_path
+
+    base = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")) / "hypr"
+    sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
+    candidates = []
+    if sig:
+        candidates.append(base / sig / ".socket.sock")
+    candidates.extend(Path(p) for p in glob.glob(str(base / "*" / ".socket.sock")))
+    candidates = [c for c in candidates if c.exists()]
+    if not candidates:
+        _socket_path = None
+        return None
+    _socket_path = max(candidates, key=lambda p: p.stat().st_mtime)
+    return _socket_path
+
+
+def query_socket(command: str) -> bytes:
+    sock_path = find_socket()
+    if sock_path is None:
+        raise OSError("sem socket do compositor")
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+        sock.settimeout(0.5)
+        sock.connect(str(sock_path))
+        sock.sendall(b"j/" + command.encode())
+        chunks = []
+        while True:
+            chunk = sock.recv(65536)
+            if not chunk:
+                break
+            chunks.append(chunk)
+    return b"".join(chunks)
+
+
 def hypr(query: str):
-    try:
-        out = subprocess.run(
-            [HYPRCTL, "-j", query],
-            capture_output=True,
-            text=True,
-            timeout=2.0,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return None
-    if out.returncode != 0 or not out.stdout.strip():
-        return None
-    try:
-        return json.loads(out.stdout)
-    except json.JSONDecodeError:
-        return None
+    for read in (query_socket, None):
+        try:
+            raw = read(query) if read else subprocess.run(
+                [HYPRCTL, "-j", query],
+                capture_output=True,
+                timeout=2.0,
+            ).stdout
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if not raw or not raw.strip():
+            continue
+        try:
+            return json.loads(raw)
+        except json.JSONDecodeError:
+            continue
+    return None
 
 
 def snapshot():
@@ -111,18 +157,16 @@ def watch_windows() -> None:
 
         now = time.monotonic()
         events = []
-        opened = addr - prev_addr
-        closed = prev_addr - addr
-        if opened:
-            events.append(("open", len(opened)))
-        if closed:
-            events.append(("close", len(closed)))
+        if addr - prev_addr:
+            events.append("open")
+        if prev_addr - addr:
+            events.append("close")
         if ws != prev_ws and ws is not None:
-            events.append(("workspace", 1))
+            events.append("workspace")
 
         prev_addr, prev_ws = addr, ws
 
-        for event, _count in events:
+        for event in events:
             if now - last < MIN_GAP:
                 break
             last = now
@@ -182,6 +226,7 @@ def main() -> int:
     signal.signal(signal.SIGINT, stop)
 
     log("start")
+    log(f"socket {find_socket() or 'indisponível, usando hyprctl'}")
     threading.Thread(target=watch_notifications, daemon=True).start()
     watch_windows()
     return 0
