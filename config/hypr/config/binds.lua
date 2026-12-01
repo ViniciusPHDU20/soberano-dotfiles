@@ -221,8 +221,8 @@ hl.bind(mainMod .. " + V",           hl.dsp.exec_cmd("cliphist list | fuzzel --d
 -- Refresh Wayle UI
 hl.bind(mainMod .. " + ALT + R",     hl.dsp.exec_cmd("systemctl --user restart wayle.service"))
 
--- Workspace Overview (Quickshell)
-hl.bind(mainMod .. " + A",           hl.dsp.exec_cmd(scriptsDir .. "/OverviewToggle.sh"))
+-- Workspace Overview (nativo, GTK4)
+hl.bind(mainMod .. " + A",           hl.dsp.exec_cmd(scriptsDir .. "/soberano-overview.sh"))
 
 -- Keybindings Visual HUD
 hl.bind(mainMod .. " + SHIFT + K",   hl.dsp.exec_cmd(scriptsDir .. "/KeyBinds.sh"))

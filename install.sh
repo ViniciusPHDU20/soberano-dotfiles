@@ -706,7 +706,6 @@ CONFIGS=(
     btop
     fastfetch
     fish
-    quickshell
     swappy
 )
 

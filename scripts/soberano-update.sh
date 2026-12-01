@@ -208,7 +208,7 @@ sync_symlinks_and_units() {
     mkdir -p "$CONFIG_DIR" "$CONFIG_DIR/systemd/user" "$HOME/.local/bin"
 
     # Ensure all config subdirectories are linked into ~/.config
-    local configs=(hypr wayle matugen fuzzel kitty btop fastfetch fish quickshell swappy)
+    local configs=(hypr wayle matugen fuzzel kitty btop fastfetch fish swappy)
     for dir in "${configs[@]}"; do
         [ -d "$DOTFILES_DIR/config/$dir" ] || continue
         local target="${CONFIG_DIR}/${dir}"
