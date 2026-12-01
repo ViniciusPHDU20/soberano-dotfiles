@@ -169,6 +169,42 @@ check_hypr_config() {
         "critical"
 }
 
+# Updaters anteriores ao backup de runtime podiam deixar o índice não
+# resolvido (`git stash pop` falhou e ninguém olhou). Sem isso, todo pull
+# seguinte falha e a máquina fica presa numa versão antiga para sempre.
+recover_unmerged_tree() {
+    git ls-files -u 2>/dev/null | grep -q . || return 0
+
+    local ts dir rel
+    ts="$(date +%Y%m%d-%H%M%S)"
+    dir="$STATE_DIR/backups/${ts}-conflito"
+    mkdir -p "$dir/files" 2>/dev/null || return 0
+
+    while IFS= read -r rel; do
+        [ -n "$rel" ] || continue
+        [ -f "$DOTFILES_DIR/$rel" ] || continue
+        mkdir -p "$dir/files/$(dirname "$rel")"
+        cp -a "$DOTFILES_DIR/$rel" "$dir/files/$rel" 2>/dev/null || true
+    done < <(
+        git diff --name-only HEAD 2>/dev/null || true
+        git diff --name-only --diff-filter=U 2>/dev/null || true
+    )
+    git diff HEAD --binary > "$dir/working-tree.patch" 2>/dev/null || true
+    git stash show -p --binary "stash@{0}" > "$dir/stash-0.patch" 2>/dev/null || true
+    git stash list > "$dir/stashes.txt" 2>/dev/null || true
+    printf 'recuperado em %s, HEAD %s\n' "$(date -Is)" "$(git rev-parse --short HEAD 2>/dev/null || echo '?')" \
+        > "$dir/LEIA-ME.txt"
+
+    git reset --hard HEAD --quiet 2>/dev/null || true
+    EDIT_BACKUP_DIR="$dir"
+    mkdir -p "$STATE_DIR" 2>/dev/null || true
+    printf '%s\n' "$dir" > "$STATE_DIR/last-edit-backup"
+    prune_edit_backups
+    notify "Conflitos antigos recuperados" \
+        "Restos de uma atualização anterior foram limpos. Suas edições estão em ${dir} e no git stash. O desktop volta a receber atualizações." \
+        "normal"
+}
+
 # O updater mudou no pull? Re-executa o arquivo recém-chegado e deixa a lógica
 # nova terminar o serviço na mesma execução, sem esperar o próximo ciclo.
 reexec_if_updater_changed() {
@@ -219,6 +255,8 @@ fi
 if [ -f ".git/MERGE_HEAD" ]; then
     git merge --abort 2>/dev/null || true
 fi
+
+recover_unmerged_tree
 
 BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || echo "")
 if [ -z "$BRANCH" ]; then
