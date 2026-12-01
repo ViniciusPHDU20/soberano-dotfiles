@@ -1,0 +1,39 @@
+# Suíte Nativa Soberano (`tools/`)
+
+Quatro crates em Rust + GTK4 que substituem shell web, Electron e scripts de terceiros. Nenhum deles carrega runtime JavaScript: são binários nativos falando direto com Wayland, Hyprland e D-Bus.
+
+| Crate | O que faz | Como é disparado | Binário publicado |
+| :--- | :--- | :--- | :--- |
+| [`soberano-overview-rs`](soberano-overview-rs/README.md) | Grid de workspaces com miniaturas ao vivo, arrasto de janelas e teclado | `Super + A` → `scripts/soberano-overview.sh` | `scripts/soberano-overview-rs` |
+| [`wallpaper-picker-rs`](wallpaper-picker-rs/README.md) | Cofre de wallpapers com preview, categorias e Matugen na aplicação | `Super + W` → `scripts/WallpaperSelect.sh` | `scripts/wallpaper-picker-rs` |
+| [`display-picker-rs`](display-picker-rs/README.md) | Resolução, Hz, escala e posição por monitor, com arrasto 1:1 | `Super + M` | `scripts/display-picker-rs` |
+| [`soberano-cockpit-bar-rs`](soberano-cockpit-bar-rs/README.md) | Barra inferior do preset 18 (Cockpit Split Dual-Surface) | `WayleBarPresetSelect.sh` no preset 18 | `scripts/soberano-cockpit-bar-rs` |
+
+## Build
+
+```bash
+./tools/build.sh                                  # interativo: recompila todos
+./tools/build.sh --only soberano-overview-rs      # um crate
+./tools/build.sh --if-stale                       # só o que mudou (usado pelo updater)
+./tools/build.sh --force --no-sudo                # força, sem pedir senha
+```
+
+O `build.sh` detecta a microarquitetura da CPU, exporta `RUSTFLAGS="-C target-cpu=native"`, compila em `target/release/` e copia o resultado para `scripts/<crate>` — que é o caminho que os binds e o `install.sh` usam.
+
+## Artefato commitado x build local
+
+- O binário versionado em `scripts/` é **portátil** (`x86-64-v2`, sem instruções AVX-512), para que qualquer cliente consiga abrir a ferramenta logo após o `git pull`.
+- Quando a máquina compila localmente, o `build.sh` substitui esse arquivo por um binário nativo. O updater trata os quatro como `LOCAL_BINARIES`: não sobrescreve, e recompila se o `--version`/execução falhar.
+- O overview é o único com launcher dedicado (`soberano-overview.sh`), porque precisa derrubar daemon obsoleto e, se o artefato não executar (SIGILL/loader), recompilar sozinho.
+
+## Estrutura de um crate
+
+```text
+tools/<crate>/
+├── Cargo.toml
+├── README.md        # o que faz, como é disparado, como compilar
+└── src/
+    └── main.rs      # (o overview tem também capture.rs)
+```
+
+Os links em `~/.local/bin` e a lista de configs instaladas ficam em `install.sh`; a proteção contra sobrescrita fica em `scripts/soberano-update.sh`.
