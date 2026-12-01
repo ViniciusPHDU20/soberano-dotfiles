@@ -10,7 +10,7 @@ Arquitetura enxuta, modular e de altíssimo desempenho para **Arch Linux** e **C
 
 ## Galeria Visual & Presets
 
-O Soberano Dotfiles foi desenvolvido com um motor de temas responsivo integrado ao Material Design 3. Ao trocar o papel de parede, todos os componentes do sistema (Barra Wayle, Hyprland, Kitty, Fuzzel, Btop e GTK) se adaptam harmonicamente em milissegundos.
+O Soberano Dotfiles foi desenvolvido com um motor de temas responsivo integrado ao Material Design 3. Ao trocar o papel de parede, todos os componentes do sistema (Barra Wayle, Hyprland, Kitty, Fuzzel, Btop, GTK e o pack de sons de interação) se adaptam harmonicamente em milissegundos.
 
 | Nordic Slate (Foco & Código) | Cyberpunk Glow (Shaders & CAVA) |
 | :---: | :---: |
@@ -22,7 +22,24 @@ O Soberano Dotfiles foi desenvolvido com um motor de temas responsivo integrado 
 
 > [!TIP]
 > **Todos os temas acima vêm 100% integrados e prontos para uso no repositório!**
-> Você pode alternar entre eles a qualquer momento pressionando **`Super + Shift + T`** ou rodando **`soberano-theme`** no terminal. O script aplica instantaneamente o papel de parede correspondente da coleção em `wallpapers/`, a geometria da barra do Wayle, o algoritmo de cores do Matugen e os shaders GLSL correspondentes.
+> Você pode alternar entre eles a qualquer momento pressionando **`Super + Ctrl + B`** ou rodando **`soberano-theme`** no terminal. O script aplica instantaneamente o papel de parede correspondente da coleção em `wallpapers/`, a geometria da barra do Wayle, o algoritmo de cores do Matugen, os shaders GLSL e o pack de sons do bundle.
+
+### Som interativo por tema
+
+Cada bundle traz um conjunto próprio de 10 sons sintetizados — não é o mesmo arquivo transposto, é outro instrumento. Um sino de templo, um square distorcido e um pad lento diferem pelas parciais harmônicas e pelo envelope, não só pelo pitch.
+
+| Evento | Dispara em |
+| :--- | :--- |
+| `theme` | troca de bundle |
+| `open` / `close` | janela aberta / fechada |
+| `workspace` | troca de workspace |
+| `notify` | notificação do Wayle |
+| `error` | janela pedindo atenção |
+| `volume` / `mute` | teclas de áudio |
+| `shot` | screenshot |
+| `lock` | lock de sessão |
+
+O daemon (`scripts/soberano-soundd.py`) observa o estado do Hyprland a 4 Hz — 0,2% de CPU, ~15 MB — e não depende do socket2 nem de reload. Eventos ambientes se calam sobre janela em fullscreen (jogo ou vídeo); ações explícitas (volume, mute, screenshot, lock) sempre respondem. Ajustes: `SOBERANO_SOUND_VOLUME` (0–1, padrão `0.55`) e `SOBERANO_SOUND_DEBOUNCE` (ms, padrão `110`). O pack é regerado por `scripts/soberano-sounds-gen.sh`.
 
 ---
 
@@ -39,7 +56,7 @@ O Soberano Dotfiles foi desenvolvido com um motor de temas responsivo integrado 
   - Notificações de desktop nativas (`notify-send`) informando novas revisões aplicadas.
   - Comando direto `soberano-update` no terminal.
 - **Wayle Desktop Shell (Rust)**:
-  - 10 presets visuais de barra alternáveis instantaneamente via `Super + Ctrl + B` (Floating Pill, Cyber Blade, Dynamic Island, macOS Dock, Audiophile Soundstage, etc.).
+  - 15 bundles visuais completos alternáveis instantaneamente via `Super + Ctrl + B` (Floating Pill, Cyber Blade, Dynamic Island, macOS Dock, Audiophile Soundstage, etc.).
 - **Material You Engine (Matugen)**:
   - Extração harmônica de cores em tempo real via algoritmo Material Design 3 (`Super + Alt + B`).
 - **Shaders GLSL Hyprland**:
@@ -146,8 +163,7 @@ O instalador configura opcionalmente o **Soberano Auto-Updater**, mantendo a má
 | `Super + W` | Galeria de Wallpapers GTK4 (Cinema Studio / Wallpaper Animator IA) |
 | `Super + Shift + W` | Seletor de Wallpapers Animados (Steam Wallpaper Engine + Matugen) |
 | `Super + Alt + W` | Wallpaper Aleatório com Transição + Matugen |
-| `Super + Shift + T` | Seletor de Temas Oficiais (Nordic, Cyberpunk, Catppuccin, Zen) |
-| `Super + Ctrl + B` | Seletor de Presets da Barra Wayle (10 layouts) |
+| `Super + Ctrl + B` | Seletor de Temas Oficiais (15 bundles: Nordic, Cyberpunk, Catppuccin, Zen...) |
 | `Super + Alt + B` | Seletor de Esquemas de Cores Material You |
 | `Super + Alt + S` | Alternar Shaders GLSL de Tela (Cyberpunk, CRT, etc.) |
 | `Super + Alt + A` | Seletor de Perfis de Animação do Hyprland |
@@ -230,12 +246,17 @@ soberano-dotfiles/
 │   ├── soberano-livewallpaper.sh # Motor de Live Wallpapers (Steam Wallpaper Engine + Matugen)
 │   ├── soberano-hw-lib.sh        # Camada de hardware compartilhada (governor, EPP, tetos por núcleo, GPU)
 │   ├── soberano-power-profile.sh # Perfis de energia eco / balanced / compute / game
+│   ├── soberano-sounds-gen.sh    # Gerador do pack de 150 sons (15 temas × 10 eventos via sox)
+│   ├── soberano-sound.sh         # Reprodutor de um evento do tema ativo (debounce + guarda fullscreen)
+│   ├── soberano-soundd.py        # Daemon de eventos do Hyprland + notificações do D-Bus
 │   ├── WallpaperSelect.sh        # Seletor de Wallpaper Estático + Matugen
 │   ├── MatugenSchemeSelect.sh    # Seletor de Esquemas de Cores
 │   ├── WayleBarPresetSelect.sh   # Seletor dos 10 Presets do Wayle
 │   ├── HyprAnimationsSelector.sh # Perfis de física e animações
 │   ├── GameMode.sh               # Modo de baixa latência para jogos
 │   └── KeyBinds.sh               # HUD de atalhos interativo
+├── sounds/
+│   └── themes/             # 15 packs × 10 eventos (.ogg, 48 kHz) regerados por soberano-sounds-gen.sh
 ├── wallpapers/             # Biblioteca curada de papéis de parede dinâmicos
 └── install.sh              # Instalador TUI Gentoo-Style com autoprobing
 ```

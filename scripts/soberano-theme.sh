@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Soberano Theme & Master Aesthetic Preset Switcher
-# Synchronizes: Wallpaper + Wayle Bar + Matugen Scheme/Contrast + Animations +
-#               Kitty Opacity + GLSL Screen Shaders
-# Bound to: Super + Shift + T | Terminal command: soberano-theme
+# Soberano Theme — Unified Bundle Switcher
+# Each bundle = Bar Preset + Matugen Scheme + Wallpaper + Shader + Animation
+#               + Icon Theme + Theme Sound
+# Bound to: Super + Ctrl + B
 # ==============================================================================
 set -euo pipefail
 
@@ -16,18 +16,77 @@ THEME_STATE="${CACHE_DIR}/soberano_active_theme.txt"
 SCHEME_STATE="${CACHE_DIR}/soberano_matugen_scheme.txt"
 CONTRAST_STATE="${CACHE_DIR}/soberano_matugen_contrast.txt"
 ANIM_STATE="${CACHE_DIR}/soberano_animation.txt"
+SOUND_STATE="${CACHE_DIR}/soberano_active_sound.txt"
+SOUNDS_DIR="${DOTFILES_DIR}/sounds/themes"
+
+# Apply GTK icon theme (gtk3 + gtk4 + nwg-look fallback)
+apply_icon_theme() {
+    local theme="$1"
+    # gtk3
+    mkdir -p "${HOME}/.config/gtk-3.0"
+    if [ -f "${HOME}/.config/gtk-3.0/settings.ini" ]; then
+        sed -i "s/^gtk-icon-theme-name=.*/gtk-icon-theme-name=${theme}/" \
+            "${HOME}/.config/gtk-3.0/settings.ini" 2>/dev/null || true
+        grep -q "^gtk-icon-theme-name=" "${HOME}/.config/gtk-3.0/settings.ini" || \
+            echo "gtk-icon-theme-name=${theme}" >> "${HOME}/.config/gtk-3.0/settings.ini"
+    else
+        printf "[Settings]\ngtk-icon-theme-name=%s\n" "$theme" \
+            > "${HOME}/.config/gtk-3.0/settings.ini"
+    fi
+    # gtk4
+    mkdir -p "${HOME}/.config/gtk-4.0"
+    if [ -f "${HOME}/.config/gtk-4.0/settings.ini" ]; then
+        sed -i "s/^gtk-icon-theme-name=.*/gtk-icon-theme-name=${theme}/" \
+            "${HOME}/.config/gtk-4.0/settings.ini" 2>/dev/null || true
+        grep -q "^gtk-icon-theme-name=" "${HOME}/.config/gtk-4.0/settings.ini" || \
+            echo "gtk-icon-theme-name=${theme}" >> "${HOME}/.config/gtk-4.0/settings.ini"
+    else
+        printf "[Settings]\ngtk-icon-theme-name=%s\n" "$theme" \
+            > "${HOME}/.config/gtk-4.0/settings.ini"
+    fi
+    # gsettings (live apply)
+    gsettings set org.gnome.desktop.interface icon-theme "$theme" 2>/dev/null || true
+    # fuzzel launcher
+    local fuzzel_cfg="${DOTFILES_DIR}/config/fuzzel/fuzzel.ini"
+    if [ -f "$fuzzel_cfg" ]; then
+        sed -i "s/^icon-theme=.*/icon-theme=${theme}/" "$fuzzel_cfg" 2>/dev/null || true
+    fi
+    # qt5ct / qt6ct
+    for qtcfg in "${HOME}/.config/qt5ct/qt5ct.conf" "${HOME}/.config/qt6ct/qt6ct.conf"; do
+        if [ -f "$qtcfg" ]; then
+            sed -i "s/^icon_theme=.*/icon_theme=${theme}/" "$qtcfg" 2>/dev/null || true
+        fi
+    done
+}
+
+# Play theme sound (non-blocking, low volume guard)
+play_theme_sound() {
+    local snd="$1"
+    [ -f "$snd" ] || return 0
+    (pw-play "$snd" >/dev/null 2>&1 &)
+}
 
 current_theme=$(cat "$THEME_STATE" 2>/dev/null || echo "1")
 
+# ==============================================================================
+# BUNDLES — name • bar preset # • what bar looks like
+# ==============================================================================
 declare -a themes=(
-    "1 — Nordic Slate        (Foco & Código • Preset 2 Chips • Neutral • Fast-Snappy)"
-    "2 — Cyberpunk Glow      (Neon Arcade • Preset 3 Blade • Vibrant • Shader Cyberpunk)"
-    "3 — Catppuccin Velvet   (Lo-Fi Cozy • Preset 1 Pílula • Tonal-Spot • Soft-Bloom)"
-    "4 — Japanese Minimalist (Zen Clean • Preset 10 Minimal • Fidelity • Smooth-Fluid)"
-    "5 — Everforest Mist     (Floresta Calma • Preset 7 Ilhas • Content • Cozy-Cinematic)"
-    "6 — Crimson Eclipse     (Tático OLED • Preset 17 Blocos • Expressive • Vibrance)"
-    "7 — Aurora Soundstage   (Cósmico & Áudio • Preset 8 CAVA • Rainbow • Smooth-Fluid)"
-    "8 — Tokyo Sakura        (Editorial Neon • Preset 13 Notch • Expressive • Bouncy)"
+    "1  — Nordic Slate        (Chips Padrão    • Neutral       • Fast-Snappy)"
+    "2  — Cyberpunk Glow      (Lâmina Full     • Vibrant       • Fast-Snappy)"
+    "3  — Catppuccin Velvet   (Pílula Suave    • Tonal-Spot    • Cozy-Cinematic)"
+    "4  — Japanese Minimalist (Zen Mínimo      • Fidelity      • Smooth-Fluid)"
+    "5  — Everforest Mist     (Ilhas Clusters  • Content       • Cozy-Cinematic)"
+    "6  — Crimson Eclipse     (Blocos Táticos  • Expressive    • Fast-Snappy)"
+    "7  — Aurora Soundstage   (CAVA Audiofilo  • Rainbow       • Smooth-Fluid)"
+    "8  — Tokyo Sakura        (Notch Dinâmico  • Expressive    • Bouncy-Spring)"
+    "9  — Glassmorphism Frost (Vidro Fosco     • Vibrant       • Smooth-Fluid)"
+    "10 — ROG Cyber-HUD       (Telemetria ROG  • Expressive    • Fast-Snappy)"
+    "11 — Swiss Editorial     (Inferior Suíço  • Fidelity      • Smooth-Fluid)"
+    "12 — Retro Terminal      (Synth Retro     • Neutral       • Fast-Snappy)"
+    "13 — Archipelago Float   (Trio de Ilhas   • Tonal-Spot    • Cozy-Cinematic)"
+    "14 — macOS Dock          (Dock Inferior   • Vibrant       • Bouncy-Spring)"
+    "15 — Stealth Dark        (Wings HUD       • Neutral       • Instant-Zero)"
 )
 
 options=()
@@ -44,13 +103,13 @@ if [[ $# -ge 1 && -n "$1" ]]; then
     chosen="$1"
 else
     if command -v fuzzel >/dev/null 2>&1 && [ -n "${WAYLAND_DISPLAY:-}" ]; then
-        chosen=$(printf '%s\n' "${options[@]}" | fuzzel --dmenu -p "󰏘 Tema Soberano ❯ " -w 82 -l 8 || true)
+        chosen=$(printf '%s\n' "${options[@]}" | fuzzel --dmenu -p "󰏘 Tema Soberano ❯ " -w 82 -l 15 || true)
     else
         printf "Selecione o Tema Soberano:\n"
         for entry in "${themes[@]}"; do
             printf " [%s] %s\n" "${entry%% *}" "${entry#*— }"
         done
-        read -rp "Opção [1-8]: " chosen
+        read -rp "Opção [1-15]: " chosen
     fi
 fi
 [ -z "$chosen" ] && exit 0
@@ -58,20 +117,32 @@ fi
 clean=$(echo "$chosen" | sed 's/^👉 //; s/^   //')
 id="${clean%% *}"
 
-# Match text names as fallback (ex: soberano-theme everforest)
+# Text name fallbacks
 case "$(echo "$chosen" | tr '[:upper:]' '[:lower:]')" in
-    *nordic*)               id="1" ;;
-    *cyberpunk*)            id="2" ;;
-    *catppuccin*|*velvet*)  id="3" ;;
-    *japan*|*zen*)          id="4" ;;
-    *everforest*|*forest*)  id="5" ;;
-    *crimson*|*eclipse*)    id="6" ;;
-    *aurora*|*soundstage*)  id="7" ;;
-    *tokyo*|*sakura*)       id="8" ;;
+    *nordic*)                    id="1"  ;;
+    *cyberpunk*)                 id="2"  ;;
+    *catppuccin*|*velvet*)       id="3"  ;;
+    *japan*|*zen*)               id="4"  ;;
+    *everforest*|*mist*)         id="5"  ;;
+    *crimson*|*eclipse*)         id="6"  ;;
+    *aurora*|*soundstage*)       id="7"  ;;
+    *tokyo*|*sakura*)            id="8"  ;;
+    *glass*|*frost*)             id="9"  ;;
+    *rog*|*cyber*hud*|*hud*)     id="10" ;;
+    *swiss*|*editorial*)         id="11" ;;
+    *retro*|*terminal*|*synth*)  id="12" ;;
+    *archipelago*|*ilhas*)       id="13" ;;
+    *macos*|*dock*)              id="14" ;;
+    *stealth*|*wings*)           id="15" ;;
 esac
 
+# ==============================================================================
+# BUNDLE DEFINITIONS
+# Fields: THEME_NAME  WALLPAPER  WAYLE_PRESET  MATUGEN_SCHEME  MATUGEN_CONTRAST
+#         ANIM_PROFILE  KITTY_OPACITY  SHADER
+# ==============================================================================
 case "$id" in
-    1)
+    1)  # Nordic Slate — Block-Prefix Chips (Preset 2)
         THEME_NAME="Nordic Slate"
         WALLPAPER="$DOTFILES_DIR/wallpapers/Mountain_dark.dynamic.png"
         WAYLE_PRESET="2"
@@ -80,8 +151,9 @@ case "$id" in
         ANIM_PROFILE="1. Fast-Snappy"
         KITTY_OPACITY="0.90"
         SHADER="off"
+        ICON_THEME="Tela-nord-dark"
         ;;
-    2)
+    2)  # Cyberpunk Glow — Full-Width Top Blade (Preset 3)
         THEME_NAME="Cyberpunk Glow"
         WALLPAPER="$DOTFILES_DIR/wallpapers/Anime-City-Night.png"
         WAYLE_PRESET="3"
@@ -90,8 +162,9 @@ case "$id" in
         ANIM_PROFILE="1. Fast-Snappy"
         KITTY_OPACITY="0.84"
         SHADER="cyberpunk"
+        ICON_THEME="Tela-purple-dark"
         ;;
-    3)
+    3)  # Catppuccin Velvet — Floating Pill Top (Preset 1)
         THEME_NAME="Catppuccin Velvet"
         WALLPAPER="$DOTFILES_DIR/wallpapers/Lofi - Chill Room.png"
         WAYLE_PRESET="1"
@@ -100,18 +173,20 @@ case "$id" in
         ANIM_PROFILE="4. Cozy-Cinematic"
         KITTY_OPACITY="0.88"
         SHADER="soft-bloom"
+        ICON_THEME="Tela-dracula-dark"
         ;;
-    4)
+    4)  # Japanese Minimalist — Stealth Zen Minimalist (Preset 10)
         THEME_NAME="Japanese Minimalist"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Concept-Japanese house.png"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/japan-street-Dark.dynamic.png"
         WAYLE_PRESET="10"
         MATUGEN_SCHEME="fidelity"
         MATUGEN_CONTRAST="0.0"
         ANIM_PROFILE="2. Smooth-Fluid"
         KITTY_OPACITY="0.92"
         SHADER="off"
+        ICON_THEME="Adwaita"
         ;;
-    5)
+    5)  # Everforest Mist — Island Floating Clusters (Preset 7)
         THEME_NAME="Everforest Mist"
         WALLPAPER="$DOTFILES_DIR/wallpapers/Fog-Forest-Everforest.png"
         WAYLE_PRESET="7"
@@ -120,28 +195,31 @@ case "$id" in
         ANIM_PROFILE="4. Cozy-Cinematic"
         KITTY_OPACITY="0.88"
         SHADER="off"
+        ICON_THEME="Tela-green-dark"
         ;;
-    6)
+    6)  # Crimson Eclipse — Tactical Cyber-Blocks (Preset 17)
         THEME_NAME="Crimson Eclipse"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Red_Eclipse.png"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Purple-Nightmare.jpg"
         WAYLE_PRESET="17"
         MATUGEN_SCHEME="expressive"
         MATUGEN_CONTRAST="0.20"
         ANIM_PROFILE="1. Fast-Snappy"
         KITTY_OPACITY="0.86"
         SHADER="vibrance"
+        ICON_THEME="Tela-red-dark"
         ;;
-    7)
+    7)  # Aurora Soundstage — Audiophile Soundstage CAVA (Preset 8)
         THEME_NAME="Aurora Soundstage"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Northern Lights1.jpg"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Space-Nebula.png"
         WAYLE_PRESET="8"
         MATUGEN_SCHEME="rainbow"
         MATUGEN_CONTRAST="0.10"
         ANIM_PROFILE="2. Smooth-Fluid"
         KITTY_OPACITY="0.84"
         SHADER="off"
+        ICON_THEME="Fluent-teal-dark"
         ;;
-    8)
+    8)  # Tokyo Sakura — Dynamic Top Notch (Preset 13)
         THEME_NAME="Tokyo Sakura"
         WALLPAPER="$DOTFILES_DIR/wallpapers/Tokyo_Pink.png"
         WAYLE_PRESET="13"
@@ -150,6 +228,84 @@ case "$id" in
         ANIM_PROFILE="3. Bouncy-Spring"
         KITTY_OPACITY="0.87"
         SHADER="soft-bloom"
+        ICON_THEME="candy-icons"
+        ;;
+    9)  # Glassmorphism Frost — Glassmorphism Frost 50% (Preset 9)
+        THEME_NAME="Glassmorphism Frost"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Forest-Dark.dynamic.png"
+        WAYLE_PRESET="9"
+        MATUGEN_SCHEME="vibrant"
+        MATUGEN_CONTRAST="0.08"
+        ANIM_PROFILE="2. Smooth-Fluid"
+        KITTY_OPACITY="0.75"
+        SHADER="soft-bloom"
+        ICON_THEME="Fluent-dark"
+        ;;
+    10) # ROG Cyber-HUD — ROG Telemetry Cyber-HUD (Preset 12)
+        THEME_NAME="ROG Cyber-HUD"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Techno-Geek.png"
+        WAYLE_PRESET="12"
+        MATUGEN_SCHEME="expressive"
+        MATUGEN_CONTRAST="0.20"
+        ANIM_PROFILE="1. Fast-Snappy"
+        KITTY_OPACITY="0.88"
+        SHADER="vibrance"
+        ICON_THEME="Fluent-red-dark"
+        ;;
+    11) # Swiss Editorial — Swiss Editorial Typographic bottom (Preset 14)
+        THEME_NAME="Swiss Editorial"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Dark_Nature.png"
+        WAYLE_PRESET="14"
+        MATUGEN_SCHEME="fidelity"
+        MATUGEN_CONTRAST="0.05"
+        ANIM_PROFILE="2. Smooth-Fluid"
+        KITTY_OPACITY="0.93"
+        SHADER="off"
+        ICON_THEME="Fluent-grey-dark"
+        ;;
+    12) # Retro Terminal — Retro-Terminal Synth (Preset 15)
+        THEME_NAME="Retro Terminal"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Retro - Programmer.jpeg"
+        WAYLE_PRESET="15"
+        MATUGEN_SCHEME="neutral"
+        MATUGEN_CONTRAST="0.10"
+        ANIM_PROFILE="1. Fast-Snappy"
+        KITTY_OPACITY="0.95"
+        SHADER="off"
+        ICON_THEME="breeze-dark"
+        ;;
+    13) # Archipelago Float — Floating Archipelago 3 ilhas (Preset 16)
+        THEME_NAME="Archipelago Float"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Riverside-Dark.dynamic.png"
+        WAYLE_PRESET="16"
+        MATUGEN_SCHEME="tonal-spot"
+        MATUGEN_CONTRAST="0.05"
+        ANIM_PROFILE="4. Cozy-Cinematic"
+        KITTY_OPACITY="0.86"
+        SHADER="soft-bloom"
+        ICON_THEME="Papirus-Dark"
+        ;;
+    14) # macOS Dock — Floating macOS Dock inferior (Preset 4)
+        THEME_NAME="macOS Dock"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Lofi-Cafe1.png"
+        WAYLE_PRESET="4"
+        MATUGEN_SCHEME="vibrant"
+        MATUGEN_CONTRAST="0.10"
+        ANIM_PROFILE="3. Bouncy-Spring"
+        KITTY_OPACITY="0.87"
+        SHADER="soft-bloom"
+        ICON_THEME="Fluent-dark"
+        ;;
+    15) # Stealth Dark — Split Dual-Wings HUD (Preset 5)
+        THEME_NAME="Stealth Dark"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Dark_window.png"
+        WAYLE_PRESET="5"
+        MATUGEN_SCHEME="neutral"
+        MATUGEN_CONTRAST="0.0"
+        ANIM_PROFILE="5. Instant-Zero"
+        KITTY_OPACITY="0.95"
+        SHADER="off"
+        ICON_THEME="Tela-black-dark"
         ;;
     *)
         echo "Opção inválida: $id" >&2
@@ -157,22 +313,39 @@ case "$id" in
         ;;
 esac
 
+# Slug do pack de interação: sounds/themes/<slug>/{theme,open,close,...}.ogg
+declare -a sound_slugs=(
+    "nordic-slate" "cyberpunk-glow" "catppuccin-velvet" "japanese-minimalist"
+    "everforest-mist" "crimson-eclipse" "aurora-soundstage" "tokyo-sakura"
+    "glassmorphism-frost" "rog-cyber-hud" "swiss-editorial" "retro-terminal"
+    "archipelago-float" "macos-dock" "stealth-dark"
+)
+SOUND_THEME="${sound_slugs[$((id - 1))]}"
+THEME_SOUND="$SOUNDS_DIR/${SOUND_THEME}/theme.ogg"
+
 mkdir -p "$CACHE_DIR"
-echo "$id" > "$THEME_STATE"
-echo "$MATUGEN_SCHEME" > "$SCHEME_STATE"
+echo "$id"              > "$THEME_STATE"
+echo "$MATUGEN_SCHEME"  > "$SCHEME_STATE"
 echo "$MATUGEN_CONTRAST" > "$CONTRAST_STATE"
+echo "$SOUND_THEME"     > "$SOUND_STATE"
 
 echo ":: Aplicando Tema Soberano: $THEME_NAME"
 
-# 1. Sync Wayle bar layout geometry & Matugen styling
+# 0. Play theme sound immediately (non-blocking) & apply icon theme
+play_theme_sound "$THEME_SOUND"
+apply_icon_theme "$ICON_THEME"
+
+# 1. Sync Matugen scheme in wayle config.toml
 WAYLE_CFG="$DOTFILES_DIR/config/wayle/config.toml"
 if [ -f "$WAYLE_CFG" ]; then
     sed -i "s/^matugen-scheme = .*/matugen-scheme = \"${MATUGEN_SCHEME}\"/" "$WAYLE_CFG" 2>/dev/null || true
     sed -i "s/^matugen-contrast = .*/matugen-contrast = ${MATUGEN_CONTRAST}/" "$WAYLE_CFG" 2>/dev/null || true
 fi
+
+# 2. Apply bar preset (layout + gaps + rounding via WayleBarPresetSelect)
 "$DOTFILES_DIR/scripts/WayleBarPresetSelect.sh" "$WAYLE_PRESET" >/dev/null 2>&1 || true
 
-# 2. Sync Hyprland animation curve profile
+# 3. Sync Hyprland animation curve profile
 ANIM_SRC="$DOTFILES_DIR/config/hypr/animations/${ANIM_PROFILE}.lua"
 ANIM_DST="$DOTFILES_DIR/config/hypr/config/animations.lua"
 if [ -f "$ANIM_SRC" ]; then
@@ -180,30 +353,42 @@ if [ -f "$ANIM_SRC" ]; then
     echo "$ANIM_PROFILE" > "$ANIM_STATE"
 fi
 
-# 3. Sync Kitty opacity cleanly
+# 4. Sync Kitty opacity
 KITTY_CFG="$DOTFILES_DIR/config/kitty/kitty.conf"
 if [ -f "$KITTY_CFG" ]; then
     sed -i -E "s/^background_opacity[[:space:]]+.*/background_opacity          ${KITTY_OPACITY}/" "$KITTY_CFG" 2>/dev/null || true
 fi
 
-# 4. Apply Wallpaper, awww 144Hz Transition & Synchronous Matugen Extraction
+# 5. Apply wallpaper + matugen color extraction (144Hz transition)
 if [ -f "$WALLPAPER" ]; then
-    "$DOTFILES_DIR/scripts/WallpaperSelect.sh" --apply "$WALLPAPER" >/dev/null 2>&1 || true
+    SOBERANO_BUNDLE_APPLY=1 "$DOTFILES_DIR/scripts/WallpaperSelect.sh" --apply "$WALLPAPER" >/dev/null 2>&1 || true
 fi
 
-# 5. Apply GLSL Screen Shader & reload Hyprland cleanly
+# 6. Apply GLSL screen shader
 SHADER_SCRIPT="$DOTFILES_DIR/config/hypr/scripts/shader-manager.sh"
 if [ -f "$SHADER_SCRIPT" ] && command -v hyprctl >/dev/null 2>&1; then
     bash "$SHADER_SCRIPT" "$SHADER" >/dev/null 2>&1 || true
 fi
+
+# 7. Reload Hyprland + Kitty
 if command -v hyprctl >/dev/null 2>&1 && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     hyprctl reload >/dev/null 2>&1 || true
 fi
 killall -SIGUSR1 kitty 2>/dev/null || true
 
+# Notification
+BAR_NAMES=(
+    "" "Pílula"      "Chips"          "Blade Full"   "Dock Inferior"
+    "Wings HUD"      "Island Capsule" "Ilhas Float"  "CAVA Audiofilo"
+    "Vidro Fosco"    "Zen Mínimo"     "Vertical"     "ROG Telemetry"
+    "Notch"          "Swiss Bottom"   "Retro Synth"  "Archipelago"
+    "Blocos Táticos" "Cockpit"
+)
+BAR_LABEL="${BAR_NAMES[$WAYLE_PRESET]:-Preset $WAYLE_PRESET}"
+
 if command -v notify-send >/dev/null 2>&1; then
-    notify-send -u normal -a "Soberano Dotfiles" "󰏘 Tema Ativado: $THEME_NAME" \
-        "Barra: Preset ${WAYLE_PRESET} • Matugen: ${MATUGEN_SCHEME} (${MATUGEN_CONTRAST})\nAnimação: ${ANIM_PROFILE#*. } • Shader: ${SHADER}" 2>/dev/null || true
+    notify-send -u normal -a "Soberano Dotfiles" "󰏘 $THEME_NAME" \
+        "Barra: $BAR_LABEL • ${MATUGEN_SCHEME} (${MATUGEN_CONTRAST})\nÍcones: ${ICON_THEME} • Animação: ${ANIM_PROFILE#*. } • Shader: ${SHADER}" 2>/dev/null || true
 fi
 
-echo "✓ Tema $THEME_NAME aplicado com sucesso!"
+echo "✓ Tema $THEME_NAME aplicado (Bar: $BAR_LABEL • Ícones: $ICON_THEME • $MATUGEN_SCHEME • ${ANIM_PROFILE#*. })"

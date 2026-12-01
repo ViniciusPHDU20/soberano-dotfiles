@@ -61,7 +61,14 @@ apply_wallpaper() {
     # Synchronous Matugen color extraction
     local scheme contrast
     scheme=$(cat "$SCHEME_FILE" 2>/dev/null || echo "vibrant")
-    contrast=$(cat "$CONTRAST_FILE" 2>/dev/null || echo "0.0")
+    # If called outside a bundle (--apply without --bundle), reset contrast to neutral
+    # so the new wallpaper's colors aren't skewed by a previous bundle's contrast setting
+    if [[ "${SOBERANO_BUNDLE_APPLY:-0}" != "1" ]]; then
+        contrast="0.05"
+        echo "0.05" > "$CONTRAST_FILE"
+    else
+        contrast=$(cat "$CONTRAST_FILE" 2>/dev/null || echo "0.05")
+    fi
     matugen image "$img" --source-color-index 0 -t "scheme-${scheme}" -m dark --prefer saturation --contrast "$contrast" >/dev/null 2>&1 || true
 
     notify-send -u low -a "Soberano" "󰸉 Wallpaper & Matugen" "$(basename "$img") (${scheme})" 2>/dev/null || true

@@ -157,17 +157,17 @@ hl.bind(mainMod .. " + ALT + N",        hl.dsp.exec_cmd(shaderScript .. " toggle
 hl.bind(mainMod .. " + ALT + V",        hl.dsp.exec_cmd(shaderScript .. " toggle-vibrance"))
 
 -- Session & Lock
-hl.bind(mainMod .. " + L",             hl.dsp.exec_cmd("loginctl lock-session"))
-hl.bind("CONTROL + ALT + L",           hl.dsp.exec_cmd("loginctl lock-session"))
+hl.bind(mainMod .. " + L",             hl.dsp.exec_cmd(scriptsDir .. "/soberano-sound.sh lock; loginctl lock-session"))
+hl.bind("CONTROL + ALT + L",           hl.dsp.exec_cmd(scriptsDir .. "/soberano-sound.sh lock; loginctl lock-session"))
 hl.bind("CONTROL + ALT + Delete",      hl.dsp.exec_cmd("hyprctl dispatch exit"))
 
 ---------------------------
 ---- HARDWARE CONTROLS ----
 ---------------------------
 
-hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
-hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),        { locked = true, repeating = true })
-hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),       { locked = true })
+hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+; " .. scriptsDir .. "/soberano-sound.sh volume"), { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-; " .. scriptsDir .. "/soberano-sound.sh volume"),        { locked = true, repeating = true })
+hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle; " .. scriptsDir .. "/soberano-sound.sh mute"),           { locked = true })
 hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),     { locked = true })
 
 hl.bind("XF86AudioPlay",         hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
@@ -184,12 +184,12 @@ hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"), { loc
 
 -- Screen Capture (Native Wayland + Swappy for 60% Keyboards)
 hl.bind(mainMod .. " + P",           hl.dsp.exec_cmd("hyprpicker -a -n"))
-hl.bind("Print",                     hl.dsp.exec_cmd(scriptsDir .. "/ScreenShot.sh --swappy"))
-hl.bind(mainMod .. " + Print",       hl.dsp.exec_cmd(scriptsDir .. "/ScreenShot.sh --full-swappy"))
-hl.bind(mainMod .. " + SHIFT + Print", hl.dsp.exec_cmd(scriptsDir .. "/ScreenShot.sh --copy"))
+hl.bind("Print",                     hl.dsp.exec_cmd(scriptsDir .. "/soberano-sound.sh shot; " .. scriptsDir .. "/ScreenShot.sh --swappy"))
+hl.bind(mainMod .. " + Print",       hl.dsp.exec_cmd(scriptsDir .. "/soberano-sound.sh shot; " .. scriptsDir .. "/ScreenShot.sh --full-swappy"))
+hl.bind(mainMod .. " + SHIFT + Print", hl.dsp.exec_cmd(scriptsDir .. "/soberano-sound.sh shot; " .. scriptsDir .. "/ScreenShot.sh --copy"))
 
 -- 60% Keyboard friendly shortcuts (No Print key required)
-hl.bind(mainMod .. " + SHIFT + S",   hl.dsp.exec_cmd(scriptsDir .. "/ScreenShot.sh --swappy"))
+hl.bind(mainMod .. " + SHIFT + S",   hl.dsp.exec_cmd(scriptsDir .. "/soberano-sound.sh shot; " .. scriptsDir .. "/ScreenShot.sh --swappy"))
 
 -- Wallpaper + Matugen Dynamic Material You
 hl.bind(mainMod .. " + W",           hl.dsp.exec_cmd(scriptsDir .. "/WallpaperSelect.sh"))
@@ -197,8 +197,7 @@ hl.bind(mainMod .. " + SHIFT + W",   hl.dsp.exec_cmd(scriptsDir .. "/soberano-li
 hl.bind(mainMod .. " + CONTROL + W", hl.dsp.exec_cmd(scriptsDir .. "/soberano-livewallpaper.sh"))
 hl.bind(mainMod .. " + ALT + W",     hl.dsp.exec_cmd(scriptsDir .. "/WallpaperSelect.sh --random"))
 hl.bind(mainMod .. " + ALT + B",     hl.dsp.exec_cmd(scriptsDir .. "/MatugenSchemeSelect.sh"))
-hl.bind(mainMod .. " + CONTROL + B", hl.dsp.exec_cmd(scriptsDir .. "/WayleBarPresetSelect.sh"))
-hl.bind(mainMod .. " + SHIFT + T",   hl.dsp.exec_cmd(scriptsDir .. "/soberano-theme.sh"))
+hl.bind(mainMod .. " + CONTROL + B", hl.dsp.exec_cmd(scriptsDir .. "/soberano-theme.sh"))
 hl.bind(mainMod .. " + ALT + A",     hl.dsp.exec_cmd(scriptsDir .. "/HyprAnimationsSelector.sh"))
 
 -- Display & Monitor Manager (Resolution & Refresh Rate - Native Rust GTK4)
