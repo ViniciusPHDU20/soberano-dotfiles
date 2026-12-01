@@ -30,7 +30,7 @@ fi
 # O Quickshell saiu do projeto: expõe a limpeza e avisa uma única vez que o
 # pacote virou opcional. Roda em qualquer updater, inclusive nos antigos.
 CLEANUP="$SCRIPT_DIR/soberano-cleanup-quickshell.sh"
-PURGE_MARKER="${XDG_CACHE_HOME:-$HOME/.cache}/soberano-quickshell-pruned"
+PURGE_MARKER="${XDG_CACHE_HOME:-$HOME/.cache}/soberano-quickshell-hinted"
 if [ -x "$CLEANUP" ] && [ ! -e "$PURGE_MARKER" ] && command -v pacman >/dev/null 2>&1 && pacman -Qq quickshell >/dev/null 2>&1; then
     mkdir -p "$HOME/.local/bin" 2>/dev/null || true
     ln -sfn "$CLEANUP" "$HOME/.local/bin/soberano-cleanup-quickshell" 2>/dev/null || true

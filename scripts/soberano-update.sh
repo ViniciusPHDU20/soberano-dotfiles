@@ -42,6 +42,29 @@ notify() {
     fi
 }
 
+# Quickshell aposentado: oferece a remoção uma vez. Com TTY pergunta no
+# terminal; vindo do botão da barra (sem TTY) abre uma janela para a pergunta;
+# no timer (--background) fica só o aviso do launcher.
+offer_quickshell_retirement() {
+    local marker="${XDG_CACHE_HOME:-$HOME/.cache}/soberano-quickshell-offered"
+    [ -e "$marker" ] && return 0
+    [ -d "$DOTFILES_DIR/config/quickshell" ] && return 0
+    [ -x "$DOTFILES_DIR/scripts/soberano-cleanup-quickshell.sh" ] || return 0
+    command -v pacman >/dev/null 2>&1 || return 0
+    pacman -Qq quickshell >/dev/null 2>&1 || return 0
+
+    if [ "$IS_TTY" = true ]; then
+        bash "$DOTFILES_DIR/scripts/soberano-cleanup-quickshell.sh" || true
+    elif [ "$BACKGROUND" != true ] && [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] \
+        && command -v kitty >/dev/null 2>&1; then
+        setsid kitty --title "Soberano — Quickshell" sh -c '
+            "$1"
+            printf "\nPressione Enter para fechar.\n"
+            read -r _
+        ' sh "$DOTFILES_DIR/scripts/soberano-cleanup-quickshell.sh" >/dev/null 2>&1 &
+    fi
+}
+
 # Single-instance lock (prevents systemd timer / Wayle click / CLI collisions)
 LOCK_FILE="${XDG_RUNTIME_DIR:-/tmp}/soberano-update.lock"
 exec 9>"$LOCK_FILE"
@@ -95,6 +118,7 @@ BEHIND=$(git rev-list --count "HEAD..origin/$BRANCH" 2>/dev/null || echo "0")
 if [ "$BEHIND" -eq 0 ]; then
     SHORT_LOCAL=$(git rev-parse --short HEAD 2>/dev/null || echo "ok")
     notify "Soberano Dotfiles" "✓ Seu sistema já está na versão mais recente (${SHORT_LOCAL})." "low"
+    offer_quickshell_retirement
     exit 0
 fi
 
@@ -387,6 +411,8 @@ if git -c gc.auto=0 pull --rebase origin "$BRANCH" --quiet 2>/dev/null; then
             systemd-run --user --unit=soberano-cockpit-bar "$HOME/.local/bin/soberano-cockpit-bar-rs" >/dev/null 2>&1 || true
         fi
     fi
+
+    offer_quickshell_retirement
 
     NEW_REV=$(git rev-parse --short HEAD 2>/dev/null || echo "revisão recente")
     if [ "$STASH_CONFLICT" = true ]; then

@@ -20,6 +20,14 @@ done
 
 say() { printf '%s\n' "$*" >&2; }
 
+# Depois de encarar a pergunta, nada volta a perguntar.
+mark_dealt() {
+    local dir="${XDG_CACHE_HOME:-$HOME/.cache}"
+    mkdir -p "$dir" 2>/dev/null || true
+    : > "$dir/soberano-quickshell-hinted" 2>/dev/null || true
+    : > "$dir/soberano-quickshell-offered" 2>/dev/null || true
+}
+
 command -v pacman >/dev/null 2>&1 || { say "pacman não encontrado; nada a fazer."; exit 0; }
 
 if ! pacman -Qq quickshell >/dev/null 2>&1; then
@@ -49,8 +57,9 @@ if [ "$YES" != true ]; then
     read -r answer
     case "${answer:-}" in
         s|S|y|Y) ;;
-        *) say "mantido."; exit 0 ;;
+        *) mark_dealt; say "mantido."; exit 0 ;;
     esac
 fi
 
+mark_dealt
 sudo pacman -Rns --noconfirm quickshell
