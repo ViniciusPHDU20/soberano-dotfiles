@@ -41,7 +41,7 @@ SCRIPT = HOME / "dotfiles" / "scripts" / "soberano-sound.sh"
 RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "soberano-sound"
 LOG = RUNTIME / "daemon.log"
 
-INTERVAL = 0.15          # poll period
+INTERVAL = 0.10          # poll period
 MIN_GAP = 0.060          # global floor between two spawns
 HYPRCTL = "hyprctl"
 

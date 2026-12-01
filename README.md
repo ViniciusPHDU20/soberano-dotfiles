@@ -39,7 +39,7 @@ Cada bundle traz um conjunto próprio de 10 sons sintetizados — não é o mesm
 | `shot` | screenshot |
 | `lock` | lock de sessão |
 
-O daemon (`scripts/soberano-soundd.py`) lê o estado direto do socket de comando do Hyprland a ~6,7 Hz — **0,07% de um núcleo**, ~16 MB — sem `hyprctl` por tick, e cai para ele se o socket não existir. Não depende do socket2 nem de reload. Eventos ambientes se calam sobre janela em fullscreen (jogo ou vídeo); ações explícitas (volume, mute, screenshot, lock) sempre respondem. A reprodução tenta `pw-play` → `paplay` → `ffplay`, então sobrevive a um `libsndfile` sem Opus. Ajustes: `SOBERANO_SOUND_VOLUME` (0–1, padrão `0.55`) e `SOBERANO_SOUND_DEBOUNCE` (ms, padrão `110`). O pack é regerado por `scripts/soberano-sounds-gen.sh`.
+O daemon (`scripts/soberano-soundd.py`) lê o estado direto do socket de comando do Hyprland a 10 Hz — **0,15% de um núcleo**, ~16 MB — sem `hyprctl` por tick, e cai para ele se o socket não existir. Não depende do socket2 nem de reload. Eventos ambientes se calam sobre janela em fullscreen (jogo ou vídeo); ações explícitas (volume, mute, screenshot, lock) sempre respondem. A reprodução tenta `pw-play` → `paplay` → `ffplay`, então sobrevive a um `libsndfile` sem Opus. Ajustes: `SOBERANO_SOUND_VOLUME` (0–1, padrão `0.55`) e `SOBERANO_SOUND_DEBOUNCE` (ms, padrão `110`). O pack é regerado por `scripts/soberano-sounds-gen.sh`.
 
 ---
 
