@@ -26,6 +26,19 @@ O `build.sh` detecta a microarquitetura da CPU, exporta `RUSTFLAGS="-C target-cp
 - Quando a máquina compila localmente, o `build.sh` substitui esse arquivo por um binário nativo. O updater trata os quatro como `LOCAL_BINARIES`: não sobrescreve, e recompila se o `--version`/execução falhar.
 - O overview é o único com launcher dedicado (`soberano-overview.sh`), porque precisa derrubar daemon obsoleto e, se o artefato não executar (SIGILL/loader), recompilar sozinho.
 
+## Memória medida
+
+Números de uma sessão real em 1920x1080, lidos de `/proc/<pid>/status` e `smaps`:
+
+| Processo | Estado | Privado (anon) | PSS |
+| :--- | :--- | ---: | ---: |
+| `soberano-overview-rs` | overlay aberto | 38 MB | 79 MB |
+| `soberano-overview-rs` | fechado além do timeout | — | — (encerra) |
+| `wallpaper-picker-rs` | grid aberto | 74–79 MB | 158 MB |
+| `wayle` (referência externa) | contínuo | 56 MB | 154 MB |
+
+Duas decisões vêm daí. O overview encerra depois de `SOBERANO_OVERVIEW_IDLE` segundos fechado (padrão 120, `0` desliga), porque um daemon parado custava 79 MB; a partida fria medida é de ~330 ms. O picker carrega miniatura sob demanda — só os cards a meia tela da viewport mantêm textura, o resto solta — porque os 193 cards decodificados a 500x281 somavam ~108 MB privados de uma vez.
+
 ## Estrutura de um crate
 
 ```text

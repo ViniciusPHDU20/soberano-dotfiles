@@ -62,7 +62,7 @@ No login, o bundle ativo toca a própria assinatura (`theme.opus`) uma vez, depo
 - **Arrastar e soltar**: segure a miniatura e solte em outro tile para mover a janela de workspace; soltar fora da grade devolve ao lugar de origem.
 - **Teclado e mouse**: setas navegam, `Enter` foca, `Esc` fecha. Clique esquerdo troca de workspace, clique do meio fecha a janela.
 - **Paleta viva**: as cores vêm do cache do Matugen e são relidas a cada abertura — trocar de tema vale na hora, sem reiniciar nada.
-- **Custo real**: um processo residente, ~40 MB privados (~98 MB de PSS com as bibliotecas GTK4 compartilhadas), 0% de CPU com o overlay fechado e ~2% com ele aberto. Binário de 738 KB.
+- **Custo real**: ~38 MB privados (79 MB de PSS com as bibliotecas GTK4 compartilhadas), 0% de CPU com o overlay fechado e ~2% com ele aberto. Fechado por mais de `SOBERANO_OVERVIEW_IDLE` segundos (padrão 120, `0` desliga), o daemon encerra e devolve tudo; o próximo `Super + A` parte frio em ~330 ms.
 - **À prova de build antiga**: o launcher `soberano-overview.sh` derruba daemon obsoleto e recompila localmente se o artefato publicado não executar na CPU do cliente.
 
 ## Ferramentas Nativas
@@ -110,7 +110,7 @@ O Soberano Dotfiles abandonou deliberadamente soluções obsoletas baseadas em J
 
 ### 1. Wayle Shell (`wayle` em Rust puro)
 - **Zero Garbage Collector (GC)**: Camadas web e runtimes JS sofrem com pausas estocásticas do coletor de lixo do V8/Spidermonkey, causando micro-stutters em monitores de alta taxa de atualização (144Hz–360Hz). O Wayle compila em código de máquina direto, mantendo frame pacing estável a 144+ FPS.
-- **Pegada de Memória Mínima**: Enquanto barras em Electron/GJS consomem entre **300 MB e 800 MB de RAM** apenas em repouso, o Wayle opera de forma contínua consumindo apenas **~15 MB a 25 MB**.
+- **Pegada de Memória Mínima**: Enquanto barras em Electron/GJS consomem entre **300 MB e 800 MB de RAM** apenas em repouso, o Wayle fica em **~56 MB privados (~154 MB de PSS** com as bibliotecas GTK4 compartilhadas), com notificações, OSD, CAVA, clima e áudio no mesmo processo.
 - **Composição e IPC Direto**: Comunicação direta e assíncrona com os protocolos Wayland (`wlr-layer-shell`, `xdg-shell`), renderizador de áudio PipeWire e D-Bus sem intermediários lentos.
 
 ### 2. Utilitários Nativos Soberano (`tools/` em Rust + GTK4)
@@ -124,7 +124,7 @@ O Soberano Dotfiles abandonou deliberadamente soluções obsoletas baseadas em J
 | Métrica | Tecnologias Obsoletas (Noctalia / AGS / Electron) | Arquitetura Soberano (Wayle + Rust Nativo) |
 | :--- | :--- | :--- |
 | **Linguagem & Runtime** | JavaScript / GJS / V8 Engine | **Rust (Código Nativo LLVM)** |
-| **Uso de Memória RAM** | 350 MB – 850 MB | **~15 MB – 30 MB** (Redução de >95%) |
+| **Uso de Memória RAM** | 350 MB – 850 MB | **~56 MB privados / ~154 MB de PSS** (redução de >55%) |
 | **Latência de Entrada (Frame Drops)** | Alta (Pausas de GC e serialização JSON) | **Zero (Determinístico / Frame Pacing 144Hz+)** |
 | **Arrasto de Janela & UI** | Atraso perceptível no ponteiro | **Hardware Accelerated via GPU (`WindowHandle`)** |
 | **Otimização de Hardware** | Genérica (Bytecode interpretado) | **Nativa (`-C target-cpu=native`, AVX-512)** |

@@ -13,7 +13,9 @@ Overview de workspaces em GTK4 sobre `wlr-layer-shell`: cada tile é uma workspa
 
 ## Custo medido
 
-Um processo residente, ~40 MB privados (~98 MB de PSS com as bibliotecas GTK4 compartilhadas), 0% de CPU com o overlay fechado e ~2% aberto. Binário de 738 KB.
+Um processo residente, ~38 MB privados (79 MB de PSS com as bibliotecas GTK4 compartilhadas), 0% de CPU com o overlay fechado e ~2% aberto. Binário de 738 KB.
+
+Fechado por mais de `SOBERANO_OVERVIEW_IDLE` segundos (padrão 120, `0` desliga o timeout), o daemon encerra e devolve a memória; o próximo `Super + A` sobe de novo em ~330 ms.
 
 ## Build
 

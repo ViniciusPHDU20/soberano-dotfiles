@@ -1532,6 +1532,8 @@ fn build_ui(app: &Application) {
         name_lower: String,
         category: String,
         item: WallpaperItem,
+        pic: Picture,
+        thumb: PathBuf,
     }
     let static_registry = Rc::new(RefCell::new(Vec::<CardMeta>::new()));
     let live_registry = Rc::new(RefCell::new(Vec::<CardMeta>::new()));
@@ -1604,7 +1606,7 @@ fn build_ui(app: &Application) {
 
         let is_active_now = current_active_path.as_ref() == Some(&item.path);
 
-        let pic = Picture::for_filename(&item.thumbnail_path);
+        let pic = Picture::new();
         pic.set_content_fit(ContentFit::Cover);
         pic.set_can_shrink(true);
         pic.set_size_request(THUMB_W, THUMB_H);
@@ -1651,6 +1653,8 @@ fn build_ui(app: &Application) {
             name_lower: item.name.to_lowercase(),
             category: item.category.clone(),
             item: item.clone(),
+            pic: pic.clone(),
+            thumb: item.thumbnail_path.clone(),
         });
     }
 
@@ -1694,7 +1698,7 @@ fn build_ui(app: &Application) {
 
         let is_active_now = current_active_path.as_ref() == Some(&item.path);
 
-        let pic = Picture::for_filename(&item.thumbnail_path);
+        let pic = Picture::new();
         pic.set_content_fit(ContentFit::Cover);
         pic.set_can_shrink(true);
         pic.set_size_request(THUMB_W, THUMB_H);
@@ -1765,6 +1769,8 @@ fn build_ui(app: &Application) {
             name_lower: item.name.to_lowercase(),
             category: item.category.clone(),
             item: item.clone(),
+            pic: pic.clone(),
+            thumb: item.thumbnail_path.clone(),
         });
     }
 
@@ -1813,7 +1819,7 @@ fn build_ui(app: &Application) {
 
             let is_active_now = current_active_path.as_ref() == Some(&item.path);
 
-            let pic = Picture::for_filename(&item.thumbnail_path);
+            let pic = Picture::new();
             pic.set_content_fit(ContentFit::Cover);
             pic.set_can_shrink(true);
             pic.set_size_request(THUMB_W, THUMB_H);
@@ -1872,6 +1878,8 @@ fn build_ui(app: &Application) {
                 name_lower: item.name.to_lowercase(),
                 category: item.category.clone(),
                 item: item.clone(),
+                pic: pic.clone(),
+                thumb: item.thumbnail_path.clone(),
             });
         }
     }
@@ -1885,6 +1893,64 @@ fn build_ui(app: &Application) {
 
     wa_view.append(&wa_chips_bar);
     wa_view.append(&wa_scroll);
+
+    // Miniaturas sob demanda: o FlowBox realiza os 193 cards de uma vez, e
+    // manter todas as texturas 500x281 decodificadas custa ~108 MB privados.
+    // Só os cards perto da viewport mantêm imagem carregada; o resto solta.
+    let wire_lazy_thumbs = |scroll: &ScrolledWindow, registry: Rc<RefCell<Vec<CardMeta>>>| {
+        let sync: Rc<dyn Fn()> = {
+            let scroll = scroll.clone();
+            Rc::new(move || {
+                if !scroll.is_mapped() {
+                    return;
+                }
+                let viewport = scroll.height() as f64;
+                if viewport <= 1.0 {
+                    return;
+                }
+                let adjustment = scroll.vadjustment();
+                let top = adjustment.value();
+                let margin = viewport * 0.5;
+                let low = top - margin;
+                let high = top + viewport + margin;
+                let Some(flowbox) = scroll.child() else {
+                    return;
+                };
+                for meta in registry.borrow().iter() {
+                    let Some(point) = meta
+                        .child
+                        .compute_point(&flowbox, &gtk4::graphene::Point::new(0.0, 0.0))
+                    else {
+                        continue;
+                    };
+                    let y = point.y() as f64;
+                    let bottom = y + meta.child.height() as f64;
+                    let near = meta.child.is_visible() && bottom >= low && y <= high;
+                    let loaded = meta.pic.paintable().is_some();
+                    if near && !loaded {
+                        meta.pic.set_filename(Some(&meta.thumb));
+                    } else if !near && loaded {
+                        meta.pic.set_paintable(None::<&gdk::Paintable>);
+                    }
+                }
+            })
+        };
+        {
+            let sync = Rc::clone(&sync);
+            scroll.vadjustment().connect_value_changed(move |_| sync());
+        }
+        {
+            let sync = Rc::clone(&sync);
+            scroll.connect_map(move |_| sync());
+        }
+        glib::timeout_add_local(std::time::Duration::from_millis(300), move || {
+            sync();
+            glib::ControlFlow::Continue
+        });
+    };
+    wire_lazy_thumbs(&static_scroll, Rc::clone(&static_registry));
+    wire_lazy_thumbs(&live_scroll, Rc::clone(&live_registry));
+    wire_lazy_thumbs(&wa_scroll, Rc::clone(&wa_registry));
 
     let static_reg_filter = Rc::clone(&static_registry);
     let live_reg_filter = Rc::clone(&live_registry);

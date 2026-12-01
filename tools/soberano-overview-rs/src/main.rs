@@ -418,6 +418,7 @@ struct AppState {
     capture_tx: mpsc::Sender<CaptureJob>,
     targets: RefCell<Vec<Target>>,
     last_capture: Cell<Option<std::time::Instant>>,
+    idle_ticks: Cell<u32>,
 }
 
 impl AppState {
@@ -1138,6 +1139,7 @@ fn build_ui(app: &Application) {
         capture_tx: jobs_tx,
         targets: RefCell::new(Vec::new()),
         last_capture: Cell::new(None),
+        idle_ticks: Cell::new(0),
     });
 
     // Clique no fundo fecha, como o HyprlandFocusGrab do Quickshell.
@@ -1225,6 +1227,37 @@ fn build_ui(app: &Application) {
     glib::timeout_add_local(Duration::from_millis(120), move || {
         while receiver.try_recv().is_ok() {
             toggle_state.toggle();
+        }
+        glib::ControlFlow::Continue
+    });
+
+    // Daemon ocioso custa ~79 MB. Depois de SOBERANO_OVERVIEW_IDLE segundos
+    // fechado (padrão 120, 0 desliga), encerra; o launcher sobe de novo no
+    // próximo Super + A, com partida fria de poucos milissegundos.
+    let idle_state = state.clone();
+    let idle_app = app.clone();
+    glib::timeout_add_local(Duration::from_secs(5), move || {
+        let visible = idle_state
+            .panels
+            .borrow()
+            .iter()
+            .any(|panel| panel.window.is_visible());
+        if visible {
+            idle_state.idle_ticks.set(0);
+            return glib::ControlFlow::Continue;
+        }
+        let timeout = env::var("SOBERANO_OVERVIEW_IDLE")
+            .ok()
+            .and_then(|value| value.parse::<u32>().ok())
+            .unwrap_or(120);
+        if timeout == 0 {
+            return glib::ControlFlow::Continue;
+        }
+        let ticks = idle_state.idle_ticks.get() + 1;
+        idle_state.idle_ticks.set(ticks);
+        if ticks * 5 >= timeout {
+            idle_app.quit();
+            return glib::ControlFlow::Break;
         }
         glib::ControlFlow::Continue
     });
