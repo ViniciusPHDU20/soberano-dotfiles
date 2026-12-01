@@ -1,10 +1,7 @@
 -- ==============================================================================
--- Soberano Monitor Configuration (Plug & Play Universal)
--- Auto-detects native resolution & max refresh rate on any monitor / laptop screen
--- Use SUPER + M (display-picker-rs) to switch to custom modes / low-latency presets
+-- Soberano Monitor Configuration (Auto-configured by Super + M)
 -- ==============================================================================
 
--- Primary high-refresh display profile (Acer / 165Hz / DP-2)
 hl.monitor({
     output    = "DP-2",
     mode      = "1920x1080@165.00",
@@ -14,10 +11,10 @@ hl.monitor({
     vrr       = 0,
 })
 
--- Universal Plug & Play Fallback: binds any display (DP, HDMI, eDP laptop, VM) to its native preferred mode
+-- Universal Fallback for any secondary displays or laptop screens
 hl.monitor({
     output   = "",
     mode     = "preferred",
     position = "auto",
-    scale    = "1",
+    scale    = "auto",
 })
