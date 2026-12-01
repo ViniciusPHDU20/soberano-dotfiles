@@ -4,7 +4,7 @@
 # Plays one themed interaction sound for the active bundle.
 #
 # Usage:  soberano-sound.sh <event>
-# Events: theme open close workspace notify error volume mute shot lock
+# Events: theme open close workspace notify error volume mute shot lock boot
 #
 # Non-blocking, self-debounced, silent on failure. Reads the active theme from
 # the same state file the bundle switcher writes, so changing theme changes the
@@ -60,7 +60,7 @@ DEBOUNCE_MS="${SOBERANO_SOUND_DEBOUNCE:-110}"
 
 event="${1:-}"
 case "$event" in
-    theme|open|close|workspace|notify|error|volume|mute|shot|lock) ;;
+    theme|open|close|workspace|notify|error|volume|mute|shot|lock|boot) ;;
     *) exit 0 ;;
 esac
 
@@ -105,7 +105,15 @@ fi
 [ -n "$theme" ] || theme="nordic-slate"
 
 sound="${SOUNDS_DIR}/${theme}/${event}.opus"
+# O chime de boot é a própria assinatura do bundle: um arquivo por tema já
+# existe, então não há 15 assets novos só para o login.
+if [ ! -f "$sound" ] && [ "$event" = "boot" ]; then
+    sound="${SOUNDS_DIR}/${theme}/theme.opus"
+fi
 [ -f "$sound" ] || sound="${SOUNDS_DIR}/nordic-slate/${event}.opus"
+if [ ! -f "$sound" ] && [ "$event" = "boot" ]; then
+    sound="${SOUNDS_DIR}/nordic-slate/theme.opus"
+fi
 [ -f "$sound" ] || exit 0
 
 # Debounce per event: volume keys repeat, menus open/close in bursts.

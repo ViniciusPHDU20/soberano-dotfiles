@@ -43,6 +43,8 @@ O daemon (`scripts/soberano-soundd.py`) lê o estado direto do socket de comando
 
 Controle: `Super + Alt + M` abre o menu, ou `soberano-sounds` no terminal — `volume <0-100>`, `on`, `off`, `toggle`, `test`, `reset`. As preferências ficam em `~/.config/soberano/sound.conf` (volume e `enabled`), sobrevivem a reboot e não dependem de variável de ambiente; `SOBERANO_SOUND_VOLUME` continua tendo precedência para testes pontuais.
 
+No login, o bundle ativo toca a própria assinatura (`theme.opus`) uma vez, depois que o servidor de áudio responde — o mesmo som da troca de tema, sem asset novo. Quem não quer o chime desliga os sons no menu; volume e chave geral valem para ele igual aos demais eventos.
+
 ---
 
 ## Destaques da Arquitetura
@@ -252,6 +254,7 @@ soberano-dotfiles/
 │   ├── soberano-sounds-gen.sh    # Gerador do pack de 150 sons (sox + Opus, 32 kbps mono)
 │   ├── soberano-sound.sh         # Reprodutor de um evento do tema ativo (debounce + guarda fullscreen)
 │   ├── soberano-soundd.py        # Daemon de eventos do Hyprland + notificações do D-Bus
+│   ├── soberano-boot-sound.sh    # Chime de login do tema ativo (espera o PipeWire responder)
 │   ├── soberano-sound-ctl.sh     # volume / on / off / teste (comando soberano-sounds)
 │   ├── soberano-sound-menu.sh    # Menu Fuzzel do controle de sons
 │   ├── WallpaperSelect.sh        # Seletor de Wallpaper Estático + Matugen

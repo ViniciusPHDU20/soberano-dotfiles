@@ -147,7 +147,7 @@ case "$command" in
     test)
         event="${2:-theme}"
         case "$event" in
-            theme|open|close|workspace|notify|error|volume|mute|shot|lock) ;;
+            theme|open|close|workspace|notify|error|volume|mute|shot|lock|boot) ;;
             *)
                 printf 'evento inválido: %s\n' "$event" >&2
                 exit 2
