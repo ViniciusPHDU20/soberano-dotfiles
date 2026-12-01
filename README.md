@@ -247,8 +247,7 @@ soberano-dotfiles/
 │   ├── btop/               # Monitor de recursos com tema dinâmico
 │   ├── systemd/user/       # Units do timer de auto-atualização contínua
 │   ├── fastfetch/
-│   ├── fish/
-│   └── quickshell/
+│   └── fish/
 ├── scripts/
 │   ├── soberano-update.sh        # Motor de sincronização contínua Git
 │   ├── soberano-livewallpaper.sh # Motor de Live Wallpapers (Steam Wallpaper Engine + Matugen)

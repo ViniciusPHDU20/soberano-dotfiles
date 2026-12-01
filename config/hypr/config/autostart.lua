@@ -1,4 +1,4 @@
--- Soberano Autostart (Wayle + awww + Cliphist + Quickshell Overview)
+-- Soberano Autostart (Wayle + awww + Cliphist)
 
 hl.on("hyprland.start", function ()
     hl.exec_cmd("dbus-update-activation-environment --systemd --all")

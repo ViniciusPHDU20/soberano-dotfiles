@@ -121,6 +121,7 @@ LOCAL_BINARIES=(
     "scripts/display-picker-rs"
     "scripts/wallpaper-picker-rs"
     "scripts/soberano-cockpit-bar-rs"
+    "scripts/soberano-overview-rs"
 )
 
 BACKED_UP_RUNTIME=()
@@ -173,6 +174,11 @@ restore_runtime_backups() {
                     continue
                 fi
                 ;;
+            scripts/soberano-overview-rs)
+                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-overview-rs/"; then
+                    continue
+                fi
+                ;;
         esac
 
         if [ "$rel" = "config/wayle/config.toml" ] && [ "$wayle_upstream_changed" = true ] && [ -f "$DOTFILES_DIR/config/wayle/config.toml" ]; then
@@ -219,6 +225,16 @@ sync_symlinks_and_units() {
         elif [ ! -e "$target" ]; then
             ln -sfnT "$DOTFILES_DIR/config/$dir" "$target"
         fi
+    done
+
+    # Solta links que apontavam para diretórios removidos do repo
+    # (ex.: ~/.config/quickshell depois da aposentadoria do overview QML).
+    for link in "$CONFIG_DIR"/*; do
+        [ -L "$link" ] || continue
+        [ -e "$link" ] && continue
+        case "$(readlink "$link" 2>/dev/null || true)" in
+            "$DOTFILES_DIR"/*) rm -f "$link" ;;
+        esac
     done
 
     # Ensure CLI & binary symlinks in ~/.local/bin stay current
@@ -299,7 +315,7 @@ if git -c gc.auto=0 pull --rebase origin "$BRANCH" --quiet 2>/dev/null; then
 
     # Selectively compile ONLY Rust crates whose source changed (or broken/missing binaries)
     CRATES_TO_BUILD=()
-    for crate in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs; do
+    for crate in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-overview-rs; do
         bin_path="$DOTFILES_DIR/scripts/$crate"
         rc=0
         if [ -x "$bin_path" ]; then
@@ -317,11 +333,22 @@ if git -c gc.auto=0 pull --rebase origin "$BRANCH" --quiet 2>/dev/null; then
         bash "$DOTFILES_DIR/tools/build.sh" --only "$ONLY_ARG" --no-sudo >/dev/null 2>&1 || true
     fi
 
+    # O daemon do overview segura o inode antigo depois de o binário ser
+    # trocado no disco; derruba para o próximo Super + A abrir o build novo.
+    if printf '%s\n' "$CHANGED_FILES" | grep -qE "^(scripts/soberano-overview-rs|tools/soberano-overview-rs/)"; then
+        pkill -f '^/.*soberano-overview-rs$' 2>/dev/null || true
+    fi
+
     # Targeted reload of desktop services
     if printf '%s\n' "$CHANGED_FILES" | grep -q "^config/hypr/"; then
         if command -v hyprctl >/dev/null 2>&1 && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
             hyprctl reload >/dev/null 2>&1 || true
         fi
+    fi
+
+    # A carcaça Quickshell não tem mais config no repo; encerra se ainda roda.
+    if printf '%s\n' "$CHANGED_FILES" | grep -q "^config/quickshell/"; then
+        pkill -x qs 2>/dev/null || true
     fi
 
     if [ "$WAYLE_RELOADED" = false ] && printf '%s\n' "$CHANGED_FILES" | grep -qE "^(config/wayle/|config/systemd/user/wayle\.service\.d/)"; then
