@@ -54,6 +54,19 @@ case "$event" in
 esac
 
 theme="$(cat "$THEME_STATE" 2>/dev/null || true)"
+if [ -z "$theme" ]; then
+    # Sem estado ainda (checkout novo, ou update antes da primeira troca de
+    # tema): deriva o slug do último bundle aplicado em vez de cair sempre no
+    # primeiro. A lista espelha sound_slugs[] de soberano-theme.sh.
+    fallback_slugs=(nordic-slate cyberpunk-glow catppuccin-velvet japanese-minimalist
+                    everforest-mist crimson-eclipse aurora-soundstage tokyo-sakura
+                    glassmorphism-frost rog-cyber-hud swiss-editorial retro-terminal
+                    archipelago-float macos-dock stealth-dark)
+    id="$(cat "${CACHE_DIR}/soberano_active_theme.txt" 2>/dev/null || echo 1)"
+    case "$id" in ''|*[!0-9]*) id=1 ;; esac
+    if [ "$id" -lt 1 ] || [ "$id" -gt 15 ]; then id=1; fi
+    theme="${fallback_slugs[$((id - 1))]}"
+fi
 [ -n "$theme" ] || theme="nordic-slate"
 
 sound="${SOUNDS_DIR}/${theme}/${event}.opus"
