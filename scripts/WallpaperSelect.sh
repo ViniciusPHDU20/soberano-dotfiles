@@ -69,7 +69,7 @@ apply_wallpaper() {
     else
         contrast=$(cat "$CONTRAST_FILE" 2>/dev/null || echo "0.05")
     fi
-    matugen image "$img" --source-color-index 0 -t "scheme-${scheme}" -m dark --prefer saturation --contrast "$contrast" >/dev/null 2>&1 || true
+    "$HOME/dotfiles/scripts/soberano-matugen.sh" "$img" "$scheme" "$contrast" >/dev/null 2>&1 || true
 
     notify-send -u low -a "Soberano" "󰸉 Wallpaper & Matugen" "$(basename "$img") (${scheme})" 2>/dev/null || true
 }
