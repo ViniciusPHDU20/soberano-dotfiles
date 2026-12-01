@@ -6,3 +6,4 @@ config/hypr/config/user_*.lua
 *.lock
 target/
 **/target/
+**/target-*/
