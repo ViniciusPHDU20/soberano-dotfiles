@@ -1,10 +1,10 @@
 # Soberano Dotfiles
 
 <p align="center">
-  <img src="assets/screenshots/soberano-banner.jpg" alt="Soberano Edition Desktop & TUI Installer" width="100%">
+  <img src="assets/screenshots/soberano-desktop.webp" alt="Desktop Soberano: Hyprland, barra Wayle e Matugen" width="100%">
 </p>
 
-Arquitetura enxuta, modular e de altíssimo desempenho para **Arch Linux** e **CachyOS**, construída do zero sobre **Hyprland (Lua Nativo)**, **Wayle Shell (`wayle-bin` em Rust/GTK4)**, **Matugen (Material Design 3)**, **Fuzzel** e **awww**.
+Arquitetura enxuta, modular e de altíssimo desempenho para **Arch Linux** e **CachyOS**, construída do zero sobre **Hyprland (Lua Nativo)**, **Wayle Shell (`wayle-bin` em Rust/GTK4)**, **Matugen (Material Design 3)**, **Fuzzel** e **awww**. O overview de workspaces também é nativo: GTK4 + `wlr-layer-shell`, escrito em Rust neste repositório.
 
 ---
 
@@ -12,17 +12,21 @@ Arquitetura enxuta, modular e de altíssimo desempenho para **Arch Linux** e **C
 
 O Soberano Dotfiles foi desenvolvido com um motor de temas responsivo integrado ao Material Design 3. Ao trocar o papel de parede, todos os componentes do sistema (Barra Wayle, Hyprland, Kitty, Fuzzel, Btop, GTK e o pack de sons de interação) se adaptam harmonicamente em milissegundos.
 
-| Nordic Slate (Foco & Código) | Cyberpunk Glow (Shaders & CAVA) |
+| Nordic Slate (Foco & Código) | Catppuccin Velvet (Pastel Suave) |
 | :---: | :---: |
-| <img src="assets/screenshots/soberano-nordic-slate.jpg" width="100%"> | <img src="assets/screenshots/soberano-cyberpunk-neon.jpg" width="100%"> |
+| <img src="assets/screenshots/tema-nordic-slate.webp" width="100%"> | <img src="assets/screenshots/tema-catppuccin-velvet.webp" width="100%"> |
 
-| Catppuccin Velvet (Pastel Suave) | Japanese Minimalist (Estética Clean) |
+| Glassmorphism Frost (Vidro Fosco) | ROG Cyber-HUD (Telemetria) |
 | :---: | :---: |
-| <img src="assets/screenshots/soberano-catppuccin-mocha.jpg" width="100%"> | <img src="assets/screenshots/soberano-japanese-minimalist.jpg" width="100%"> |
+| <img src="assets/screenshots/tema-glassmorphism-frost.webp" width="100%"> | <img src="assets/screenshots/tema-rog-cyber-hud.webp" width="100%"> |
+
+| Archipelago Float (Ilhas Flutuantes) | macOS Dock (Dock Inferior) |
+| :---: | :---: |
+| <img src="assets/screenshots/tema-archipelago-float.webp" width="100%"> | <img src="assets/screenshots/tema-macos-dock.webp" width="100%"> |
 
 > [!TIP]
-> **Todos os temas acima vêm 100% integrados e prontos para uso no repositório!**
-> Você pode alternar entre eles a qualquer momento pressionando **`Super + Ctrl + B`** ou rodando **`soberano-theme`** no terminal. O script aplica instantaneamente o papel de parede correspondente da coleção em `wallpapers/`, a geometria da barra do Wayle, o algoritmo de cores do Matugen, os shaders GLSL e o pack de sons do bundle.
+> **São 15 bundles completos; as seis capturas acima são da sessão real, sem mockup.**
+> Alterne com **`Super + Ctrl + B`** ou **`soberano-theme`** no terminal. Cada bundle aplica o wallpaper correspondente de `wallpapers/`, a geometria da barra do Wayle, o esquema do Matugen, os shaders GLSL, o perfil de animação e o pack de sons — de uma vez, em menos de um segundo.
 
 ### Som interativo por tema
 
@@ -47,6 +51,34 @@ No login, o bundle ativo toca a própria assinatura (`theme.opus`) uma vez, depo
 
 ---
 
+## Overview de Workspaces (Nativo)
+
+<p align="center">
+  <img src="assets/screenshots/soberano-overview.webp" alt="Overview de workspaces do Soberano, com miniaturas ao vivo" width="100%">
+</p>
+
+`Super + A` abre um grid de workspaces em GTK4 sobre `wlr-layer-shell`, escrito em Rust e mantido em `tools/soberano-overview-rs`. Cada tile é uma workspace; as janelas aparecem em miniatura **ao vivo**, capturadas por `ext-image-copy-capture` a cada ~700 ms — sem `grim` no caminho, sem servidor de captura intermediário e sem runtime web.
+
+- **Arrastar e soltar**: segure a miniatura e solte em outro tile para mover a janela de workspace; soltar fora da grade devolve ao lugar de origem.
+- **Teclado e mouse**: setas navegam, `Enter` foca, `Esc` fecha. Clique esquerdo troca de workspace, clique do meio fecha a janela.
+- **Paleta viva**: as cores vêm do cache do Matugen e são relidas a cada abertura — trocar de tema vale na hora, sem reiniciar nada.
+- **Custo real**: um processo residente, ~40 MB privados (~98 MB de PSS com as bibliotecas GTK4 compartilhadas), 0% de CPU com o overlay fechado e ~2% com ele aberto. Binário de 738 KB.
+- **À prova de build antiga**: o launcher `soberano-overview.sh` derruba daemon obsoleto e recompila localmente se o artefato publicado não executar na CPU do cliente.
+
+## Ferramentas Nativas
+
+| Seletor de temas (15 bundles) | Seletor de wallpapers (193 itens) |
+| :---: | :---: |
+| <img src="assets/screenshots/ferramenta-temas.webp" width="100%"> | <img src="assets/screenshots/ferramenta-wallpapers.webp" width="100%"> |
+
+<p align="center">
+  <img src="assets/screenshots/ferramenta-atalhos.webp" alt="HUD de atalhos do sistema" width="100%">
+</p>
+
+As três telas acima são o mesmo motor nativo: `soberano-theme.sh` (fuzzel), `wallpaper-picker-rs` (GTK4, com preview e filtro por categoria) e o HUD `KeyBinds.sh` (PyQt6 + WebEngine), todos lendo a paleta do Matugen no momento em que abrem.
+
+---
+
 ## Destaques da Arquitetura
 
 - **Instalador TUI Inteligente (Inspirado no Gentoo)**: Interface via `dialog` com alto contraste, autodetecção de hardware e validação sem quebras visuais.
@@ -62,6 +94,8 @@ No login, o bundle ativo toca a própria assinatura (`theme.opus`) uma vez, depo
 - **Wayle Desktop Shell (Rust)**:
   - 15 bundles visuais completos alternáveis instantaneamente via `Super + Ctrl + B` (Floating Pill, Cyber Blade, Dynamic Island, macOS Dock, Audiophile Soundstage, etc.).
   - 18 presets de geometria da barra via `WayleBarPresetSelect.sh`, do Floating Pill ao Cockpit Split Dual-Surface; o preset 18 sobe a barra inferior nativa `soberano-cockpit-bar-rs`.
+- **Overview Nativo de Workspaces**:
+  - `Super + A` abre um grid GTK4 + layer-shell com miniaturas ao vivo (`ext-image-copy-capture`), arrasto de janelas entre workspaces e navegação por teclado — código próprio em `tools/soberano-overview-rs`.
 - **Material You Engine (Matugen)**:
   - Extração harmônica de cores em tempo real via algoritmo Material Design 3 (`Super + Alt + B`).
   - Papéis de parede sem croma (P&B, monocromáticos) usam um fallback neutro; o azul padrão do Matugen não entra mais no lugar da cor do wallpaper.
@@ -80,11 +114,12 @@ O Soberano Dotfiles abandonou deliberadamente soluções obsoletas baseadas em J
 - **Composição e IPC Direto**: Comunicação direta e assíncrona com os protocolos Wayland (`wlr-layer-shell`, `xdg-shell`), renderizador de áudio PipeWire e D-Bus sem intermediários lentos.
 
 ### 2. Utilitários Nativos Soberano (`tools/` em Rust + GTK4)
+- **`soberano-overview-rs` (Super + A)**: Overview de workspaces em GTK4 + `wlr-layer-shell`, com miniaturas ao vivo via `ext-image-copy-capture`, arrasto de janelas entre workspaces e retorno automático ao lugar de origem quando o solto acontece fora da grade.
 - **`wallpaper-picker-rs` (Super + W)**: Seletor de papéis de parede ultrarrápido com renderização assíncrona de miniaturas na GPU e extração instantânea via Matugen.
 - **`display-picker-rs` (Super + M)**: Gerenciador gráfico de monitores, resoluções, taxas de atualização (Hz) e escala HiDPI. Utiliza `gtk4::WindowHandle` integrado à GPU do Hyprland, eliminando qualquer atraso de arrasto do cursor (movimentação 1:1 com latência zero).
 - **`soberano-cockpit-bar-rs` (Preset 18)**: Barra inferior GTK4 `layer-shell` do bundle Cockpit Split Dual-Surface — relógio com calendário, notificações, volume e rede em ilhas. Sobe e desce junto com o preset 18 e herda a paleta do Matugen via `~/.config/gtk-4.0/gtk.css`, sem extração de cor própria.
 - **Compilação Otimizada no Cliente (`target-cpu=native`)**: Durante a instalação via `install.sh`, as ferramentas são compiladas ou executadas especificamente para a microarquitetura da CPU do usuário (Zen 4/5, Raptor Lake, Arrow Lake) tirando proveito de instruções vetoriais como **AVX-512, AVX2 e FMA**.
-- **Organização Modular da Suíte Nativa**: Todo o código-fonte das ferramentas em Rust (`display-picker-rs`, `wallpaper-picker-rs` e `soberano-cockpit-bar-rs`) é mantido unificado em `tools/`, facilitando auditorias, builds incrementais e atualizações cirúrgicas.
+- **Organização Modular da Suíte Nativa**: Todo o código-fonte das ferramentas em Rust (`display-picker-rs`, `wallpaper-picker-rs`, `soberano-cockpit-bar-rs` e `soberano-overview-rs`) é mantido unificado em `tools/`, com um `build.sh` único, facilitando auditorias, builds incrementais e atualizações cirúrgicas.
 
 | Métrica | Tecnologias Obsoletas (Noctalia / AGS / Electron) | Arquitetura Soberano (Wayle + Rust Nativo) |
 | :--- | :--- | :--- |
@@ -103,6 +138,7 @@ O Soberano Dotfiles abandonou deliberadamente soluções obsoletas baseadas em J
 | :--- | :--- | :--- |
 | **Compositor** | `Hyprland` (`hyprland.lua`) | Gerenciador de janelas Wayland configurado 100% em Lua nativo (`144Hz`, VRR, Direct Scanout) |
 | **Desktop Shell** | `wayle` (`wayle-bin`) | Barra, Central de Notificações, OSD, CAVA, Áudio, Rede, Clima e Integração Nativa Matugen |
+| **Overview** | `soberano-overview-rs` | Grid de workspaces com miniaturas ao vivo, arrasto entre workspaces e navegação por teclado (GTK4 + layer-shell) |
 | **Motor de Cores** | `matugen` (`matugen-bin`) | Harmonização Material Design 3 sincronizando Wayle, Hyprland, Kitty, Fuzzel, Btop e GTK3/4 |
 | **App Launcher** | `fuzzel` | Launcher Wayland ultraleve em C estilizado dinamicamente pelo Matugen |
 | **Wallpaper Engine** | `awww` (`awww-daemon`) | Transições fluidas a 144 FPS controladas diretamente pelo Wayle (~2.7 MB RAM) |
@@ -157,7 +193,7 @@ O instalador configura opcionalmente o **Soberano Auto-Updater**, mantendo a má
 ### Garantias de atualização
 
 - **Migrações versionadas** (`migrations/NNNN-*.sh`): rodam uma única vez por máquina, em ordem, mesmo quando não há commit novo. O marcador só é gravado após sucesso; falha interrompe a fila e volta a ser tentada na execução seguinte. O executor é `soberano-migrate` (`--list`, `--dry-run`, `--retry ID`).
-- **Edições do cliente**: antes de qualquer stash/checkout, o updater grava cópia e patch em `~/.local/state/soberano/backups/<data>/`. Os overrides ignorados pelo Git (`user_binds.lua`, `user_variables.lua`, `user_rules.lua`) entram sempre nessa cópia. Se o `stash pop` conflitar, o aviso aponta o backup.
+- **Edições do cliente**: antes de qualquer stash/checkout, o updater grava cópia e patch em `~/.local/state/soberano/backups/<data>/`. Todos os overrides ignorados pelo Git (`user_*.lua` — binds, variables, rules, autostart) entram sempre nessa cópia. Se o `stash pop` conflitar, o aviso aponta o backup.
 - **Gate do Hyprland**: depois do reload, `hyprctl configerrors` é conferido. Configuração recusada gera notificação crítica com o commit anterior, o backup e o comando de rollback.
 - **Updater novo no mesmo ciclo**: se o próprio `soberano-update.sh` chegar no pull, ele re-executa o arquivo novo (`--resume`) e conclui a atualização com a lógica recém-baixada, sem esperar o próximo timer.
 
@@ -174,6 +210,8 @@ O instalador configura opcionalmente o **Soberano Auto-Updater**, mantendo a má
 | `Super + Shift + S` / `Print` | **Captura de Região com Swappy** *(Otimizado para teclados 60% e edição com setas/blur)* |
 | `Super + Print` | Captura de Tela Inteira com Swappy |
 | `Super + Shift + Print` | Cópia Instantânea de Área para o Clipboard (Sem editor) |
+| `Super + A` | Overview de Workspaces (miniaturas ao vivo, arrasto entre workspaces) |
+| `Super + Tab` | Alternador Visual de Janelas com Miniaturas |
 | `Super + W` | Galeria de Wallpapers GTK4 (Cinema Studio / Wallpaper Animator IA) |
 | `Super + Shift + W` | Seletor de Wallpapers Animados (Steam Wallpaper Engine + Matugen) |
 | `Super + Alt + W` | Wallpaper Aleatório com Transição + Matugen |
@@ -244,7 +282,7 @@ O GameMode usa a mesma camada (`scripts/soberano-hw-lib.sh`) e, ao desligar, dev
 ```text
 soberano-dotfiles/
 ├── assets/
-│   └── screenshots/        # Galeria ilustrativa do desktop
+│   └── screenshots/        # Capturas reais do desktop, do overview e das ferramentas
 ├── config/
 │   ├── hypr/               # Configuração modular em Lua nativo (hyprland.lua)
 │   ├── wayle/              # Configuração do Wayle Shell (schema 0.7.0) + presets
@@ -257,6 +295,9 @@ soberano-dotfiles/
 │   └── fish/
 ├── scripts/
 │   ├── soberano-update.sh        # Motor de sincronização contínua Git
+│   ├── soberano-migrate.sh       # Executor das migrações versionadas (--list, --dry-run, --retry)
+│   ├── soberano-overview.sh      # Launcher do overview nativo (auto-recupera o binário)
+│   ├── soberano-cleanup-quickshell.sh # Remoção assistida do pacote Quickshell
 │   ├── soberano-livewallpaper.sh # Motor de Live Wallpapers (Steam Wallpaper Engine + Matugen)
 │   ├── soberano-hw-lib.sh        # Camada de hardware compartilhada (governor, EPP, tetos por núcleo, GPU)
 │   ├── soberano-power-profile.sh # Perfis de energia eco / balanced / compute / game
@@ -272,8 +313,8 @@ soberano-dotfiles/
 │   ├── HyprAnimationsSelector.sh # Perfis de física e animações
 │   ├── GameMode.sh               # Modo de baixa latência para jogos
 │   └── KeyBinds.sh               # HUD de atalhos interativo
-├── tools/                  # Crates Rust: wallpaper-picker-rs, display-picker-rs e soberano-cockpit-bar-rs
-├── migrations/             # Migrações versionadas, idempotentes, com estado por máquina
+├── tools/                  # Crates Rust: overview, wallpaper-picker, display-picker e cockpit-bar
+├── migrations/             # Migrações versionadas, idempotentes, com estado por máquina (0001–0003)
 ├── sounds/
 │   └── themes/             # 15 packs × 10 eventos (.opus 48 kHz mono, 136 KB) gerados por soberano-sounds-gen.sh
 ├── wallpapers/             # Biblioteca curada de papéis de parede dinâmicos
