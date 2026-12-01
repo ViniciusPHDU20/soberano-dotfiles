@@ -154,6 +154,13 @@ O instalador configura opcionalmente o **Soberano Auto-Updater**, mantendo a má
   soberano-update
   ```
 
+### Garantias de atualização
+
+- **Migrações versionadas** (`migrations/NNNN-*.sh`): rodam uma única vez por máquina, em ordem, mesmo quando não há commit novo. O marcador só é gravado após sucesso; falha interrompe a fila e volta a ser tentada na execução seguinte. O executor é `soberano-migrate` (`--list`, `--dry-run`, `--retry ID`).
+- **Edições do cliente**: antes de qualquer stash/checkout, o updater grava cópia e patch em `~/.local/state/soberano/backups/<data>/`. Os overrides ignorados pelo Git (`user_binds.lua`, `user_variables.lua`, `user_rules.lua`) entram sempre nessa cópia. Se o `stash pop` conflitar, o aviso aponta o backup.
+- **Gate do Hyprland**: depois do reload, `hyprctl configerrors` é conferido. Configuração recusada gera notificação crítica com o commit anterior, o backup e o comando de rollback.
+- **Updater novo no mesmo ciclo**: se o próprio `soberano-update.sh` chegar no pull, ele re-executa o arquivo novo (`--resume`) e conclui a atualização com a lógica recém-baixada, sem esperar o próximo timer.
+
 ---
 
 ## Atalhos de Teclado Principais
@@ -266,6 +273,7 @@ soberano-dotfiles/
 │   ├── GameMode.sh               # Modo de baixa latência para jogos
 │   └── KeyBinds.sh               # HUD de atalhos interativo
 ├── tools/                  # Crates Rust: wallpaper-picker-rs, display-picker-rs e soberano-cockpit-bar-rs
+├── migrations/             # Migrações versionadas, idempotentes, com estado por máquina
 ├── sounds/
 │   └── themes/             # 15 packs × 10 eventos (.opus 48 kHz mono, 136 KB) gerados por soberano-sounds-gen.sh
 ├── wallpapers/             # Biblioteca curada de papéis de parede dinâmicos

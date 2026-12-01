@@ -11,12 +11,26 @@ SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
 DOTFILES_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/soberano"
 
 BACKGROUND=false
+RESUME=false
+RESUME_FROM=""
+RESUME_CONFLICT=false
 for arg in "$@"; do
     case "$arg" in
         --background|--auto|--silent|--quiet|-q)
             BACKGROUND=true
+            ;;
+        --resume)
+            RESUME=true
+            ;;
+        --resume=*)
+            RESUME=true
+            RESUME_FROM="${arg#--resume=}"
+            ;;
+        --stash-conflict)
+            RESUME_CONFLICT=true
             ;;
     esac
 done
@@ -65,6 +79,113 @@ offer_quickshell_retirement() {
     fi
 }
 
+# ------------------------------------------------------------------------------
+# Migrações versionadas: migrations/NNNN-*.sh rodam uma vez por máquina, mesmo
+# quando não há commit novo (BEHIND=0). O executor fica no repo, então a lógica
+# nova já vale na primeira execução em que este updater roda — inclusive vinda
+# de builds antigas, que só precisam de um ciclo do timer/click para pegar.
+# ------------------------------------------------------------------------------
+run_migrations() {
+    local migrate="$DOTFILES_DIR/scripts/soberano-migrate.sh"
+    [ -x "$migrate" ] || return 0
+    local out rc=0
+    out=$(DOTFILES_DIR="$DOTFILES_DIR" CONFIG_DIR="$CONFIG_DIR" \
+        bash "$migrate" 2>&1) || rc=$?
+    if [ "$IS_TTY" = true ] && [ -n "$out" ]; then
+        printf '%s\n' "$out"
+    fi
+    if [ "$rc" -ne 0 ]; then
+        notify "Migração pendente" "Uma migração falhou; o restante da atualização foi mantido. O sistema tenta de novo na próxima execução. Log: ${STATE_DIR}/logs" "critical"
+    fi
+    return 0
+}
+
+# Guarda cópia + patch de tudo que o cliente editou em arquivo rastreado (e dos
+# untracked, como user_binds.lua) antes de qualquer stash/reset. É o seguro
+# contra o reset --hard do conflito.
+EDIT_BACKUP_DIR=""
+prune_edit_backups() {
+    local old
+    ls -1dt "$STATE_DIR"/backups/*/ 2>/dev/null | tail -n +11 | while IFS= read -r old; do
+        rm -rf "$old"
+    done || true
+}
+
+backup_tracked_edits() {
+    local files=() rel ts dir
+    mapfile -t files < <(
+        git diff --name-only HEAD 2>/dev/null || true
+        git ls-files --others --exclude-standard 2>/dev/null || true
+    )
+    # Os overrides do cliente são ignorados pelo git; entram sempre na cópia.
+    for rel in config/hypr/config/user_variables.lua \
+               config/hypr/config/user_rules.lua \
+               config/hypr/config/user_binds.lua; do
+        [ -f "$DOTFILES_DIR/$rel" ] && files+=("$rel")
+    done
+    [ ${#files[@]} -gt 0 ] || return 0
+
+    ts="$(date +%Y%m%d-%H%M%S)"
+    dir="$STATE_DIR/backups/$ts"
+    mkdir -p "$dir/files" 2>/dev/null || return 0
+
+    for rel in "${files[@]}"; do
+        case " ${RUNTIME_FILES[*]-} ${LOCAL_BINARIES[*]-} " in
+            *" $rel "*) continue ;;
+        esac
+        [ -f "$DOTFILES_DIR/$rel" ] || continue
+        mkdir -p "$dir/files/$(dirname "$rel")"
+        cp -a "$DOTFILES_DIR/$rel" "$dir/files/$rel" 2>/dev/null || true
+    done
+    git diff --binary HEAD > "$dir/tracked.patch" 2>/dev/null || true
+    printf '%s\n' "${files[@]}" > "$dir/ARQUIVOS.txt"
+    EDIT_BACKUP_DIR="$dir"
+    mkdir -p "$STATE_DIR"
+    printf '%s\n' "$dir" > "$STATE_DIR/last-edit-backup"
+    prune_edit_backups
+}
+
+# Gate pós-reload: se o Hyprland recusar a config nova, avisa com o commit
+# anterior e o backup à mão em vez de deixar o desktop silenciosamente torto.
+check_hypr_config() {
+    local old_rev="${1:-}"
+    command -v hyprctl >/dev/null 2>&1 || return 0
+    [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || return 0
+
+    local errors
+    errors="$(hyprctl configerrors 2>/dev/null || true)"
+    case "$errors" in
+        ""|"no errors"*)
+            mkdir -p "$STATE_DIR" 2>/dev/null || true
+            git rev-parse HEAD > "$STATE_DIR/last-good-rev" 2>/dev/null || true
+            return 0
+            ;;
+    esac
+
+    local detail backup_note=""
+    detail="$(printf '%s' "$errors" | head -3 | tr '\n' ' ')"
+    [ -n "${EDIT_BACKUP_DIR:-}" ] && backup_note=" Edições: ${EDIT_BACKUP_DIR}."
+    notify "Hyprland recusou a configuração" \
+        "Erro depois do commit ${old_rev:-anterior}. Para voltar: git reset --hard ${old_rev:-HEAD^} && hyprctl reload.${backup_note} ${detail}" \
+        "critical"
+}
+
+# O updater mudou no pull? Re-executa o arquivo recém-chegado e deixa a lógica
+# nova terminar o serviço na mesma execução, sem esperar o próximo ciclo.
+reexec_if_updater_changed() {
+    local old_head="$1" new_head="$2"
+    [ "$RESUME" = true ] && return 0
+    git diff --quiet "$old_head" "$new_head" -- scripts/soberano-update.sh 2>/dev/null && return 0
+
+    local args=("--resume=$old_head")
+    [ "$BACKGROUND" = true ] && args+=("--background")
+    [ "${STASH_CONFLICT:-false}" = true ] && args+=("--stash-conflict")
+    [ "$IS_TTY" = true ] && printf ':: Novo atualizador recebido; retomando com a lógica nova...\n'
+    # O exec não dispara o trap EXIT; a cauda já restaurou tudo o que precisava.
+    [ -n "${BACKUP_DIR:-}" ] && rm -rf "$BACKUP_DIR"
+    exec bash "$SCRIPT_PATH" "${args[@]}"
+}
+
 # Single-instance lock (prevents systemd timer / Wayle click / CLI collisions)
 LOCK_FILE="${XDG_RUNTIME_DIR:-/tmp}/soberano-update.lock"
 exec 9>"$LOCK_FILE"
@@ -72,8 +193,6 @@ if ! flock -n 9; then
     [ "$IS_TTY" = true ] && printf ":: Outra atualização do Soberano Dotfiles já está em andamento.\n"
     exit 0
 fi
-
-notify "Soberano Dotfiles" "Verificando atualizações no GitHub..." "low"
 
 export GIT_TERMINAL_PROMPT=0
 
@@ -83,9 +202,13 @@ if [ ! -d "$DOTFILES_DIR/.git" ]; then
     exit 1
 fi
 
-if ! curl -fsS --head --request GET https://github.com --max-time 4 >/dev/null 2>&1; then
-    notify "Soberano Dotfiles" "Sem conexão ou GitHub inacessível no momento." "low"
-    exit 0
+if [ "$RESUME" = false ]; then
+    notify "Soberano Dotfiles" "Verificando atualizações no GitHub..." "low"
+
+    if ! curl -fsS --head --request GET https://github.com --max-time 4 >/dev/null 2>&1; then
+        notify "Soberano Dotfiles" "Sem conexão ou GitHub inacessível no momento." "low"
+        exit 0
+    fi
 fi
 
 cd "$DOTFILES_DIR"
@@ -105,25 +228,30 @@ if [ -z "$BRANCH" ]; then
 fi
 
 # 2. Fetch Remote Changes
-git -c gc.auto=0 fetch origin "$BRANCH" --quiet 2>/dev/null || exit 0
-REMOTE=$(git rev-parse "origin/$BRANCH" 2>/dev/null || true)
+if [ "$RESUME" = false ]; then
+    git -c gc.auto=0 fetch origin "$BRANCH" --quiet 2>/dev/null || exit 0
+    REMOTE=$(git rev-parse "origin/$BRANCH" 2>/dev/null || true)
 
-if [ -z "$REMOTE" ]; then
-    notify "Soberano Dotfiles" "Não foi possível contactar origin/$BRANCH." "low"
-    exit 0
-fi
+    if [ -z "$REMOTE" ]; then
+        notify "Soberano Dotfiles" "Não foi possível contactar origin/$BRANCH." "low"
+        exit 0
+    fi
 
-BEHIND=$(git rev-list --count "HEAD..origin/$BRANCH" 2>/dev/null || echo "0")
+    BEHIND=$(git rev-list --count "HEAD..origin/$BRANCH" 2>/dev/null || echo "0")
 
-if [ "$BEHIND" -eq 0 ]; then
-    SHORT_LOCAL=$(git rev-parse --short HEAD 2>/dev/null || echo "ok")
-    notify "Soberano Dotfiles" "✓ Seu sistema já está na versão mais recente (${SHORT_LOCAL})." "low"
-    offer_quickshell_retirement
-    exit 0
+    if [ "$BEHIND" -eq 0 ]; then
+        SHORT_LOCAL=$(git rev-parse --short HEAD 2>/dev/null || echo "ok")
+        notify "Soberano Dotfiles" "✓ Seu sistema já está na versão mais recente (${SHORT_LOCAL})." "low"
+        run_migrations
+        offer_quickshell_retirement
+        exit 0
+    fi
 fi
 
 # 3. Backup Runtime / Machine-Specific State Before Pulling
-notify "Atualização Detectada" "Aplicando ${BEHIND} atualização(ões) do Soberano Dotfiles..." "normal"
+if [ "$RESUME" = false ]; then
+    notify "Atualização Detectada" "Aplicando ${BEHIND} atualização(ões) do Soberano Dotfiles..." "normal"
+fi
 
 BACKUP_DIR=$(mktemp -d)
 trap 'rm -rf "$BACKUP_DIR"' EXIT
@@ -149,25 +277,31 @@ LOCAL_BINARIES=(
 )
 
 BACKED_UP_RUNTIME=()
-for rel in "${RUNTIME_FILES[@]}" "${LOCAL_BINARIES[@]}"; do
-    if git ls-files --error-unmatch "$rel" >/dev/null 2>&1; then
-        if [ -f "$DOTFILES_DIR/$rel" ] && ! git diff --quiet HEAD -- "$rel" 2>/dev/null; then
-            mkdir -p "$BACKUP_DIR/$(dirname "$rel")"
-            cp -a "$DOTFILES_DIR/$rel" "$BACKUP_DIR/$rel"
-            BACKED_UP_RUNTIME+=("$rel")
-            git checkout -- "$rel" 2>/dev/null || true
-        fi
-    fi
-done
-
-# Stash only remaining non-runtime local modifications (if any)
 STASHED=false
-BEFORE_STASH=$(git rev-parse -q --verify refs/stash 2>/dev/null || echo "")
-if ! git diff-index --quiet HEAD -- 2>/dev/null; then
-    git stash push -m "soberano-auto-update" --quiet 2>/dev/null || true
-    AFTER_STASH=$(git rev-parse -q --verify refs/stash 2>/dev/null || echo "")
-    if [ "$BEFORE_STASH" != "$AFTER_STASH" ]; then
-        STASHED=true
+STASH_CONFLICT=false
+if [ "$RESUME" = false ]; then
+    # Cópia durável das edições do cliente antes de qualquer checkout/stash.
+    backup_tracked_edits
+
+    for rel in "${RUNTIME_FILES[@]}" "${LOCAL_BINARIES[@]}"; do
+        if git ls-files --error-unmatch "$rel" >/dev/null 2>&1; then
+            if [ -f "$DOTFILES_DIR/$rel" ] && ! git diff --quiet HEAD -- "$rel" 2>/dev/null; then
+                mkdir -p "$BACKUP_DIR/$(dirname "$rel")"
+                cp -a "$DOTFILES_DIR/$rel" "$BACKUP_DIR/$rel"
+                BACKED_UP_RUNTIME+=("$rel")
+                git checkout -- "$rel" 2>/dev/null || true
+            fi
+        fi
+    done
+
+    # Stash only remaining non-runtime local modifications (if any)
+    BEFORE_STASH=$(git rev-parse -q --verify refs/stash 2>/dev/null || echo "")
+    if ! git diff-index --quiet HEAD -- 2>/dev/null; then
+        git stash push -m "soberano-auto-update" --quiet 2>/dev/null || true
+        AFTER_STASH=$(git rev-parse -q --verify refs/stash 2>/dev/null || echo "")
+        if [ "$BEFORE_STASH" != "$AFTER_STASH" ]; then
+            STASHED=true
+        fi
     fi
 fi
 
@@ -273,6 +407,7 @@ sync_symlinks_and_units() {
     ln -sfn "$DOTFILES_DIR/scripts/soberano-cockpit-bar-rs" "$HOME/.local/bin/soberano-cockpit-bar-rs" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-overview.sh" "$HOME/.local/bin/soberano-overview" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-cleanup-quickshell.sh" "$HOME/.local/bin/soberano-cleanup-quickshell" 2>/dev/null || true
+    ln -sfn "$DOTFILES_DIR/scripts/soberano-migrate.sh" "$HOME/.local/bin/soberano-migrate" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-livewallpaper.sh" "$HOME/.local/bin/soberano-livewallpaper" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-livewallpaper.sh" "$HOME/.local/bin/livewallpaper" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-hardware-menu.py" "$HOME/.local/bin/soberano-hardware-menu" 2>/dev/null || true
@@ -300,25 +435,11 @@ sync_symlinks_and_units() {
     fi
 }
 
-OLD_HEAD=$(git rev-parse HEAD)
-
 # 4. Pull Upstream Updates
-if git -c gc.auto=0 pull --rebase origin "$BRANCH" --quiet 2>/dev/null; then
-    NEW_HEAD=$(git rev-parse HEAD)
-    CHANGED_FILES=$(git diff --name-only "$OLD_HEAD" "$NEW_HEAD" 2>/dev/null || true)
+# A cauda pós-pull vive em post_pull(), definida abaixo: o caminho de re-exec
+# (updater novo chegou no pull) e o caminho normal chamam a mesma sequência.
 
-    restore_runtime_backups "$CHANGED_FILES"
-
-    # Safely pop non-runtime user changes; never leave conflict markers in live configs
-    STASH_CONFLICT=false
-    if [ "$STASHED" = true ]; then
-        if ! git stash pop --quiet 2>/dev/null; then
-            STASH_CONFLICT=true
-            git reset --hard HEAD --quiet 2>/dev/null || true
-            restore_runtime_backups "$CHANGED_FILES"
-        fi
-    fi
-
+post_pull() {
     # Fix permissions
     chmod +x "$DOTFILES_DIR"/scripts/*.sh "$DOTFILES_DIR"/scripts/*.py "$DOTFILES_DIR"/scripts/*-rs "$DOTFILES_DIR/tools/build.sh" 2>/dev/null || true
 
@@ -368,6 +489,8 @@ if git -c gc.auto=0 pull --rebase origin "$BRANCH" --quiet 2>/dev/null; then
     if printf '%s\n' "$CHANGED_FILES" | grep -q "^config/hypr/"; then
         if command -v hyprctl >/dev/null 2>&1 && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
             hyprctl reload >/dev/null 2>&1 || true
+            sleep 0.5
+            check_hypr_config "$OLD_HEAD"
         fi
     fi
 
@@ -412,14 +535,49 @@ if git -c gc.auto=0 pull --rebase origin "$BRANCH" --quiet 2>/dev/null; then
         fi
     fi
 
+    run_migrations
     offer_quickshell_retirement
 
     NEW_REV=$(git rev-parse --short HEAD 2>/dev/null || echo "revisão recente")
     if [ "$STASH_CONFLICT" = true ]; then
-        notify "Atualizado com Aviso ($NEW_REV)" "Sistema atualizado, mas suas edições manuais em arquivos rastreados ficaram salvas no git stash (use config/hypr/config/user_binds.lua)." "normal"
+        local where=""
+        [ -n "${EDIT_BACKUP_DIR:-}" ] && where=" Cópia das edições: ${EDIT_BACKUP_DIR}."
+        notify "Atualizado com Aviso ($NEW_REV)" "Sistema atualizado; suas edições manuais em arquivos rastreados foram salvas no git stash.${where} Use config/hypr/config/user_binds.lua para o futuro." "normal"
     else
         notify "Soberano Dotfiles Atualizado" "Upgrade concluído para (${NEW_REV})!" "normal"
     fi
+}
+
+OLD_HEAD=$(git rev-parse HEAD)
+
+# Re-execução: um pull já trouxe o updater novo e o trabalho de rede terminou.
+if [ "$RESUME" = true ]; then
+    OLD_HEAD="${RESUME_FROM:-$OLD_HEAD}"
+    NEW_HEAD=$(git rev-parse HEAD)
+    CHANGED_FILES=$(git diff --name-only "$OLD_HEAD" "$NEW_HEAD" 2>/dev/null || true)
+    STASH_CONFLICT="$RESUME_CONFLICT"
+    [ -n "${EDIT_BACKUP_DIR:-}" ] || EDIT_BACKUP_DIR=$(cat "$STATE_DIR/last-edit-backup" 2>/dev/null || true)
+    post_pull
+    exit 0
+fi
+
+if git -c gc.auto=0 pull --rebase origin "$BRANCH" --quiet 2>/dev/null; then
+    NEW_HEAD=$(git rev-parse HEAD)
+    CHANGED_FILES=$(git diff --name-only "$OLD_HEAD" "$NEW_HEAD" 2>/dev/null || true)
+
+    restore_runtime_backups "$CHANGED_FILES"
+
+    # Safely pop non-runtime user changes; never leave conflict markers in live configs
+    if [ "$STASHED" = true ]; then
+        if ! git stash pop --quiet 2>/dev/null; then
+            STASH_CONFLICT=true
+            git reset --hard HEAD --quiet 2>/dev/null || true
+            restore_runtime_backups "$CHANGED_FILES"
+        fi
+    fi
+
+    reexec_if_updater_changed "$OLD_HEAD" "$NEW_HEAD"
+    post_pull
 else
     git rebase --abort 2>/dev/null || true
     restore_runtime_backups ""
