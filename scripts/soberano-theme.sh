@@ -17,7 +17,6 @@ SCHEME_STATE="${CACHE_DIR}/soberano_matugen_scheme.txt"
 CONTRAST_STATE="${CACHE_DIR}/soberano_matugen_contrast.txt"
 ANIM_STATE="${CACHE_DIR}/soberano_animation.txt"
 SOUND_STATE="${CACHE_DIR}/soberano_active_sound.txt"
-SOUNDS_DIR="${DOTFILES_DIR}/sounds/themes"
 
 # Apply GTK icon theme (gtk3 + gtk4 + nwg-look fallback)
 apply_icon_theme() {
@@ -59,11 +58,10 @@ apply_icon_theme() {
     done
 }
 
-# Play theme sound (non-blocking, low volume guard)
+# Assinatura sonora do bundle. Passa pelo mesmo caminho dos eventos, então
+# respeita o volume configurado, o mute e o formato do pack.
 play_theme_sound() {
-    local snd="$1"
-    [ -f "$snd" ] || return 0
-    (pw-play "$snd" >/dev/null 2>&1 &)
+    "$DOTFILES_DIR/scripts/soberano-sound.sh" theme
 }
 
 current_theme=$(cat "$THEME_STATE" 2>/dev/null || echo "1")
@@ -321,7 +319,6 @@ declare -a sound_slugs=(
     "archipelago-float" "macos-dock" "stealth-dark"
 )
 SOUND_THEME="${sound_slugs[$((id - 1))]}"
-THEME_SOUND="$SOUNDS_DIR/${SOUND_THEME}/theme.opus"
 
 mkdir -p "$CACHE_DIR"
 echo "$id"              > "$THEME_STATE"
@@ -332,7 +329,7 @@ echo "$SOUND_THEME"     > "$SOUND_STATE"
 echo ":: Aplicando Tema Soberano: $THEME_NAME"
 
 # 0. Play theme sound immediately (non-blocking) & apply icon theme
-play_theme_sound "$THEME_SOUND"
+play_theme_sound
 apply_icon_theme "$ICON_THEME"
 
 # 1. Sync Matugen scheme in wayle config.toml

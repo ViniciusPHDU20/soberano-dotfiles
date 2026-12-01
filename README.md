@@ -41,6 +41,8 @@ Cada bundle traz um conjunto próprio de 10 sons sintetizados — não é o mesm
 
 O daemon (`scripts/soberano-soundd.py`) lê o estado direto do socket de comando do Hyprland a 10 Hz — **0,15% de um núcleo**, ~16 MB — sem `hyprctl` por tick, e cai para ele se o socket não existir. Não depende do socket2 nem de reload. Eventos ambientes se calam sobre janela em fullscreen (jogo ou vídeo); ações explícitas (volume, mute, screenshot, lock) sempre respondem. A reprodução tenta `pw-play` → `paplay` → `ffplay`, então sobrevive a um `libsndfile` sem Opus. Ajustes: `SOBERANO_SOUND_VOLUME` (0–1, padrão `0.55`) e `SOBERANO_SOUND_DEBOUNCE` (ms, padrão `110`). O pack é regerado por `scripts/soberano-sounds-gen.sh`.
 
+Controle: `Super + Alt + M` abre o menu, ou `soberano-sounds` no terminal — `volume <0-100>`, `on`, `off`, `toggle`, `test`, `reset`. As preferências ficam em `~/.config/soberano/sound.conf` (volume e `enabled`), sobrevivem a reboot e não dependem de variável de ambiente; `SOBERANO_SOUND_VOLUME` continua tendo precedência para testes pontuais.
+
 ---
 
 ## Destaques da Arquitetura
@@ -164,6 +166,7 @@ O instalador configura opcionalmente o **Soberano Auto-Updater**, mantendo a má
 | `Super + Shift + W` | Seletor de Wallpapers Animados (Steam Wallpaper Engine + Matugen) |
 | `Super + Alt + W` | Wallpaper Aleatório com Transição + Matugen |
 | `Super + Ctrl + B` | Seletor de Temas Oficiais (15 bundles: Nordic, Cyberpunk, Catppuccin, Zen...) |
+| `Super + Alt + M` | Controle dos Sons do Sistema (volume, mudo, desligar, testar) |
 | `Super + Alt + B` | Seletor de Esquemas de Cores Material You |
 | `Super + Alt + S` | Alternar Shaders GLSL de Tela (Cyberpunk, CRT, etc.) |
 | `Super + Alt + A` | Seletor de Perfis de Animação do Hyprland |
@@ -249,6 +252,8 @@ soberano-dotfiles/
 │   ├── soberano-sounds-gen.sh    # Gerador do pack de 150 sons (sox + Opus, 32 kbps mono)
 │   ├── soberano-sound.sh         # Reprodutor de um evento do tema ativo (debounce + guarda fullscreen)
 │   ├── soberano-soundd.py        # Daemon de eventos do Hyprland + notificações do D-Bus
+│   ├── soberano-sound-ctl.sh     # volume / on / off / teste (comando soberano-sounds)
+│   ├── soberano-sound-menu.sh    # Menu Fuzzel do controle de sons
 │   ├── WallpaperSelect.sh        # Seletor de Wallpaper Estático + Matugen
 │   ├── MatugenSchemeSelect.sh    # Seletor de Esquemas de Cores
 │   ├── WayleBarPresetSelect.sh   # Seletor dos 10 Presets do Wayle

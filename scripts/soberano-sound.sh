@@ -21,7 +21,41 @@ CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}"
 THEME_STATE="${CACHE_DIR}/soberano_active_sound.txt"
 RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp}/soberano-sound"
 
-VOLUME="${SOBERANO_SOUND_VOLUME:-0.55}"
+# Preferências persistentes (soberano-sound-ctl.sh escreve este arquivo).
+# Lido com read nativo: nenhum processo extra por evento.
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/soberano/sound.conf"
+CFG_VOLUME=55
+CFG_ENABLED=1
+if [ -r "$CONF" ]; then
+    while IFS='=' read -r key value; do
+        key="${key//[[:space:]]/}"
+        value="${value%%#*}"
+        value="${value//[[:space:]]/}"
+        case "$key" in
+            volume)
+                case "$value" in
+                    ''|*[!0-9]*) ;;
+                    *) CFG_VOLUME=$((10#$value)) ;;
+                esac
+                ;;
+            enabled)
+                case "$value" in
+                    0) CFG_ENABLED=0 ;;
+                    1) CFG_ENABLED=1 ;;
+                esac
+                ;;
+        esac
+    done < "$CONF"
+fi
+[ "$CFG_VOLUME" -lt 0 ] 2>/dev/null && CFG_VOLUME=0
+[ "$CFG_VOLUME" -gt 100 ] 2>/dev/null && CFG_VOLUME=100
+
+# Env still wins, for one-off overrides from a terminal.
+if [ -n "${SOBERANO_SOUND_VOLUME:-}" ]; then
+    VOLUME="$SOBERANO_SOUND_VOLUME"
+else
+    VOLUME="$(printf '%d.%02d' $((CFG_VOLUME / 100)) $((CFG_VOLUME % 100)))"
+fi
 DEBOUNCE_MS="${SOBERANO_SOUND_DEBOUNCE:-110}"
 
 event="${1:-}"
@@ -32,7 +66,8 @@ esac
 
 mkdir -p "$RUNTIME_DIR" 2>/dev/null || true
 
-# Global mute switch: no event of any kind gets through.
+# Persistent switch, then the session flag: no event of any kind gets through.
+[ "$CFG_ENABLED" = "1" ] || exit 0
 [ -f "$RUNTIME_DIR/muted" ] && exit 0
 
 # Fullscreen guard. Open/close/workspace/notify are ambient — a game or a video
