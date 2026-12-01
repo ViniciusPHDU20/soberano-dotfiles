@@ -691,6 +691,8 @@ ln -sfn "$DOTFILES_DIR/scripts/soberano-livewallpaper.sh" "$HOME/.local/bin/live
 ln -sfn "$DOTFILES_DIR/scripts/soberano-hardware-menu.py" "$HOME/.local/bin/soberano-hardware-menu" 2>/dev/null || true
 ln -sfn "$DOTFILES_DIR/scripts/ScreenShot.sh" "$HOME/.local/bin/soberano-screenshot" 2>/dev/null || true
 ln -sfn "$DOTFILES_DIR/scripts/ScreenShot.sh" "$HOME/.local/bin/screenshot" 2>/dev/null || true
+ln -sfn "$DOTFILES_DIR/scripts/soberano-overview.sh" "$HOME/.local/bin/soberano-overview" 2>/dev/null || true
+ln -sfn "$DOTFILES_DIR/scripts/soberano-cleanup-quickshell.sh" "$HOME/.local/bin/soberano-cleanup-quickshell" 2>/dev/null || true
 while IFS= read -r -d '' unit; do
     rel_unit="${unit#"$DOTFILES_DIR/config/systemd/user/"}"
     mkdir -p "$CONFIG_DIR/systemd/user/$(dirname "$rel_unit")"
@@ -719,14 +721,20 @@ for dir in "${CONFIGS[@]}"; do
     printf "   ${C_CYAN}→${C_RESET} %s -> %s\n" "$target" "${DOTFILES_DIR}/config/${dir}"
 done
 
-# 10.1 Multi-User & Multi-Hardware Sanitization
+# 10.1 Quickshell aposentado (overview nativo)
+if [ "$DRY_RUN" != true ] && [ "$INTERACTIVE" = true ] && command -v pacman >/dev/null 2>&1 && pacman -Qq quickshell >/dev/null 2>&1; then
+    info "O overview agora é nativo; o Quickshell não é mais necessário."
+    bash "$DOTFILES_DIR/scripts/soberano-cleanup-quickshell.sh" || true
+fi
+
+# 10.2 Multi-User & Multi-Hardware Sanitization
 info "Sanitizando caminhos para o usuário atual ($USER)..."
 sed -i "s|/home/[^/]*/dotfiles|${DOTFILES_DIR}|g" "${DOTFILES_DIR}/config/wayle/config.toml" 2>/dev/null || true
 sed -i "s|/home/[^/]*/\.local/bin|${HOME}/.local/bin|g" "${DOTFILES_DIR}/config/fish/config.fish" 2>/dev/null || true
 
 # 10.2 Precompiled Binaries Architecture Compatibility Check
 info "Verificando compatibilidade dos binários compilados na CPU..."
-for bin_name in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs; do
+for bin_name in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-overview-rs; do
     bin_path="$DOTFILES_DIR/scripts/$bin_name"
     if [ -x "$bin_path" ]; then
         rc=0
