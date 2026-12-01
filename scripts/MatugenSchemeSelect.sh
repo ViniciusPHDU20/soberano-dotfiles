@@ -51,7 +51,7 @@ contrast=$(cat "${XDG_CACHE_HOME:-$HOME/.cache}/soberano_matugen_contrast.txt" 2
 if [ -f "$img" ]; then
     mon=$(hyprctl monitors -j 2>/dev/null | jq -r '.[0].name' 2>/dev/null || true)
     [ -n "$mon" ] && wayle wallpaper set "$img" --monitor "$mon" >/dev/null 2>&1 || wayle wallpaper set "$img" >/dev/null 2>&1 || true
-    "$HOME/dotfiles/scripts/soberano-matugen.sh" "$img" "$scheme" "$contrast" >/dev/null 2>&1 || true
+    matugen image "$img" --source-color-index 0 -t "scheme-${scheme}" -m dark --prefer saturation --contrast "$contrast" >/dev/null 2>&1 || true
 fi
 
 notify-send -u low -a "Soberano" "󰏘 Esquema Matugen" "Ativado: ${scheme}" 2>/dev/null || true

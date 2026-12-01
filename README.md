@@ -63,7 +63,7 @@ No login, o bundle ativo toca a própria assinatura (`theme.opus`) uma vez, depo
   - 15 bundles visuais completos alternáveis instantaneamente via `Super + Ctrl + B` (Floating Pill, Cyber Blade, Dynamic Island, macOS Dock, Audiophile Soundstage, etc.).
 - **Material You Engine (Matugen)**:
   - Extração harmônica de cores em tempo real via algoritmo Material Design 3 (`Super + Alt + B`).
-  - Papéis de parede sem croma (P&B, monocromáticos) geram paleta neutra fiel à imagem; o azul padrão do Matugen não entra mais no lugar da cor do wallpaper.
+  - Papéis de parede sem croma (P&B, monocromáticos) usam um fallback neutro; o azul padrão do Matugen não entra mais no lugar da cor do wallpaper.
 - **Shaders GLSL Hyprland**:
   - Filtros visuais de pós-processamento aplicados em tempo real na GPU (`Super + Alt + S`).
 
