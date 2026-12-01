@@ -26,7 +26,7 @@ log_success() { printf "${C_GREEN}✓${C_RESET} ${C_BOLD}%s${C_RESET}\n" "$1"; }
 log_warn()    { printf "${C_YELLOW}!${C_RESET} ${C_BOLD}%s${C_RESET}\n" "$1"; }
 log_err()     { printf "${C_RED}✗${C_RESET} ${C_BOLD}%s${C_RESET}\n" "$1" >&2; }
 
-ALL_CRATES=("wallpaper-picker-rs" "display-picker-rs" "soberano-cockpit-bar-rs")
+ALL_CRATES=("wallpaper-picker-rs" "display-picker-rs" "soberano-cockpit-bar-rs" "soberano-overview-rs")
 FORCE=false
 IF_STALE=false
 NO_SUDO=false
