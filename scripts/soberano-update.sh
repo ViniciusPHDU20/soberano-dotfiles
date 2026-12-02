@@ -311,6 +311,7 @@ LOCAL_BINARIES=(
     "scripts/wallpaper-picker-rs"
     "scripts/soberano-cockpit-bar-rs"
     "scripts/soberano-overview-rs"
+    "scripts/soberano-soundd-rs"
 )
 
 BACKED_UP_RUNTIME=()

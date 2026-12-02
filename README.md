@@ -43,7 +43,7 @@ Cada bundle traz um conjunto próprio de 10 sons sintetizados — não é o mesm
 | `shot` | screenshot |
 | `lock` | lock de sessão |
 
-O daemon (`scripts/soberano-soundd.py`) lê o estado direto do socket de comando do Hyprland a 10 Hz — **0,15% de um núcleo**, ~16 MB — sem `hyprctl` por tick, e cai para ele se o socket não existir. Não depende do socket2 nem de reload. Eventos ambientes se calam sobre janela em fullscreen (jogo ou vídeo); ações explícitas (volume, mute, screenshot, lock) sempre respondem. A reprodução tenta `pw-play` → `paplay` → `ffplay`, então sobrevive a um `libsndfile` sem Opus. Ajustes: `SOBERANO_SOUND_VOLUME` (0–1, padrão `0.55`) e `SOBERANO_SOUND_DEBOUNCE` (ms, padrão `110`). O pack é regerado por `scripts/soberano-sounds-gen.sh`.
+O daemon nativo em Rust (`scripts/soberano-soundd-rs`, com fallback automático para `soberano-soundd.py`) lê o estado direto do socket de comando do Hyprland a 10 Hz — **0,0% CPU em idle**, **0,6 MB privados (2,6 MB RSS)** — sem `hyprctl` por tick, sem Python residente e sem `fork/exec` de shell por evento. Eventos ambientes se calam sobre janela em fullscreen (jogo ou vídeo); ações explícitas (volume, mute, screenshot, lock) sempre respondem. A reprodução tenta `pw-play` → `paplay` → `ffplay`, então sobrevive a um `libsndfile` sem Opus. Ajustes: `SOBERANO_SOUND_VOLUME` (0–1, padrão `0.55`) e `SOBERANO_SOUND_DEBOUNCE` (ms, padrão `110`). O pack é regerado e normalizado (EBU R128 `loudnorm`) por `scripts/soberano-sounds-gen.sh`.
 
 Controle: `Super + Alt + M` abre o menu, ou `soberano-sounds` no terminal — `volume <0-100>`, `on`, `off`, `toggle`, `test`, `reset`. As preferências ficam em `~/.config/soberano/sound.conf` (volume e `enabled`), sobrevivem a reboot e não dependem de variável de ambiente; `SOBERANO_SOUND_VOLUME` continua tendo precedência para testes pontuais.
 
@@ -120,8 +120,10 @@ O Wayle é um projeto upstream — [`wayle-rs/wayle`](https://github.com/wayle-r
 - **`wallpaper-picker-rs` (Super + W)**: Seletor de papéis de parede ultrarrápido com renderização assíncrona de miniaturas na GPU e extração instantânea via Matugen.
 - **`display-picker-rs` (Super + M)**: Gerenciador gráfico de monitores, resoluções, taxas de atualização (Hz) e escala HiDPI. Utiliza `gtk4::WindowHandle` integrado à GPU do Hyprland, eliminando qualquer atraso de arrasto do cursor (movimentação 1:1 com latência zero).
 - **`soberano-cockpit-bar-rs` (Preset 18)**: Barra inferior GTK4 `layer-shell` do bundle Cockpit Split Dual-Surface — relógio com calendário, notificações, volume e rede em ilhas. Sobe e desce junto com o preset 18 e herda a paleta do Matugen via `~/.config/gtk-4.0/gtk.css`, sem extração de cor própria.
-- **Compilação Otimizada no Cliente (`target-cpu=native`)**: Durante a instalação via `install.sh`, as ferramentas são compiladas ou executadas especificamente para a microarquitetura da CPU do usuário (Zen 4/5, Raptor Lake, Arrow Lake) tirando proveito de instruções vetoriais como **AVX-512, AVX2 e FMA**.
-- **Organização Modular da Suíte Nativa**: Todo o código-fonte das ferramentas em Rust (`display-picker-rs`, `wallpaper-picker-rs`, `soberano-cockpit-bar-rs` e `soberano-overview-rs`) é mantido unificado em `tools/`, com um `build.sh` único e um README por crate — o índice com build, disparo e política de artefato está em [`tools/README.md`](tools/README.md).
+- **`soberano-soundd-rs` (Daemon de Som)**: Daemon residente em Rust puro (`0,6 MB` privados / `2,6 MB` RSS) que monitora `.socket.sock` do Hyprland e notificações D-Bus em thread dedicada, com debounce e guarda de tela cheia em memória.
+- **Compilação Otimizada no Cliente (`target-cpu=native` + `mold`/`lld`)**: Durante a instalação via `install.sh`, as ferramentas são compiladas especificamente para a microarquitetura da CPU do usuário (Zen 4/5, Raptor Lake, Arrow Lake) usando `lto=true`, `panic=abort` e o linker mais rápido disponível (`mold` → `lld` → `ld`).
+- **Organização Modular da Suíte Nativa**: Todo o código-fonte das 5 ferramentas em Rust (`display-picker-rs`, `wallpaper-picker-rs`, `soberano-cockpit-bar-rs`, `soberano-overview-rs` e `soberano-soundd-rs`) é mantido unificado em `tools/`, com um `build.sh` único e um README por crate — o índice com build, disparo e política de artefato está em [`tools/README.md`](tools/README.md).
+- **Benchmarks Locais Reprodutíveis**: Rode `./bench/run.sh` (ou `./bench/run.sh --markdown`) para medir em tempo real Privado/PSS/RSS via `smaps_rollup`, CPU%, latência IPC do socket do Hyprland e tamanho dos binários na própria máquina.
 
 | Métrica | Tecnologias Obsoletas (Noctalia / AGS / Electron) | Arquitetura Soberano (Wayle + Rust Nativo) |
 | :--- | :--- | :--- |
@@ -208,12 +210,14 @@ O instalador configura opcionalmente o **Soberano Auto-Updater**, mantendo a má
 | `Super + Enter` | Abrir Terminal Kitty |
 | `Super + Q` | Fechar Janela Focada |
 | `Super + Shift + Q` | Forçar Finalização do Processo Ativo (`KillActiveProcess`) |
-| `Super + Espaço` / `Super + D` | Lançador de Aplicativos (Fuzzel) |
+| `Super + D` | Lançador de Aplicativos (Fuzzel) |
+| `Super + Espaço` | Alternar Janela Flutuante / Tiling |
 | `Super + Shift + S` / `Print` | **Captura de Região com Swappy** *(Otimizado para teclados 60% e edição com setas/blur)* |
 | `Super + Print` | Captura de Tela Inteira com Swappy |
 | `Super + Shift + Print` | Cópia Instantânea de Área para o Clipboard (Sem editor) |
 | `Super + A` | Overview de Workspaces (miniaturas ao vivo, arrasto entre workspaces) |
-| `Super + Tab` | Alternador Visual de Janelas com Miniaturas |
+| `Super + Tab` | Próximo Workspace Ocupado (com apps abertos) |
+| `Alt + Tab` | Ciclar entre todas as Janelas Abertas |
 | `Super + W` | Galeria de Wallpapers GTK4 (Cinema Studio / Wallpaper Animator IA) |
 | `Super + Shift + W` | Seletor de Wallpapers Animados (Steam Wallpaper Engine + Matugen) |
 | `Super + Alt + W` | Wallpaper Aleatório com Transição + Matugen |
@@ -285,9 +289,11 @@ O GameMode usa a mesma camada (`scripts/soberano-hw-lib.sh`) e, ao desligar, dev
 soberano-dotfiles/
 ├── assets/
 │   └── screenshots/        # Capturas reais do desktop, do overview e das ferramentas
+├── bench/
+│   └── run.sh              # Benchmark local reprodutível (PSS/RSS/Privado + latência IPC)
 ├── config/
 │   ├── hypr/               # Configuração modular em Lua nativo (hyprland.lua)
-│   ├── wayle/              # Configuração do Wayle Shell (schema 0.7.0) + presets
+│   ├── wayle/              # Configuração do Wayle Shell (schema 0.7.0) + ícones custom (Beastie)
 │   ├── matugen/            # Templates Material Design 3
 │   ├── fuzzel/             # Launcher Wayland ultraleve
 │   ├── kitty/              # Terminal acelerado por GPU
@@ -303,9 +309,10 @@ soberano-dotfiles/
 │   ├── soberano-livewallpaper.sh # Motor de Live Wallpapers (Steam Wallpaper Engine + Matugen)
 │   ├── soberano-hw-lib.sh        # Camada de hardware compartilhada (governor, EPP, tetos por núcleo, GPU)
 │   ├── soberano-power-profile.sh # Perfis de energia eco / balanced / compute / game
-│   ├── soberano-sounds-gen.sh    # Gerador do pack de 150 sons (sox + Opus, 32 kbps mono)
+│   ├── soberano-sounds-gen.sh    # Gerador do pack de 150 sons (sox + loudnorm + Opus 32 kbps mono)
 │   ├── soberano-sound.sh         # Reprodutor de um evento do tema ativo (debounce + guarda fullscreen)
-│   ├── soberano-soundd.py        # Daemon de eventos do Hyprland + notificações do D-Bus
+│   ├── soberano-soundd-rs        # Daemon nativo em Rust (socket .socket.sock + D-Bus)
+│   ├── soberano-soundd.py        # Fallback em Python do daemon de sons
 │   ├── soberano-boot-sound.sh    # Chime de login do tema ativo (espera o PipeWire responder)
 │   ├── soberano-sound-ctl.sh     # volume / on / off / teste (comando soberano-sounds)
 │   ├── soberano-sound-menu.sh    # Menu Fuzzel do controle de sons
@@ -315,11 +322,11 @@ soberano-dotfiles/
 │   ├── HyprAnimationsSelector.sh # Perfis de física e animações
 │   ├── GameMode.sh               # Modo de baixa latência para jogos
 │   └── KeyBinds.sh               # HUD de atalhos interativo
-├── tools/                  # Crates Rust, um README por crate + índice em tools/README.md
+├── tools/                  # 5 crates Rust, um README por crate + índice em tools/README.md
 ├── migrations/             # Migrações versionadas, idempotentes, com estado por máquina (0001–0003)
 ├── sounds/
-│   └── themes/             # 15 packs × 10 eventos (.opus 48 kHz mono, 136 KB) gerados por soberano-sounds-gen.sh
-├── wallpapers/             # Biblioteca curada de papéis de parede dinâmicos
+│   └── themes/             # 15 packs × 10 eventos (.opus 48 kHz mono, loudnorm, 664 KB)
+├── wallpapers/             # Biblioteca curada de papéis de parede dinâmicos (.webp)
 └── install.sh              # Instalador TUI Gentoo-Style com autoprobing
 ```
 

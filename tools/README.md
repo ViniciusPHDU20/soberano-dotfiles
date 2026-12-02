@@ -1,13 +1,14 @@
 # Suíte Nativa Soberano (`tools/`)
 
-Quatro crates em Rust + GTK4 que substituem shell web, Electron e scripts de terceiros. Nenhum deles carrega runtime JavaScript: são binários nativos falando direto com Wayland, Hyprland e D-Bus.
+Cinco crates em Rust que substituem shell web, Electron e daemons/scripts pesados em runtime. Nenhum deles carrega runtime JavaScript: são binários nativos falando direto com Wayland, Hyprland, PipeWire e D-Bus.
 
 | Crate | O que faz | Como é disparado | Binário publicado |
 | :--- | :--- | :--- | :--- |
 | [`soberano-overview-rs`](soberano-overview-rs/README.md) | Grid de workspaces com miniaturas ao vivo, arrasto de janelas e teclado | `Super + A` → `scripts/soberano-overview.sh` | `scripts/soberano-overview-rs` |
 | [`wallpaper-picker-rs`](wallpaper-picker-rs/README.md) | Cofre de wallpapers com preview, categorias e Matugen na aplicação | `Super + W` → `scripts/WallpaperSelect.sh` | `scripts/wallpaper-picker-rs` |
-| [`display-picker-rs`](display-picker-rs/README.md) | Resolução, Hz, escala e posição por monitor, com arrasto 1:1 | `Super + M` | `scripts/display-picker-rs` |
+| [`display-picker-rs`](display-picker-rs/README.md) | Resolução, Hz, VRR, escala e posição por monitor, com arrasto 1:1 | `Super + M` | `scripts/display-picker-rs` |
 | [`soberano-cockpit-bar-rs`](soberano-cockpit-bar-rs/README.md) | Barra inferior do preset 18 (Cockpit Split Dual-Surface) | `WayleBarPresetSelect.sh` no preset 18 | `scripts/soberano-cockpit-bar-rs` |
+| [`soberano-soundd-rs`](soberano-soundd-rs/README.md) | Daemon de sons interativos (socket `.socket.sock` a 10 Hz + D-Bus) | `autostart.lua` no início da sessão | `scripts/soberano-soundd-rs` |
 
 ## Build
 
@@ -18,12 +19,12 @@ Quatro crates em Rust + GTK4 que substituem shell web, Electron e scripts de ter
 ./tools/build.sh --force --no-sudo                # força, sem pedir senha
 ```
 
-O `build.sh` detecta a microarquitetura da CPU, exporta `RUSTFLAGS="-C target-cpu=native"`, compila em `target/release/` e copia o resultado para `scripts/<crate>` — que é o caminho que os binds e o `install.sh` usam.
+O `build.sh` detecta a microarquitetura da CPU, seleciona automaticamente o linker mais rápido disponível (`mold` → `lld` → `ld`), exporta `RUSTFLAGS="-C target-cpu=native..."`, compila em `target/release/` (`lto=true`, `codegen-units=1`, `panic=abort`, `strip=true`) e copia o resultado para `scripts/<crate>` — que é o caminho que os binds e o `install.sh` usam.
 
 ## Artefato commitado x build local
 
 - O binário versionado em `scripts/` é **portátil** (`x86-64-v2`, sem instruções AVX-512), para que qualquer cliente consiga abrir a ferramenta logo após o `git pull`.
-- Quando a máquina compila localmente, o `build.sh` substitui esse arquivo por um binário nativo. O updater trata os quatro como `LOCAL_BINARIES`: não sobrescreve, e recompila se o `--version`/execução falhar.
+- Quando a máquina compila localmente, o `build.sh` substitui esse arquivo por um binário nativo. O updater trata os cinco como `LOCAL_BINARIES`: não sobrescreve, e recompila se o `--version`/execução falhar.
 - O overview é o único com launcher dedicado (`soberano-overview.sh`), porque precisa derrubar daemon obsoleto e, se o artefato não executar (SIGILL/loader), recompilar sozinho.
 
 ## Memória medida
@@ -35,6 +36,7 @@ Números de uma sessão real em 1920x1080, lidos de `/proc/<pid>/status` e `smap
 | `soberano-overview-rs` | overlay aberto | 38 MB | 79 MB |
 | `soberano-overview-rs` | fechado além do timeout | — | — (encerra) |
 | `wallpaper-picker-rs` | grid aberto | 74–79 MB | 158 MB |
+| `soberano-soundd-rs` | daemon contínuo | 0,6 MB | 0,6 MB (2,6 MB RSS) |
 | `wayle` (referência externa) | contínuo | 56 MB | 154 MB |
 
 Duas decisões vêm daí. O overview encerra depois de `SOBERANO_OVERVIEW_IDLE` segundos fechado (padrão 120, `0` desliga), porque um daemon parado custava 79 MB; a partida fria medida é de ~330 ms. O picker carrega miniatura sob demanda — só os cards a meia tela da viewport mantêm textura, o resto solta — porque os 193 cards decodificados a 500x281 somavam ~108 MB privados de uma vez.
