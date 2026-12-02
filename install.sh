@@ -751,6 +751,23 @@ done
 info "Aplicando preset selecionado ($CHOSEN_PRESET)..."
 "$DOTFILES_DIR/scripts/WayleBarPresetSelect.sh" "$CHOSEN_PRESET" >/dev/null 2>&1 || true
 
+# 11b. Portabilidade do estado do Wayle
+# O config.toml versionado carrega caminhos absolutos da máquina do mantenedor.
+# Reescreve para o diretório desta instalação e, se o wallpaper apontar para
+# arquivo inexistente (instalação nova em outro HOME), cai no primeiro da coleção.
+WAYLE_CFG="$DOTFILES_DIR/config/wayle/config.toml"
+if [ -f "$WAYLE_CFG" ]; then
+    awk -v d="$DOTFILES_DIR" '{ gsub(/\/home\/[^\/"]+\/dotfiles/, d); print }' "$WAYLE_CFG" > "$WAYLE_CFG.tmp" \
+        && mv -f "$WAYLE_CFG.tmp" "$WAYLE_CFG"
+    CUR_WALL=$(sed -n 's/^wallpaper = "\(.*\)"$/\1/p' "$WAYLE_CFG" | head -1)
+    if [ -z "$CUR_WALL" ] || [ ! -f "$CUR_WALL" ]; then
+        FIRST_WALL=$(find "$DOTFILES_DIR/wallpapers" -maxdepth 1 -type f -name '*.webp' 2>/dev/null | sort | head -1)
+        if [ -n "$FIRST_WALL" ]; then
+            sed -i "s|^wallpaper = .*|wallpaper = \"$FIRST_WALL\"|" "$WAYLE_CFG"
+        fi
+    fi
+fi
+
 # 12. User Services
 info "Configurando serviços systemd do usuário..."
 systemctl --user daemon-reload >/dev/null 2>&1 || true

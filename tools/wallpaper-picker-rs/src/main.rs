@@ -465,7 +465,11 @@ fn scan_wallpapers() -> Vec<WallpaperItem> {
     if manifest_file.exists() {
         if let Ok(content) = fs::read_to_string(&manifest_file) {
             if let Ok(cached) = serde_json::from_str::<Vec<WallpaperItem>>(&content) {
-                if !cached.is_empty() {
+                // O manifesto é atalho, não verdade: se algum wallpaper listado
+                // sumiu do disco (coleção recompactada, arquivo removido), ele
+                // está velho e precisa ser regravado — senão o seletor abre com
+                // entradas que não aplicam nada.
+                if !cached.is_empty() && cached.iter().all(|item| item.path.exists()) {
                     return cached;
                 }
             }
