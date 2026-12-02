@@ -91,7 +91,7 @@ L_DOCK = """[[bar.layout]]
 monitor = "*"
 show = true
 left = []
-center = [{ name = "dock-capsule", modules = ["dashboard", "hyprland-workspaces", "window-title", "media", "cava", "volume", "custom-updates", "systray", "clock", "notifications"] }]
+center = [{ name = "dock-capsule", modules = ["dashboard", "hyprland-workspaces", "volume", "network", "systray", "clock", "notifications"] }]
 right = []"""
 
 L_WINGS = """[[bar.layout]]
@@ -227,6 +227,14 @@ M_TACTICAL_BLOCKS = {
     "volume": {"label-show": "true"},
     "network": {"label-show": "true"},
     "notifications": {"label-show": "true"},
+}
+
+M_DOCK = {
+    "hyprland-workspaces": {"app-icons-show": "true"},
+    "clock": {"format": '"%H:%M"', "icon-show": "false", "label-show": "true"},
+    "volume": {"label-show": "false"},
+    "network": {"label-show": "false"},
+    "notifications": {"label-show": "false"},
 }
 
 def update_module_table(toml_text, module_name, key_values):
@@ -370,14 +378,14 @@ presets = {
             "blur_xray": False,
         },
     },
-    # 4. Floating macOS Dock (Dock Inferior em Cápsula Centralizada)
+    # 4. Floating macOS Dock (Dock Inferior em Cápsula Compacta Estilo Apple)
     "4": {
         "bar": {
             "location": '"bottom"',
-            "scale": "0.94",
-            "inset-edge": "0.5",
+            "scale": "0.96",
+            "inset-edge": "0.45",
             "inset-ends": "0.6",
-            "padding": "0.18",
+            "padding": "0.14",
             "padding-ends": "0.3",
             "module-gap": "0.4",
             "bg": '"transparent"',
@@ -385,30 +393,33 @@ presets = {
             "rounding": '"none"',
             "border-location": '"none"',
             "border-width": "0",
-            "shadow": '"none"',
+            "shadow": '"floating"',
             "button-variant": '"basic"',
             "button-rounding": '"full"',
             "button-border-location": '"none"',
             "button-border-width": "0",
             "button-group-background": '"bg-surface"',
-            "button-group-opacity": "90",
+            "button-group-opacity": "82",
             "button-group-border-location": '"all"',
             "button-group-border-width": "1",
-            "button-group-border-color": '"border-accent"',
+            "button-group-border-color": '"border-subtle"',
             "button-group-rounding": '"full"',
-            "button-group-padding": "0.26",
-            "button-group-module-gap": "0.35",
+            "button-group-padding": "0.28",
+            "button-group-module-gap": "0.45",
+            "button-icon-size": "1.22",
+            "button-icon-padding": "0.62",
         },
         "layout": L_DOCK,
+        "modules": M_DOCK,
         "hypr": {
-            "gaps_in": 6,
-            "gaps_out": "{ top = 8, right = 12, bottom = 16, left = 12 }",
+            "gaps_in": 8,
+            "gaps_out": "{ top = 12, right = 14, bottom = 18, left = 14 }",
             "rounding": 16,
             "border_size": 1,
             "border_angle": 45,
-            "inactive_opacity": 0.93,
+            "inactive_opacity": 0.94,
             "blur_enabled": True,
-            "blur_size": 8,
+            "blur_size": 9,
             "blur_passes": 3,
             "blur_xray": False,
         },

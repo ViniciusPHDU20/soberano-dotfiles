@@ -283,16 +283,16 @@ case "$id" in
         SHADER="off"
         ICON_THEME="Papirus-Dark"
         ;;
-    14) # macOS Dock — Céu & Lago Claro + Dock Cápsula Inferior (Preset 4)
+    14) # macOS Dock — Sunrise Cupertino + Dock Cápsula Compacta (Preset 4)
         THEME_NAME="macOS Dock"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Fantasy-Lake1.webp"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/sunrise-landscape.webp"
         WAYLE_PRESET="4"
         MATUGEN_SCHEME="vibrant"
-        MATUGEN_CONTRAST="0.08"
+        MATUGEN_CONTRAST="0.05"
         ANIM_PROFILE="3. Bouncy-Spring"
-        KITTY_OPACITY="0.86"
-        SHADER="soft-bloom"
-        ICON_THEME="Fluent-dark"
+        KITTY_OPACITY="0.88"
+        SHADER="off"
+        ICON_THEME="Tela-blue-dark"
         ;;
     15) # Stealth Dark — Estrada Noir P&B + Wings HUD 0-Blur Instantâneo (Preset 5)
         THEME_NAME="Stealth Dark"
