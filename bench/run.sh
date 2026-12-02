@@ -73,6 +73,7 @@ COMPONENTS=(
     "soberano-keybinds-rs:soberano-keybin"
     "soberano-hardware-menu-rs:soberano-hardwa"
     "soberano-wallpaper-watcher-rs:soberano-wallpa"
+    "soberano-dashboard-rs:soberano-dashbo"
 )
 
 BINARIES=(
@@ -84,6 +85,7 @@ BINARIES=(
     "soberano-keybinds-rs"
     "soberano-hardware-menu-rs"
     "soberano-wallpaper-watcher-rs"
+    "soberano-dashboard-rs"
 )
 
 IPC_RESULT=$(measure_ipc)

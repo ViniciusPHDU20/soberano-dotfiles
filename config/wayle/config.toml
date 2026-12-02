@@ -101,7 +101,8 @@ dropdown-lock-command = "loginctl lock-session"
 dropdown-logout-command = "hyprctl dispatch exit"
 dropdown-reboot-command = "systemctl reboot"
 dropdown-poweroff-command = "systemctl poweroff"
-
+left-click = "bash -c '$HOME/dotfiles/scripts/soberano-dashboard-rs'"
+right-click = "dropdown:dashboard"
 [modules.hyprland-workspaces]
 min-workspace-count = 9
 monitor-specific = false

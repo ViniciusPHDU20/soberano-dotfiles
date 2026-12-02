@@ -237,8 +237,8 @@ M_DOCK = {
     "notifications": {"label-show": "false"},
 }
 
-def update_module_table(toml_text, module_name, key_values):
-    pattern = rf"(?s)(\[modules\.{re.escape(module_name)}\]\n)(.*?)((?=\n\[)|\Z)"
+def update_toml_table(toml_text, table_name, key_values):
+    pattern = rf"(?s)(\[{re.escape(table_name)}\]\n)(.*?)((?=\n\[)|\Z)"
     match = re.search(pattern, toml_text)
     if not match:
         return toml_text
@@ -262,6 +262,9 @@ def update_module_table(toml_text, module_name, key_values):
             new_lines.append(f"{k} = {v}")
     new_body = "\n".join(new_lines)
     return toml_text[:match.start()] + header + new_body + toml_text[match.end():]
+
+def update_module_table(toml_text, module_name, key_values):
+    return update_toml_table(toml_text, f"modules.{module_name}", key_values)
 
 presets = {
     # 1. Floating Pill Top (Pílula Flutuante)
@@ -596,6 +599,7 @@ presets = {
             "module-gap": "0.4",
             "bg": '"bg-surface"',
             "background-opacity": "38",
+            "dropdown-opacity": "74",
             "button-opacity": "78",
             "button-bg-opacity": "45",
             "rounding": '"lg"',
@@ -1010,6 +1014,8 @@ BAR_DEFAULTS = {
     "button-group-opacity": "94",
     "button-group-border-width": "1",
     "button-group-border-color": '"border-subtle"',
+    "dropdown-opacity": "96",
+    "dropdown-shadow": "true",
 }
 
 p = presets.get(preset_id, presets["2"])
@@ -1055,6 +1061,26 @@ new_cfg = re.sub(pattern, p_layout.strip(), new_cfg)
 p_modules = p.get("modules", M_STANDARD)
 for mod_name, mod_kv in p_modules.items():
     new_cfg = update_module_table(new_cfg, mod_name, mod_kv)
+
+# Ensure dashboard module invokes adaptive native Rust menu on left-click & keeps Wayle dropdown on right-click
+new_cfg = update_module_table(new_cfg, "dashboard", {
+    "left-click": "\"bash -c '$HOME/dotfiles/scripts/soberano-dashboard-rs'\"",
+    "right-click": '"dropdown:dashboard"',
+})
+
+# Sync Wayle internal dropdown/popover corner rounding with theme geometry
+rnd = p_hypr["rounding"]
+if rnd == 0:
+    st_rnd = '"none"'
+elif rnd <= 4:
+    st_rnd = '"sm"'
+elif rnd <= 10:
+    st_rnd = '"md"'
+elif rnd <= 14:
+    st_rnd = '"lg"'
+else:
+    st_rnd = '"full"'
+new_cfg = update_toml_table(new_cfg, "styling", {"rounding": st_rnd})
 
 with open(cfg_path, "w") as f:
     f.write(new_cfg + "\n")

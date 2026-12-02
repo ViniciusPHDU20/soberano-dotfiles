@@ -320,6 +320,16 @@ declare -a sound_slugs=(
 )
 SOUND_THEME="${sound_slugs[$((id - 1))]}"
 
+# Ícone temático do botão Dashboard na barra Wayle (importado de config/wayle/icons/)
+declare -a dash_icons=(
+    "cm-theme-nordic-symbolic" "cm-theme-cyberpunk-symbolic" "cm-theme-velvet-symbolic"
+    "cm-theme-zen-symbolic" "cm-theme-everforest-symbolic" "cm-theme-eclipse-symbolic"
+    "cm-theme-aurora-symbolic" "cm-theme-sakura-symbolic" "cm-theme-frost-symbolic"
+    "cm-theme-rog-symbolic" "cm-theme-swiss-symbolic" "cm-theme-retro-symbolic"
+    "cm-theme-archipelago-symbolic" "cm-theme-macos-symbolic" "cm-theme-stealth-symbolic"
+)
+DASH_ICON="${dash_icons[$((id - 1))]}"
+
 mkdir -p "$CACHE_DIR"
 echo "$id"              > "$THEME_STATE"
 echo "$MATUGEN_SCHEME"  > "$SCHEME_STATE"
@@ -332,11 +342,15 @@ echo ":: Aplicando Tema Soberano: $THEME_NAME"
 play_theme_sound
 apply_icon_theme "$ICON_THEME"
 
-# 1. Sync Matugen scheme in wayle config.toml
+# 1. Sync Matugen scheme + Dashboard emblem icon in wayle config.toml
 WAYLE_CFG="$DOTFILES_DIR/config/wayle/config.toml"
 if [ -f "$WAYLE_CFG" ]; then
     sed -i "s/^matugen-scheme = .*/matugen-scheme = \"${MATUGEN_SCHEME}\"/" "$WAYLE_CFG" 2>/dev/null || true
     sed -i "s/^matugen-contrast = .*/matugen-contrast = ${MATUGEN_CONTRAST}/" "$WAYLE_CFG" 2>/dev/null || true
+    sed -i "/^\[modules\.dashboard\]/,/^\[/{s/^icon-override = .*/icon-override = \"${DASH_ICON}\"/}" "$WAYLE_CFG" 2>/dev/null || true
+fi
+if command -v wayle >/dev/null 2>&1; then
+    wayle icons sync >/dev/null 2>&1 || true
 fi
 
 # 2. Apply bar preset (layout + gaps + rounding via WayleBarPresetSelect)

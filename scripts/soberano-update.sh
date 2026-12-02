@@ -315,6 +315,7 @@ LOCAL_BINARIES=(
     "scripts/soberano-keybinds-rs"
     "scripts/soberano-hardware-menu-rs"
     "scripts/soberano-wallpaper-watcher-rs"
+    "scripts/soberano-dashboard-rs"
 )
 
 BACKED_UP_RUNTIME=()
@@ -398,6 +399,11 @@ restore_runtime_backups() {
                     continue
                 fi
                 ;;
+            scripts/soberano-dashboard-rs)
+                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-dashboard-rs/"; then
+                    continue
+                fi
+                ;;
         esac
 
         if [ "$rel" = "config/wayle/config.toml" ] && [ "$wayle_upstream_changed" = true ] && [ -f "$DOTFILES_DIR/config/wayle/config.toml" ]; then
@@ -469,6 +475,8 @@ sync_symlinks_and_units() {
     ln -sfn "$DOTFILES_DIR/scripts/soberano-keybinds-rs" "$HOME/.local/bin/soberano-keybinds-rs" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-hardware-menu-rs" "$HOME/.local/bin/soberano-hardware-menu-rs" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-wallpaper-watcher-rs" "$HOME/.local/bin/soberano-wallpaper-watcher-rs" 2>/dev/null || true
+    ln -sfn "$DOTFILES_DIR/scripts/soberano-dashboard-rs" "$HOME/.local/bin/soberano-dashboard-rs" 2>/dev/null || true
+    ln -sfn "$DOTFILES_DIR/scripts/soberano-dashboard-rs" "$HOME/.local/bin/soberano-dashboard" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-overview.sh" "$HOME/.local/bin/soberano-overview" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-cleanup-quickshell.sh" "$HOME/.local/bin/soberano-cleanup-quickshell" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-migrate.sh" "$HOME/.local/bin/soberano-migrate" 2>/dev/null || true
@@ -525,7 +533,7 @@ post_pull() {
 
     # Selectively compile ONLY Rust crates whose source changed (or broken/missing binaries)
     CRATES_TO_BUILD=()
-    for crate in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-overview-rs soberano-soundd-rs soberano-keybinds-rs soberano-hardware-menu-rs soberano-wallpaper-watcher-rs; do
+    for crate in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-overview-rs soberano-soundd-rs soberano-keybinds-rs soberano-hardware-menu-rs soberano-wallpaper-watcher-rs soberano-dashboard-rs; do
         bin_path="$DOTFILES_DIR/scripts/$crate"
         rc=0
         if [ -x "$bin_path" ]; then
