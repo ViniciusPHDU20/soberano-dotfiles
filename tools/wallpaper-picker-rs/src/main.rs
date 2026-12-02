@@ -287,7 +287,14 @@ fn current_active_wallpaper() -> (Option<PathBuf>, bool) {
     if let Ok(content) = fs::read_to_string(state) {
         let trimmed = content.trim();
         if !trimmed.is_empty() {
-            return (Some(PathBuf::from(trimmed)), false);
+            let mut pb = PathBuf::from(trimmed);
+            if !pb.exists() {
+                let webp = pb.with_extension("webp");
+                if webp.exists() {
+                    pb = webp;
+                }
+            }
+            return (Some(pb), false);
         }
     }
 
@@ -1280,8 +1287,15 @@ fn build_ui(app: &Application) {
     hero_picture.set_size_request(HERO_W, HERO_H);
     hero_picture.add_css_class("hero-image-frame");
 
+    // Decode via GdkPixbuf (supports WebP/PNG/JPG reliably without GTK4 glycin blanking on 4K WebP)
     let update_hero_image = |pic_widget: &Picture, path: &Path| {
-        pic_widget.set_filename(Some(path));
+        if let Ok(pb) = Pixbuf::from_file_at_scale(path, HERO_W * 2, HERO_H * 2, true) {
+            #[allow(deprecated)]
+            let tex = gdk::Texture::for_pixbuf(&pb);
+            pic_widget.set_paintable(Some(&tex));
+        } else {
+            pic_widget.set_filename(Some(path));
+        }
     };
     update_hero_image(&hero_picture, &selected_item.borrow().preview_path);
 

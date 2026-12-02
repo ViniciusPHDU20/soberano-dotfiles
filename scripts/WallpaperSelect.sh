@@ -86,9 +86,19 @@ if [[ "${1:-}" == "--random" ]]; then
 fi
 
 if [[ "${1:-}" == "--restore" ]]; then
-    saved_img=$(cat "$STATE_FILE" 2>/dev/null || echo "${WALL_DIR}/Anime-City-Night.png")
-    [ -f "$saved_img" ] || saved_img="${WALL_DIR}/Anime-City-Night.png"
-    apply_wallpaper "$saved_img"
+    saved_img=$(cat "$STATE_FILE" 2>/dev/null || echo "${WALL_DIR}/Anime-City-Night.webp")
+    # Heal stale paths after PNG/JPG -> WebP migration
+    if [ ! -f "$saved_img" ] && [ -n "$saved_img" ]; then
+        webp_cand="${saved_img%.*}.webp"
+        [ -f "$webp_cand" ] && saved_img="$webp_cand"
+    fi
+    if [ ! -f "$saved_img" ]; then
+        saved_img="${WALL_DIR}/Anime-City-Night.webp"
+    fi
+    if [ ! -f "$saved_img" ]; then
+        saved_img=$(find "$WALL_DIR" -maxdepth 2 -type f \( -iname "*.webp" -o -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" \) | sort | head -n 1 || true)
+    fi
+    [ -n "$saved_img" ] && [ -f "$saved_img" ] && apply_wallpaper "$saved_img"
     exit 0
 fi
 
