@@ -91,7 +91,7 @@ L_DOCK = """[[bar.layout]]
 monitor = "*"
 show = true
 left = []
-center = ["dashboard", "hyprland-workspaces", "window-title", "media", "cava", "volume", "custom-updates", "systray", "clock", "notifications"]
+center = [{ name = "dock-capsule", modules = ["dashboard", "hyprland-workspaces", "window-title", "media", "cava", "volume", "custom-updates", "systray", "clock", "notifications"] }]
 right = []"""
 
 L_WINGS = """[[bar.layout]]
@@ -148,7 +148,7 @@ L_NOTCH = """[[bar.layout]]
 monitor = "*"
 show = true
 left = []
-center = ["dashboard", "hyprland-workspaces", "clock", "media", "volume", "systray", "notifications"]
+center = [{ name = "notch-capsule", modules = ["dashboard", "hyprland-workspaces", "clock", "media", "volume", "systray", "notifications"] }]
 right = []"""
 
 L_SWISS = """[[bar.layout]]
@@ -260,47 +260,53 @@ presets = {
     "1": {
         "bar": {
             "location": '"top"',
-            "scale": "0.95",
-            "inset-edge": "0.35",
-            "inset-ends": "0.5",
-            "padding": "0.3",
-            "padding-ends": "0.5",
-            "module-gap": "0.4",
+            "scale": "0.96",
+            "inset-edge": "0.45",
+            "inset-ends": "1.6",
+            "padding": "0.32",
+            "padding-ends": "0.65",
+            "module-gap": "0.45",
             "bg": '"bg-surface"',
-            "background-opacity": "85",
+            "background-opacity": "88",
             "rounding": '"full"',
             "border-location": '"all"',
             "border-width": "1",
-            "border-color": '"border-subtle"',
-            "shadow": '"none"',
+            "border-color": '"border-accent"',
+            "shadow": '"floating"',
             "button-variant": '"basic"',
             "button-rounding": '"full"',
             "button-border-location": '"all"',
             "button-border-width": "1",
             "button-group-border-location": '"none"',
-            "button-group-rounding": '"sm"',
+            "button-group-rounding": '"full"',
         },
         "layout": L_STANDARD,
         "hypr": {
-            "gaps_in": 4,
-            "gaps_out": "{ top = 10, right = 8, bottom = 8, left = 8 }",
-            "rounding": 12,
+            "gaps_in": 6,
+            "gaps_out": "{ top = 14, right = 12, bottom = 12, left = 12 }",
+            "rounding": 18,
             "border_size": 2,
+            "border_angle": 45,
+            "inactive_opacity": 0.92,
+            "blur_enabled": True,
+            "blur_size": 6,
+            "blur_passes": 3,
+            "blur_xray": False,
         },
     },
     # 2. Block-Prefix Chips (Padrão Wayle)
     "2": {
         "bar": {
             "location": '"top"',
-            "scale": "0.95",
-            "inset-edge": "0.35",
-            "inset-ends": "0.5",
-            "padding": "0.3",
-            "padding-ends": "0.5",
-            "module-gap": "0.4",
+            "scale": "0.94",
+            "inset-edge": "0.3",
+            "inset-ends": "0.45",
+            "padding": "0.26",
+            "padding-ends": "0.45",
+            "module-gap": "0.35",
             "bg": '"bg-surface"',
-            "background-opacity": "88",
-            "rounding": '"lg"',
+            "background-opacity": "92",
+            "rounding": '"sm"',
             "border-location": '"all"',
             "border-width": "1",
             "border-color": '"border-subtle"',
@@ -316,22 +322,28 @@ presets = {
         "hypr": {
             "gaps_in": 3,
             "gaps_out": "{ top = 8, right = 8, bottom = 8, left = 8 }",
-            "rounding": 10,
+            "rounding": 6,
             "border_size": 2,
+            "border_angle": 45,
+            "inactive_opacity": 0.94,
+            "blur_enabled": True,
+            "blur_size": 3,
+            "blur_passes": 1,
+            "blur_xray": False,
         },
     },
     # 3. Full-Width Top Blade (Cyberpunk)
     "3": {
         "bar": {
             "location": '"top"',
-            "scale": "0.95",
+            "scale": "0.96",
             "inset-edge": "0.0",
             "inset-ends": "0.0",
-            "padding": "0.28",
+            "padding": "0.26",
             "padding-ends": "0.45",
-            "module-gap": "0.4",
+            "module-gap": "0.35",
             "bg": '"bg-surface"',
-            "background-opacity": "95",
+            "background-opacity": "96",
             "rounding": '"none"',
             "border-location": '"bottom"',
             "border-width": "2",
@@ -347,52 +359,26 @@ presets = {
         "layout": L_STANDARD,
         "hypr": {
             "gaps_in": 2,
-            "gaps_out": "{ top = 2, right = 4, bottom = 4, left = 4 }",
+            "gaps_out": "{ top = 2, right = 2, bottom = 2, left = 2 }",
             "rounding": 0,
-            "border_size": 1,
+            "border_size": 3,
+            "border_angle": 90,
+            "inactive_opacity": 0.88,
+            "blur_enabled": True,
+            "blur_size": 6,
+            "blur_passes": 2,
+            "blur_xray": False,
         },
     },
-    # 4. Floating macOS Dock (Dock Inferior)
+    # 4. Floating macOS Dock (Dock Inferior em Cápsula Centralizada)
     "4": {
         "bar": {
             "location": '"bottom"',
-            "scale": "0.98",
-            "inset-edge": "0.55",
-            "inset-ends": "1.8",
-            "padding": "0.35",
-            "padding-ends": "0.7",
-            "module-gap": "0.45",
-            "bg": '"bg-surface"',
-            "background-opacity": "88",
-            "rounding": '"full"',
-            "border-location": '"all"',
-            "border-width": "1",
-            "border-color": '"border-accent"',
-            "shadow": '"drop"',
-            "button-variant": '"basic"',
-            "button-rounding": '"full"',
-            "button-border-location": '"all"',
-            "button-border-width": "1",
-            "button-group-border-location": '"none"',
-            "button-group-rounding": '"full"',
-        },
-        "layout": L_DOCK,
-        "hypr": {
-            "gaps_in": 4,
-            "gaps_out": "{ top = 4, right = 8, bottom = 14, left = 8 }",
-            "rounding": 14,
-            "border_size": 2,
-        },
-    },
-    # 5. Split Dual-Wings HUD (Asas nos Cantos • Centro 100% Livre)
-    "5": {
-        "bar": {
-            "location": '"top"',
-            "scale": "0.95",
-            "inset-edge": "0.35",
-            "inset-ends": "0.5",
-            "padding": "0.25",
-            "padding-ends": "0.4",
+            "scale": "0.94",
+            "inset-edge": "0.5",
+            "inset-ends": "0.6",
+            "padding": "0.18",
+            "padding-ends": "0.3",
             "module-gap": "0.4",
             "bg": '"transparent"',
             "background-opacity": "0",
@@ -400,22 +386,72 @@ presets = {
             "border-location": '"none"',
             "border-width": "0",
             "shadow": '"none"',
-            "button-variant": '"block-prefix"',
-            "button-rounding": '"lg"',
+            "button-variant": '"basic"',
+            "button-rounding": '"full"',
             "button-border-location": '"none"',
             "button-border-width": "0",
-            "button-group-background": '"bg-elevated"',
-            "button-group-opacity": "92",
+            "button-group-background": '"bg-surface"',
+            "button-group-opacity": "90",
             "button-group-border-location": '"all"',
+            "button-group-border-width": "1",
             "button-group-border-color": '"border-accent"',
-            "button-group-rounding": '"lg"',
+            "button-group-rounding": '"full"',
+            "button-group-padding": "0.26",
+            "button-group-module-gap": "0.35",
+        },
+        "layout": L_DOCK,
+        "hypr": {
+            "gaps_in": 6,
+            "gaps_out": "{ top = 8, right = 12, bottom = 16, left = 12 }",
+            "rounding": 16,
+            "border_size": 1,
+            "border_angle": 45,
+            "inactive_opacity": 0.93,
+            "blur_enabled": True,
+            "blur_size": 8,
+            "blur_passes": 3,
+            "blur_xray": False,
+        },
+    },
+    # 5. Split Dual-Wings HUD (Asas nos Cantos • Centro 100% Livre)
+    "5": {
+        "bar": {
+            "location": '"top"',
+            "scale": "0.92",
+            "inset-edge": "0.25",
+            "inset-ends": "0.4",
+            "padding": "0.15",
+            "padding-ends": "0.3",
+            "module-gap": "0.4",
+            "bg": '"transparent"',
+            "background-opacity": "0",
+            "rounding": '"none"',
+            "border-location": '"none"',
+            "border-width": "0",
+            "shadow": '"none"',
+            "button-variant": '"basic"',
+            "button-rounding": '"none"',
+            "button-border-location": '"none"',
+            "button-border-width": "0",
+            "button-group-background": '"bg-surface"',
+            "button-group-opacity": "96",
+            "button-group-border-location": '"all"',
+            "button-group-border-width": "1",
+            "button-group-border-color": '"border-subtle"',
+            "button-group-rounding": '"none"',
         },
         "layout": L_WINGS,
         "hypr": {
-            "gaps_in": 5,
-            "gaps_out": "{ top = 12, right = 10, bottom = 10, left = 10 }",
-            "rounding": 12,
-            "border_size": 2,
+            "gaps_in": 2,
+            "gaps_out": "{ top = 4, right = 4, bottom = 4, left = 4 }",
+            "rounding": 0,
+            "border_size": 1,
+            "border_angle": 0,
+            "inactive_opacity": 1.0,
+            "blur_enabled": False,
+            "blur_size": 2,
+            "blur_passes": 1,
+            "blur_xray": False,
         },
     },
     # 6. Dynamic Island Capsule (Cápsula Flutuante Central)
@@ -424,22 +460,25 @@ presets = {
             "location": '"top"',
             "scale": "1.0",
             "inset-edge": "0.5",
-            "inset-ends": "2.2",
-            "padding": "0.32",
-            "padding-ends": "0.6",
+            "inset-ends": "0.6",
+            "padding": "0.18",
+            "padding-ends": "0.3",
             "module-gap": "0.35",
-            "bg": '"bg-surface"',
-            "background-opacity": "94",
-            "rounding": '"full"',
-            "border-location": '"all"',
-            "border-width": "1",
-            "border-color": '"border-accent"',
-            "shadow": '"floating"',
+            "bg": '"transparent"',
+            "background-opacity": "0",
+            "rounding": '"none"',
+            "border-location": '"none"',
+            "border-width": "0",
+            "shadow": '"none"',
             "button-variant": '"basic"',
             "button-rounding": '"full"',
             "button-border-location": '"none"',
             "button-border-width": "0",
-            "button-group-border-location": '"none"',
+            "button-group-background": '"bg-surface"',
+            "button-group-opacity": "94",
+            "button-group-border-location": '"all"',
+            "button-group-border-width": "1",
+            "button-group-border-color": '"border-accent"',
             "button-group-rounding": '"full"',
         },
         "layout": L_ISLAND,
@@ -448,18 +487,24 @@ presets = {
             "gaps_out": "{ top = 14, right = 8, bottom = 8, left = 8 }",
             "rounding": 14,
             "border_size": 2,
+            "border_angle": 45,
+            "inactive_opacity": 0.92,
+            "blur_enabled": True,
+            "blur_size": 4,
+            "blur_passes": 2,
+            "blur_xray": False,
         },
     },
-    # 7. Island Floating Clusters (Ilhas 100% Transparentes)
+    # 7. Island Floating Clusters (Ilhas Orgânicas Arredondadas)
     "7": {
         "bar": {
             "location": '"top"',
             "scale": "0.95",
-            "inset-edge": "0.35",
-            "inset-ends": "0.45",
+            "inset-edge": "0.4",
+            "inset-ends": "0.5",
             "padding": "0.2",
             "padding-ends": "0.3",
-            "module-gap": "0.6",
+            "module-gap": "0.65",
             "bg": '"transparent"',
             "background-opacity": "0",
             "rounding": '"none"',
@@ -471,17 +516,23 @@ presets = {
             "button-border-location": '"none"',
             "button-border-width": "0",
             "button-group-background": '"bg-elevated"',
-            "button-group-opacity": "92",
+            "button-group-opacity": "90",
             "button-group-border-location": '"all"',
-            "button-group-border-color": '"border-accent"',
+            "button-group-border-color": '"border-subtle"',
             "button-group-rounding": '"full"',
         },
         "layout": L_STANDARD,
         "hypr": {
-            "gaps_in": 4,
-            "gaps_out": "{ top = 10, right = 10, bottom = 10, left = 10 }",
-            "rounding": 16,
+            "gaps_in": 5,
+            "gaps_out": "{ top = 12, right = 12, bottom = 12, left = 12 }",
+            "rounding": 14,
             "border_size": 2,
+            "border_angle": 45,
+            "inactive_opacity": 0.90,
+            "blur_enabled": True,
+            "blur_size": 7,
+            "blur_passes": 3,
+            "blur_xray": False,
         },
     },
     # 8. Audiophile Soundstage (Foco CAVA & Player Musical)
@@ -514,26 +565,34 @@ presets = {
             "gaps_out": "{ top = 10, right = 8, bottom = 8, left = 8 }",
             "rounding": 12,
             "border_size": 2,
+            "border_angle": 135,
+            "inactive_opacity": 0.89,
+            "blur_enabled": True,
+            "blur_size": 6,
+            "blur_passes": 2,
+            "blur_xray": False,
         },
     },
-    # 9. Glassmorphism Frost (Vidro Fosco Translúcido 50%)
+    # 9. Glassmorphism Frost (Vidro Fosco Translúcido Real)
     "9": {
         "bar": {
             "location": '"top"',
             "scale": "0.95",
-            "inset-edge": "0.35",
-            "inset-ends": "0.4",
+            "inset-edge": "0.38",
+            "inset-ends": "0.45",
             "padding": "0.3",
             "padding-ends": "0.5",
             "module-gap": "0.4",
             "bg": '"bg-surface"',
-            "background-opacity": "50",
+            "background-opacity": "38",
+            "button-opacity": "78",
+            "button-bg-opacity": "45",
             "rounding": '"lg"',
             "border-location": '"all"',
             "border-width": "1",
             "border-color": '"border-accent"',
-            "shadow": '"drop"',
-            "button-variant": '"block-prefix"',
+            "shadow": '"floating"',
+            "button-variant": '"basic"',
             "button-rounding": '"md"',
             "button-border-location": '"all"',
             "button-border-width": "1",
@@ -542,10 +601,16 @@ presets = {
         },
         "layout": L_STANDARD,
         "hypr": {
-            "gaps_in": 4,
-            "gaps_out": "{ top = 8, right = 8, bottom = 8, left = 8 }",
-            "rounding": 10,
-            "border_size": 2,
+            "gaps_in": 5,
+            "gaps_out": "{ top = 10, right = 10, bottom = 10, left = 10 }",
+            "rounding": 14,
+            "border_size": 1,
+            "border_angle": 45,
+            "inactive_opacity": 0.80,
+            "blur_enabled": True,
+            "blur_size": 10,
+            "blur_passes": 4,
+            "blur_xray": True,
         },
     },
     # 10. Stealth Zen Minimalist (Workspaces + App em Uso + Relógio)
@@ -580,23 +645,23 @@ presets = {
             "border_size": 1,
         },
     },
-    # 11. Lateral Vertical Blade (Barra Vertical Esquerda • Slim Icon-Dock)
+    # 11. Lateral Vertical Blade (Barra Vertical Esquerda • Zen Wabi-Sabi)
     "11": {
         "bar": {
             "location": '"left"',
             "scale": "0.78",
-            "inset-edge": "0.15",
-            "inset-ends": "0.35",
-            "padding": "0.12",
-            "padding-ends": "0.3",
+            "inset-edge": "0.2",
+            "inset-ends": "0.45",
+            "padding": "0.14",
+            "padding-ends": "0.35",
             "module-gap": "0.25",
             "bg": '"bg-surface"',
-            "background-opacity": "94",
+            "background-opacity": "92",
             "rounding": '"md"',
             "border-location": '"all"',
             "border-width": "1",
             "border-color": '"border-subtle"',
-            "shadow": '"drop"',
+            "shadow": '"none"',
             "button-variant": '"basic"',
             "button-rounding": '"sm"',
             "button-border-location": '"none"',
@@ -610,10 +675,16 @@ presets = {
         "layout": L_VERTICAL_LEFT,
         "modules": M_SLIM_VERTICAL,
         "hypr": {
-            "gaps_in": 3,
-            "gaps_out": "{ top = 6, right = 6, bottom = 6, left = 6 }",
-            "rounding": 8,
-            "border_size": 2,
+            "gaps_in": 7,
+            "gaps_out": "{ top = 12, right = 14, bottom = 12, left = 12 }",
+            "rounding": 6,
+            "border_size": 1,
+            "border_angle": 0,
+            "inactive_opacity": 0.96,
+            "blur_enabled": False,
+            "blur_size": 2,
+            "blur_passes": 1,
+            "blur_xray": False,
         },
     },
     # 12. ROG Telemetry Cyber-HUD (Aero Cyber-Militar • Telemetria Viva • 0px Sharp)
@@ -649,39 +720,50 @@ presets = {
             "border_size": 2,
         },
     },
-    # 13. Dynamic Top Notch (Cápsula Flutuante no Topo • Rounding 14px)
+    # 13. Dynamic Top Notch (Notch Central Flutuante no Topo)
     "13": {
         "bar": {
             "location": '"top"',
             "scale": "0.96",
             "inset-edge": "0.0",
-            "inset-ends": "1.8",
-            "padding": "0.32",
-            "padding-ends": "0.6",
-            "module-gap": "0.4",
-            "bg": '"bg-surface"',
-            "background-opacity": "95",
-            "rounding": '"lg"',
-            "border-location": '"all"',
-            "border-width": "1",
-            "border-color": '"border-accent"',
-            "shadow": '"drop"',
+            "inset-ends": "0.5",
+            "padding": "0.15",
+            "padding-ends": "0.3",
+            "module-gap": "0.35",
+            "bg": '"transparent"',
+            "background-opacity": "0",
+            "rounding": '"none"',
+            "border-location": '"none"',
+            "border-width": "0",
+            "shadow": '"none"',
             "button-variant": '"basic"',
             "button-rounding": '"full"',
             "button-border-location": '"none"',
             "button-border-width": "0",
-            "button-group-border-location": '"none"',
-            "button-group-rounding": '"full"',
+            "button-group-background": '"bg-surface"',
+            "button-group-opacity": "94",
+            "button-group-border-location": '"all"',
+            "button-group-border-width": "1",
+            "button-group-border-color": '"border-accent"',
+            "button-group-rounding": '"lg"',
+            "button-group-padding": "0.22",
+            "button-group-module-gap": "0.35",
         },
         "layout": L_NOTCH,
         "hypr": {
-            "gaps_in": 4,
-            "gaps_out": "{ top = 10, right = 8, bottom = 8, left = 8 }",
-            "rounding": 14,
+            "gaps_in": 5,
+            "gaps_out": "{ top = 12, right = 10, bottom = 10, left = 10 }",
+            "rounding": 16,
             "border_size": 2,
+            "border_angle": 45,
+            "inactive_opacity": 0.90,
+            "blur_enabled": True,
+            "blur_size": 5,
+            "blur_passes": 2,
+            "blur_xray": False,
         },
     },
-    # 14. Swiss Editorial Typographic (Design Editorial Suíço Inferior • Gaps 6px)
+    # 14. Swiss Editorial Typographic (Design Editorial Suíço Inferior)
     "14": {
         "bar": {
             "location": '"bottom"',
@@ -692,7 +774,7 @@ presets = {
             "padding-ends": "0.8",
             "module-gap": "0.6",
             "bg": '"bg-surface"',
-            "background-opacity": "95",
+            "background-opacity": "98",
             "rounding": '"none"',
             "border-location": '"top"',
             "border-width": "1",
@@ -707,13 +789,19 @@ presets = {
         },
         "layout": L_SWISS,
         "hypr": {
-            "gaps_in": 3,
-            "gaps_out": "{ top = 6, right = 6, bottom = 8, left = 6 }",
-            "rounding": 6,
+            "gaps_in": 6,
+            "gaps_out": "{ top = 10, right = 10, bottom = 8, left = 10 }",
+            "rounding": 2,
             "border_size": 1,
+            "border_angle": 0,
+            "inactive_opacity": 0.98,
+            "blur_enabled": False,
+            "blur_size": 2,
+            "blur_passes": 1,
+            "blur_xray": False,
         },
     },
-    # 15. Retro-Terminal Synth (Mainframe Monospace • Blocos Retro)
+    # 15. Retro-Terminal Synth (Mainframe Monospace • Blocos Retro 0px)
     "15": {
         "bar": {
             "location": '"top"',
@@ -724,34 +812,40 @@ presets = {
             "padding-ends": "0.5",
             "module-gap": "0.5",
             "bg": '"bg-surface"',
-            "background-opacity": "96",
-            "rounding": '"sm"',
+            "background-opacity": "98",
+            "rounding": '"none"',
             "border-location": '"all"',
             "border-width": "2",
             "border-color": '"border-accent"',
-            "shadow": '"drop"',
+            "shadow": '"none"',
             "button-variant": '"block-prefix"',
-            "button-rounding": '"sm"',
+            "button-rounding": '"none"',
             "button-border-location": '"all"',
             "button-border-width": "1",
             "button-group-border-location": '"all"',
             "button-group-border-width": "1",
-            "button-group-rounding": '"sm"',
+            "button-group-rounding": '"none"',
         },
         "layout": L_RETRO,
         "hypr": {
-            "gaps_in": 3,
-            "gaps_out": "{ top = 8, right = 6, bottom = 6, left = 6 }",
-            "rounding": 2,
+            "gaps_in": 2,
+            "gaps_out": "{ top = 6, right = 6, bottom = 6, left = 6 }",
+            "rounding": 0,
             "border_size": 2,
+            "border_angle": 0,
+            "inactive_opacity": 0.97,
+            "blur_enabled": False,
+            "blur_size": 2,
+            "blur_passes": 1,
+            "blur_xray": False,
         },
     },
-    # 16. Floating Archipelago (Trio de Ilhas Flutuantes • 3 Barras Independentes)
+    # 16. Floating Archipelago (Trio de Ilhas Flutuantes • Gaps Amplos)
     "16": {
         "bar": {
             "location": '"top"',
             "scale": "0.94",
-            "inset-edge": "0.35",
+            "inset-edge": "0.38",
             "inset-ends": "0.5",
             "padding": "0.15",
             "padding-ends": "0.3",
@@ -767,7 +861,7 @@ presets = {
             "button-border-location": '"none"',
             "button-border-width": "0",
             "button-group-background": '"bg-surface"',
-            "button-group-opacity": "95",
+            "button-group-opacity": "94",
             "button-group-border-location": '"all"',
             "button-group-border-width": "1",
             "button-group-border-color": '"border-accent"',
@@ -782,13 +876,19 @@ presets = {
         "layout": L_ARCHIPELAGO,
         "modules": M_ARCHIPELAGO,
         "hypr": {
-            "gaps_in": 4,
-            "gaps_out": "{ top = 12, right = 10, bottom = 10, left = 10 }",
-            "rounding": 14,
+            "gaps_in": 8,
+            "gaps_out": "{ top = 14, right = 14, bottom = 14, left = 14 }",
+            "rounding": 16,
             "border_size": 2,
+            "border_angle": 45,
+            "inactive_opacity": 0.90,
+            "blur_enabled": True,
+            "blur_size": 5,
+            "blur_passes": 2,
+            "blur_xray": False,
         },
     },
-    # 17. Tactical Cyber-Blocks (4 Ilhas Quadradas • 0px Sharp • Apps & Systray)
+    # 17. Tactical Cyber-Blocks (4 Ilhas Quadradas • 0px Sharp)
     "17": {
         "bar": {
             "location": '"top"',
@@ -825,9 +925,15 @@ presets = {
         "modules": M_TACTICAL_BLOCKS,
         "hypr": {
             "gaps_in": 3,
-            "gaps_out": "{ top = 10, right = 6, bottom = 6, left = 6 }",
+            "gaps_out": "{ top = 8, right = 8, bottom = 8, left = 8 }",
             "rounding": 0,
             "border_size": 2,
+            "border_angle": 0,
+            "inactive_opacity": 0.95,
+            "blur_enabled": True,
+            "blur_size": 2,
+            "blur_passes": 1,
+            "blur_xray": False,
         },
     },
     # 18. Cockpit Split Dual-Surface (Bloco 1 & 2 no Topo • Bloco 3 & 4 na Base)
@@ -869,13 +975,34 @@ presets = {
             "gaps_in": 3,
             "gaps_out": "{ top = 6, right = 6, bottom = 6, left = 6 }",
             "rounding": 0,
-            "border_size": 2,
+            "border_size": 3,
+            "border_angle": 45,
+            "inactive_opacity": 0.95,
+            "blur_enabled": True,
+            "blur_size": 3,
+            "blur_passes": 1,
+            "blur_xray": False,
         },
     },
 }
 
+BAR_DEFAULTS = {
+    "button-opacity": "100",
+    "button-bg-opacity": "90",
+    "button-icon-size": "1.0",
+    "button-icon-padding": "0.55",
+    "button-label-size": "0.95",
+    "button-label-padding": "0.75",
+    "button-group-padding": "0.2",
+    "button-group-module-gap": "0.3",
+    "button-group-background": '"bg-surface"',
+    "button-group-opacity": "94",
+    "button-group-border-width": "1",
+    "button-group-border-color": '"border-subtle"',
+}
+
 p = presets.get(preset_id, presets["2"])
-p_bar = p["bar"]
+p_bar = {**BAR_DEFAULTS, **p["bar"]}
 p_layout = p["layout"]
 p_hypr = p["hypr"]
 
@@ -921,13 +1048,26 @@ for mod_name, mod_kv in p_modules.items():
 with open(cfg_path, "w") as f:
     f.write(new_cfg + "\n")
 
-# Dynamic Hyprland Gaps & Rounding sync
+# Dynamic Hyprland Gaps, Rounding & Glass/Blur sync
+b_enabled = p_hypr.get('blur_enabled', True)
+b_size = p_hypr.get('blur_size', 4)
+b_passes = p_hypr.get('blur_passes', 2)
+b_xray = p_hypr.get('blur_xray', False)
+b_angle = p_hypr.get('border_angle', 45)
+in_op = p_hypr.get('inactive_opacity', 0.92)
+
 gaps_lua_path = os.path.join(sys.argv[3], "config/hypr/config/gaps_dynamic.lua")
-gaps_content = f"""-- Dynamic Hyprland Gaps (Auto-adapted to Wayle Preset {preset_id})
+gaps_content = f"""-- Dynamic Hyprland Visuals (Auto-adapted to Wayle Preset {preset_id})
 DYNAMIC_GAPS_IN = {p_hypr['gaps_in']}
 DYNAMIC_GAPS_OUT = {p_hypr['gaps_out']}
 DYNAMIC_ROUNDING = {p_hypr['rounding']}
 DYNAMIC_BORDER_SIZE = {p_hypr['border_size']}
+DYNAMIC_BORDER_ANGLE = {b_angle}
+DYNAMIC_INACTIVE_OPACITY = {in_op}
+DYNAMIC_BLUR_ENABLED = {'true' if b_enabled else 'false'}
+DYNAMIC_BLUR_SIZE = {b_size}
+DYNAMIC_BLUR_PASSES = {b_passes}
+DYNAMIC_BLUR_XRAY = {'true' if b_xray else 'false'}
 """
 with open(gaps_lua_path, "w") as f:
     f.write(gaps_content)
@@ -937,7 +1077,11 @@ gin = p_hypr['gaps_in']
 gout = p_hypr['gaps_out']
 bsz = p_hypr['border_size']
 rnd = p_hypr['rounding']
-eval_str = f"hl.config({{ general = {{ gaps_in = {gin}, gaps_out = {gout}, border_size = {bsz} }}, decoration = {{ rounding = {rnd} }} }})"
+eval_str = (
+    f"hl.config({{ general = {{ gaps_in = {gin}, gaps_out = {gout}, border_size = {bsz} }}, "
+    f"decoration = {{ rounding = {rnd}, inactive_opacity = {in_op}, "
+    f"blur = {{ enabled = {'true' if b_enabled else 'false'}, size = {b_size}, passes = {b_passes}, xray = {'true' if b_xray else 'false'} }} }} }})"
+)
 subprocess.run(["hyprctl", "eval", eval_str], capture_output=True)
 PY
 

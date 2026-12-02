@@ -6,10 +6,22 @@ local active1  = DYNAMIC_ACTIVE_1 or CACHYLGREEN
 local active2  = DYNAMIC_ACTIVE_2 or CACHYDGREEN
 local inactive = DYNAMIC_INACTIVE or CACHYGRAY
 
-local d_gaps_in  = DYNAMIC_GAPS_IN or 3
-local d_gaps_out = DYNAMIC_GAPS_OUT or 8
-local d_rounding = DYNAMIC_ROUNDING or 10
-local d_border   = DYNAMIC_BORDER_SIZE or 2
+local d_gaps_in       = DYNAMIC_GAPS_IN or 3
+local d_gaps_out      = DYNAMIC_GAPS_OUT or 8
+local d_rounding      = DYNAMIC_ROUNDING or 10
+local d_border        = DYNAMIC_BORDER_SIZE or 2
+local d_border_angle  = DYNAMIC_BORDER_ANGLE or 45
+local d_inactive_op   = DYNAMIC_INACTIVE_OPACITY or 0.92
+local d_blur_enabled  = true
+if DYNAMIC_BLUR_ENABLED ~= nil then
+    d_blur_enabled = DYNAMIC_BLUR_ENABLED
+end
+local d_blur_size     = DYNAMIC_BLUR_SIZE or 4
+local d_blur_passes   = DYNAMIC_BLUR_PASSES or 2
+local d_blur_xray     = false
+if DYNAMIC_BLUR_XRAY ~= nil then
+    d_blur_xray = DYNAMIC_BLUR_XRAY
+end
 
 -- Restore active screen shader if configured
 local active_shader = ""
@@ -37,7 +49,7 @@ hl.config({
         col = {
             active_border = {
                 colors = { active1, active2 },
-                angle = 45,
+                angle = d_border_angle,
             },
             inactive_border = inactive,
         },
@@ -63,13 +75,14 @@ hl.config({
         dim_special = 0.3,
         rounding = d_rounding,
         active_opacity = 1.0,
-        inactive_opacity = 0.92,
+        inactive_opacity = d_inactive_op,
         fullscreen_opacity = 1.0,
         blur = {
-            size = 4,
-            passes = 2,
+            enabled = d_blur_enabled,
+            size = d_blur_size,
+            passes = d_blur_passes,
             new_optimizations = true,
-            xray = false,
+            xray = d_blur_xray,
             special = false,
         },
     },

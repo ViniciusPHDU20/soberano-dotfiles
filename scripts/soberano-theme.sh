@@ -70,21 +70,21 @@ current_theme=$(cat "$THEME_STATE" 2>/dev/null || echo "1")
 # BUNDLES — name • bar preset # • what bar looks like
 # ==============================================================================
 declare -a themes=(
-    "1  — Nordic Slate        (Chips Padrão    • Neutral       • Fast-Snappy)"
-    "2  — Cyberpunk Glow      (Lâmina Full     • Vibrant       • Fast-Snappy)"
-    "3  — Catppuccin Velvet   (Pílula Suave    • Tonal-Spot    • Cozy-Cinematic)"
-    "4  — Japanese Minimalist (Zen Mínimo      • Fidelity      • Smooth-Fluid)"
-    "5  — Everforest Mist     (Ilhas Clusters  • Content       • Cozy-Cinematic)"
-    "6  — Crimson Eclipse     (Blocos Táticos  • Expressive    • Fast-Snappy)"
-    "7  — Aurora Soundstage   (CAVA Audiofilo  • Rainbow       • Smooth-Fluid)"
-    "8  — Tokyo Sakura        (Notch Dinâmico  • Expressive    • Bouncy-Spring)"
-    "9  — Glassmorphism Frost (Vidro Fosco     • Vibrant       • Smooth-Fluid)"
-    "10 — ROG Cyber-HUD       (Telemetria ROG  • Expressive    • Fast-Snappy)"
-    "11 — Swiss Editorial     (Inferior Suíço  • Fidelity      • Smooth-Fluid)"
-    "12 — Retro Terminal      (Synth Retro     • Neutral       • Fast-Snappy)"
-    "13 — Archipelago Float   (Trio de Ilhas   • Tonal-Spot    • Cozy-Cinematic)"
-    "14 — macOS Dock          (Dock Inferior   • Vibrant       • Bouncy-Spring)"
-    "15 — Stealth Dark        (Wings HUD       • Neutral       • Instant-Zero)"
+    "1  — Nordic Slate        (Chips Sobrio      • Neutral       • Fast-Snappy)"
+    "2  — Cyberpunk Glow      (Lâmina Blade 0px • Vibrant       • Cyberpunk)"
+    "3  — Catppuccin Velvet   (Pílula Aveludada • Tonal-Spot    • Soft-Bloom)"
+    "4  — Japanese Minimalist (Vertical Esquerda • Fidelity      • Smooth-Fluid)"
+    "5  — Everforest Mist     (Ilhas Orgânicas   • Content       • Cozy-Cinematic)"
+    "6  — Crimson Eclipse     (Blocos 0px Tático  • Expressive    • Vibrance)"
+    "7  — Aurora Soundstage   (CAVA Audiofilo     • Rainbow       • Vibrance)"
+    "8  — Tokyo Sakura        (Notch Central      • Expressive    • Bouncy-Spring)"
+    "9  — Glassmorphism Frost (Vidro Fosco 38%   • Vibrant       • Blur Crystal)"
+    "10 — ROG Cyber-HUD       (Cockpit Dual-Bar   • Expressive    • Fast-Snappy)"
+    "11 — Swiss Editorial     (Rodapé Editorial   • Fidelity      • Nítido 0-Blur)"
+    "12 — Retro Terminal      (Synth Mainframe    • Neutral       • CRT-Retro)"
+    "13 — Archipelago Float   (Trio de Ilhas      • Tonal-Spot    • Cozy-Cinematic)"
+    "14 — macOS Dock          (Dock Cápsula Base  • Vibrant       • Bouncy-Spring)"
+    "15 — Stealth Dark        (Wings P&B Puro     • Neutral       • Instant-Zero)"
 )
 
 options=()
@@ -140,9 +140,9 @@ esac
 #         ANIM_PROFILE  KITTY_OPACITY  SHADER
 # ==============================================================================
 case "$id" in
-    1)  # Nordic Slate — Block-Prefix Chips (Preset 2)
+    1)  # Nordic Slate — Montanha Ardósia + Chips Sóbrios (Preset 2)
         THEME_NAME="Nordic Slate"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Mountain_dark.dynamic.webp"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Mountain.webp"
         WAYLE_PRESET="2"
         MATUGEN_SCHEME="neutral"
         MATUGEN_CONTRAST="0.05"
@@ -151,20 +151,20 @@ case "$id" in
         SHADER="off"
         ICON_THEME="Tela-nord-dark"
         ;;
-    2)  # Cyberpunk Glow — Full-Width Top Blade (Preset 3)
+    2)  # Cyberpunk Glow — Chuva Neon + Lâmina Full 0px (Preset 3)
         THEME_NAME="Cyberpunk Glow"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Anime-City-Night.webp"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/City-Rainy-Night.webp"
         WAYLE_PRESET="3"
         MATUGEN_SCHEME="vibrant"
-        MATUGEN_CONTRAST="0.15"
+        MATUGEN_CONTRAST="0.20"
         ANIM_PROFILE="1. Fast-Snappy"
-        KITTY_OPACITY="0.84"
+        KITTY_OPACITY="0.82"
         SHADER="cyberpunk"
         ICON_THEME="Tela-purple-dark"
         ;;
-    3)  # Catppuccin Velvet — Floating Pill Top (Preset 1)
+    3)  # Catppuccin Velvet — Janela Pastel + Pílula Aveludada (Preset 1)
         THEME_NAME="Catppuccin Velvet"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Lofi - Chill Room.webp"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Pastel-Window.webp"
         WAYLE_PRESET="1"
         MATUGEN_SCHEME="tonal-spot"
         MATUGEN_CONTRAST="0.0"
@@ -173,53 +173,53 @@ case "$id" in
         SHADER="soft-bloom"
         ICON_THEME="Tela-dracula-dark"
         ;;
-    4)  # Japanese Minimalist — Stealth Zen Minimalist (Preset 10)
+    4)  # Japanese Minimalist — Bonsai Zen + Barra Vertical Esquerda (Preset 11)
         THEME_NAME="Japanese Minimalist"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/japan-street-Dark.dynamic.webp"
-        WAYLE_PRESET="10"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Bonsai-Plant.webp"
+        WAYLE_PRESET="11"
         MATUGEN_SCHEME="fidelity"
         MATUGEN_CONTRAST="0.0"
         ANIM_PROFILE="2. Smooth-Fluid"
-        KITTY_OPACITY="0.92"
+        KITTY_OPACITY="0.94"
         SHADER="off"
         ICON_THEME="Adwaita"
         ;;
-    5)  # Everforest Mist — Island Floating Clusters (Preset 7)
+    5)  # Everforest Mist — Pinheiros na Neblina + Ilhas Orgânicas (Preset 7)
         THEME_NAME="Everforest Mist"
         WALLPAPER="$DOTFILES_DIR/wallpapers/Fog-Forest-Everforest.webp"
         WAYLE_PRESET="7"
         MATUGEN_SCHEME="content"
         MATUGEN_CONTRAST="0.05"
         ANIM_PROFILE="4. Cozy-Cinematic"
-        KITTY_OPACITY="0.88"
+        KITTY_OPACITY="0.86"
         SHADER="off"
         ICON_THEME="Tela-green-dark"
         ;;
-    6)  # Crimson Eclipse — Tactical Cyber-Blocks (Preset 17)
+    6)  # Crimson Eclipse — Eclipse Solar Carmesim + 4 Blocos Quadrados 0px (Preset 17)
         THEME_NAME="Crimson Eclipse"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Purple-Nightmare.webp"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Red_Eclipse.webp"
         WAYLE_PRESET="17"
         MATUGEN_SCHEME="expressive"
-        MATUGEN_CONTRAST="0.20"
+        MATUGEN_CONTRAST="0.25"
         ANIM_PROFILE="1. Fast-Snappy"
-        KITTY_OPACITY="0.86"
+        KITTY_OPACITY="0.88"
         SHADER="vibrance"
         ICON_THEME="Tela-red-dark"
         ;;
-    7)  # Aurora Soundstage — Audiophile Soundstage CAVA (Preset 8)
+    7)  # Aurora Soundstage — Aurora Boreal + Estúdio CAVA (Preset 8)
         THEME_NAME="Aurora Soundstage"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Space-Nebula.webp"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Northern Lights6.webp"
         WAYLE_PRESET="8"
         MATUGEN_SCHEME="rainbow"
-        MATUGEN_CONTRAST="0.10"
+        MATUGEN_CONTRAST="0.12"
         ANIM_PROFILE="2. Smooth-Fluid"
-        KITTY_OPACITY="0.84"
-        SHADER="off"
+        KITTY_OPACITY="0.83"
+        SHADER="vibrance"
         ICON_THEME="Fluent-teal-dark"
         ;;
-    8)  # Tokyo Sakura — Dynamic Top Notch (Preset 13)
+    8)  # Tokyo Sakura — Cerejeiras Sakura + Dynamic Top Notch (Preset 13)
         THEME_NAME="Tokyo Sakura"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Tokyo_Pink.webp"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/River-Moutains-Cherry-Blosums.webp"
         WAYLE_PRESET="13"
         MATUGEN_SCHEME="expressive"
         MATUGEN_CONTRAST="0.05"
@@ -228,80 +228,80 @@ case "$id" in
         SHADER="soft-bloom"
         ICON_THEME="candy-icons"
         ;;
-    9)  # Glassmorphism Frost — Glassmorphism Frost 50% (Preset 9)
+    9)  # Glassmorphism Frost — Vale Glacial + Vidro Fosco 38% + Blur 10x4 (Preset 9)
         THEME_NAME="Glassmorphism Frost"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Forest-Dark.dynamic.webp"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Fantasy-Snow-Valley.webp"
         WAYLE_PRESET="9"
         MATUGEN_SCHEME="vibrant"
-        MATUGEN_CONTRAST="0.08"
+        MATUGEN_CONTRAST="0.05"
         ANIM_PROFILE="2. Smooth-Fluid"
-        KITTY_OPACITY="0.75"
+        KITTY_OPACITY="0.68"
         SHADER="soft-bloom"
         ICON_THEME="Fluent-dark"
         ;;
-    10) # ROG Cyber-HUD — ROG Telemetry Cyber-HUD (Preset 12)
+    10) # ROG Cyber-HUD — Setup Gamer + Cockpit Dual-Surface Topo & Base (Preset 18)
         THEME_NAME="ROG Cyber-HUD"
         WALLPAPER="$DOTFILES_DIR/wallpapers/Techno-Geek.webp"
-        WAYLE_PRESET="12"
+        WAYLE_PRESET="18"
         MATUGEN_SCHEME="expressive"
-        MATUGEN_CONTRAST="0.20"
+        MATUGEN_CONTRAST="0.22"
         ANIM_PROFILE="1. Fast-Snappy"
         KITTY_OPACITY="0.88"
         SHADER="vibrance"
         ICON_THEME="Fluent-red-dark"
         ;;
-    11) # Swiss Editorial — Swiss Editorial Typographic bottom (Preset 14)
+    11) # Swiss Editorial — Geometria Minimalista + Rodapé Editorial Nítido (Preset 14)
         THEME_NAME="Swiss Editorial"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Dark_Nature.webp"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Minimal_Squares.webp"
         WAYLE_PRESET="14"
         MATUGEN_SCHEME="fidelity"
         MATUGEN_CONTRAST="0.05"
         ANIM_PROFILE="2. Smooth-Fluid"
-        KITTY_OPACITY="0.93"
+        KITTY_OPACITY="0.95"
         SHADER="off"
         ICON_THEME="Fluent-grey-dark"
         ;;
-    12) # Retro Terminal — Retro-Terminal Synth (Preset 15)
+    12) # Retro Terminal — Workstation CRT + Mainframe 0px + Shader CRT (Preset 15)
         THEME_NAME="Retro Terminal"
         WALLPAPER="$DOTFILES_DIR/wallpapers/Retro - Programmer.webp"
         WAYLE_PRESET="15"
         MATUGEN_SCHEME="neutral"
-        MATUGEN_CONTRAST="0.10"
+        MATUGEN_CONTRAST="0.12"
         ANIM_PROFILE="1. Fast-Snappy"
         KITTY_OPACITY="0.95"
-        SHADER="off"
+        SHADER="crt-retro"
         ICON_THEME="breeze-dark"
         ;;
-    13) # Archipelago Float — Floating Archipelago 3 ilhas (Preset 16)
+    13) # Archipelago Float — Ilhotas na Água Calma + 3 Ilhas Flutuantes (Preset 16)
         THEME_NAME="Archipelago Float"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Riverside-Dark.dynamic.webp"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Abstract - Nature.webp"
         WAYLE_PRESET="16"
         MATUGEN_SCHEME="tonal-spot"
         MATUGEN_CONTRAST="0.05"
         ANIM_PROFILE="4. Cozy-Cinematic"
-        KITTY_OPACITY="0.86"
-        SHADER="soft-bloom"
+        KITTY_OPACITY="0.85"
+        SHADER="off"
         ICON_THEME="Papirus-Dark"
         ;;
-    14) # macOS Dock — Floating macOS Dock inferior (Preset 4)
+    14) # macOS Dock — Céu & Lago Claro + Dock Cápsula Inferior (Preset 4)
         THEME_NAME="macOS Dock"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Lofi-Cafe1.webp"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Fantasy-Lake1.webp"
         WAYLE_PRESET="4"
         MATUGEN_SCHEME="vibrant"
-        MATUGEN_CONTRAST="0.10"
+        MATUGEN_CONTRAST="0.08"
         ANIM_PROFILE="3. Bouncy-Spring"
-        KITTY_OPACITY="0.87"
+        KITTY_OPACITY="0.86"
         SHADER="soft-bloom"
         ICON_THEME="Fluent-dark"
         ;;
-    15) # Stealth Dark — Split Dual-Wings HUD (Preset 5)
+    15) # Stealth Dark — Estrada Noir P&B + Wings HUD 0-Blur Instantâneo (Preset 5)
         THEME_NAME="Stealth Dark"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Dark_window.webp"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Night monochrome.webp"
         WAYLE_PRESET="5"
         MATUGEN_SCHEME="neutral"
         MATUGEN_CONTRAST="0.0"
         ANIM_PROFILE="5. Instant-Zero"
-        KITTY_OPACITY="0.95"
+        KITTY_OPACITY="0.98"
         SHADER="off"
         ICON_THEME="Tela-black-dark"
         ;;
