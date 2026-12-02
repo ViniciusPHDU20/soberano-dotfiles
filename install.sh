@@ -52,11 +52,27 @@ CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 # Check dry-run / test mode & options
 DRY_RUN=false
 CLI_LIVEWALLPAPER=""
+CLI_PROFILE=""
+CLI_BUILD_MODE=""
 INTERACTIVE=true
 [ ! -t 0 ] && INTERACTIVE=false
 
 for arg in "$@"; do
     case "$arg" in
+        -h|--help)
+            cat <<EOF
+Soberano Dotfiles Installer
+Usage: ./install.sh [OPTIONS]
+  --minimal                 Perfil enxuto (somente núcleo Hyprland + Wayle + Rust)
+  --full                    Perfil completo (padrão)
+  --source                  Compilar núcleo, AUR e ferramentas Rust na máquina
+  --binary                  Usar pacotes binários (*-bin/repo) + tools Rust locais
+  --live / --no-live        Ativar ou desativar Wallpaper Engine
+  --auto, -y                Instalação não interativa com padrões detectados
+  --dry-run, --test         Simular tudo sem alterar pacotes ou arquivos
+EOF
+            exit 0
+            ;;
         --dry-run|--test|-t)
             DRY_RUN=true
             ;;
@@ -68,6 +84,18 @@ for arg in "$@"; do
             ;;
         --with-wallpaper-engine|--live)
             CLI_LIVEWALLPAPER="on"
+            ;;
+        --minimal)
+            CLI_PROFILE="minimal"
+            ;;
+        --full)
+            CLI_PROFILE="full"
+            ;;
+        --source|--compile-all)
+            CLI_BUILD_MODE="source"
+            ;;
+        --binary|--bin)
+            CLI_BUILD_MODE="binary"
             ;;
     esac
 done
@@ -91,38 +119,28 @@ if [ "$DRY_RUN" = false ]; then
     fi
 fi
 
-# 2. Hardware Detection Engine
-info "Analisando hardware da máquina..."
-RAW_CPU=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs 2>/dev/null || echo "Processador Desconhecido")
-CPU_MODEL=$(echo "$RAW_CPU" | sed -E "s/ [0-9]+-Core Processor//; s/ Processor//; s/ CPU//; s/@.*//" | xargs)
-CPU_CORES=$(nproc --all 2>/dev/null || echo 4)
-RAM_GB=$(grep MemTotal /proc/meminfo | awk '{printf "%.1f GB", $2/1024/1024}' 2>/dev/null || echo "4.0 GB")
-
-# Microarchitecture & CFLAGS Prober (Inspired by Sovereign Gentoo Install)
-CPU_ARCH="native"
-if command -v gcc >/dev/null 2>&1; then
-    DETECTED_ARCH=$(gcc -Q --help=target -march=native 2>/dev/null | grep -m1 "\-march=" | awk '{print $2}' | tr -d '[:space:]' || true)
-    if [ -n "$DETECTED_ARCH" ]; then
-        CPU_ARCH="$DETECTED_ARCH"
-    fi
+# 2. Hardware Detection Engine (Multi-CPU / Multi-Arch / Multi-Distro)
+info "Analisando hardware e arquitetura da máquina..."
+if [ -f "$DOTFILES_DIR/scripts/soberano-cpu-env.sh" ]; then
+    # shellcheck disable=SC1091
+    source "$DOTFILES_DIR/scripts/soberano-cpu-env.sh"
+    soberano_detect_env
+else
+    HOST_ARCH="$(uname -m)"
+    DISTRO_ID="arch"
+    DISTRO_NAME="Arch Linux"
+    RAW_CPU=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs 2>/dev/null || echo "Processador Desconhecido")
+    CPU_MODEL=$(echo "$RAW_CPU" | sed -E "s/ [0-9]+-Core Processor//; s/ Processor//; s/ CPU//; s/@.*//" | xargs)
+    CPU_CORES=$(nproc --all 2>/dev/null || echo 4)
+    SAFE_JOBS="$CPU_CORES"
+    RAM_GB=$(grep MemTotal /proc/meminfo | awk '{printf "%.1f GB", $2/1024/1024}' 2>/dev/null || echo "4.0 GB")
+    CPU_ARCH="native"
+    CPU_SIMD="Padrão"
+    OPTIMIZED_CFLAGS="-march=native -O3 -pipe -fno-plt"
+    OPTIMIZED_CXXFLAGS="$OPTIMIZED_CFLAGS"
+    OPTIMIZED_MAKEFLAGS="-j${CPU_CORES}"
+    OPTIMIZED_RUSTFLAGS="-C target-cpu=native"
 fi
-
-PROC_FLAGS=$(grep -m1 'flags' /proc/cpuinfo | cut -d: -f2 2>/dev/null || true)
-CPU_SIMD=""
-for f in avx512f avx2 avx fma aes sha_ni; do
-    if echo "$PROC_FLAGS" | grep -qw "$f"; then
-        case "$f" in
-            sha_ni) CPU_SIMD+="SHA " ;;
-            *)      CPU_SIMD+="$(echo "$f" | tr '[:lower:]' '[:upper:]') " ;;
-        esac
-    fi
-done
-CPU_SIMD=$(echo "$CPU_SIMD" | xargs | sed 's/ /, /g')
-[ -z "$CPU_SIMD" ] && CPU_SIMD="SSE4.2/Genérico"
-
-OPTIMIZED_CFLAGS="-march=native -O3 -pipe -fno-plt"
-OPTIMIZED_MAKEFLAGS="-j${CPU_CORES}"
-OPTIMIZED_RUSTFLAGS="-C target-cpu=native"
 INSTALL_OPTIMIZE=true
 
 HAS_NVIDIA=false
@@ -181,13 +199,21 @@ fi
 
 # Defaults
 CHOSEN_GPU="AUTO"
+INSTALL_PROFILE="${CLI_PROFILE:-full}"
+BUILD_MODE="${CLI_BUILD_MODE:-binary}"
 INSTALL_GAMING=false
 INSTALL_SHADERS=true
 INSTALL_OPTIMIZE=true
 INSTALL_AUTOUPDATE=true
 INSTALL_LIVEWALLPAPER=true
+if [ "$INSTALL_PROFILE" = "minimal" ]; then
+    INSTALL_LIVEWALLPAPER=false
+    INSTALL_SHADERS=false
+fi
 if [ "$CLI_LIVEWALLPAPER" = "off" ]; then
     INSTALL_LIVEWALLPAPER=false
+elif [ "$CLI_LIVEWALLPAPER" = "on" ]; then
+    INSTALL_LIVEWALLPAPER=true
 fi
 ENABLE_TOUCHPAD="$IS_LAPTOP"
 CHOSEN_PRESET="10"
@@ -242,11 +268,12 @@ trap 'rm -f "$TMP_DIALOGRC"' EXIT
 if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
     # Screen 1: Welcome & Hardware Diagnosis
     DIAG_MSG="\Zb\Z2Diagnóstico da máquina concluído com sucesso!\ZB\Zn\n\n"
+    DIAG_MSG+=" • \Zb\Z7Sistema Base:\Zn       $DISTRO_NAME ($HOST_ARCH)\n"
     DIAG_MSG+=" • \Zb\Z7Processador:\Zn        $CPU_MODEL (${CPU_CORES}t)\n"
-    DIAG_MSG+=" • \Zb\Z7Memória RAM:\Zn        $RAM_GB\n"
+    DIAG_MSG+=" • \Zb\Z7Memória RAM:\Zn        $RAM_GB (Jobs anti-OOM: -j${SAFE_JOBS})\n"
     DIAG_MSG+=" • \Zb\Z7Microarquitetura:\Zn   $CPU_ARCH (SIMD: $CPU_SIMD)\n"
     DIAG_MSG+=" • \Zb\Z7Flags de Build:\Zn     CFLAGS=\"$OPTIMIZED_CFLAGS\"\n"
-    DIAG_MSG+=" • \Zb\Z7Jobs Paralelos:\Zn    MAKEFLAGS=\"$OPTIMIZED_MAKEFLAGS\" (${CPU_CORES} threads)\n"
+    DIAG_MSG+=" • \Zb\Z7Rust Native:\Zn        RUSTFLAGS=\"$OPTIMIZED_RUSTFLAGS\"\n"
     if [ -n "$NVIDIA_NAME" ]; then
         DIAG_MSG+=" • \Zb\Z7GPU Dedicada:\Zn      $NVIDIA_NAME\n"
     fi
@@ -287,6 +314,28 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
         16 74 6 \
         "${GPU_RADIO[@]}" \
         3>&1 1>&2 2>&3) || CHOSEN_GPU="AUTO"
+
+    # Screen 2b: Profile & Native Compilation Mode
+    if [ -z "$CLI_PROFILE" ] || [ -z "$CLI_BUILD_MODE" ]; then
+        SYS_MODE=$(dialog --colors \
+            --backtitle "$BACKTITLE" \
+            --title "\Zb\Z3 Perfil do Sistema & Estratégia de Compilação \ZB\Zn" \
+            --radiolist \
+"Escolha o tamanho do sistema e o quanto compilar localmente para $CPU_ARCH (-j$SAFE_JOBS):" \
+            16 78 4 \
+            "FULL_BIN"    "Completo + Rápido (Stack total • pacotes repo/AUR + 10 tools Rust locais)" "$([ "$INSTALL_PROFILE" = "full" ] && [ "$BUILD_MODE" = "binary" ] && echo "on" || echo "off")" \
+            "FULL_SRC"    "Completo + Compilado (Compila Wayle, Matugen, Hyprland/core e Rust na CPU)" "$([ "$INSTALL_PROFILE" = "full" ] && [ "$BUILD_MODE" = "source" ] && echo "on" || echo "off")" \
+            "MINIMAL_BIN" "Minimal Enxuto (~500MB menor • núcleo Hyprland + Wayle + Rust rápido)" "$([ "$INSTALL_PROFILE" = "minimal" ] && [ "$BUILD_MODE" = "binary" ] && echo "on" || echo "off")" \
+            "MINIMAL_SRC" "Minimal + Compilado (Enxuto ao extremo e 100% compilado na sua máquina)" "$([ "$INSTALL_PROFILE" = "minimal" ] && [ "$BUILD_MODE" = "source" ] && echo "on" || echo "off")" \
+            3>&1 1>&2 2>&3) || SYS_MODE="FULL_BIN"
+
+        case "$SYS_MODE" in
+            FULL_SRC)    INSTALL_PROFILE="full";    BUILD_MODE="source" ;;
+            MINIMAL_BIN) INSTALL_PROFILE="minimal"; BUILD_MODE="binary"; INSTALL_LIVEWALLPAPER=false; INSTALL_SHADERS=false ;;
+            MINIMAL_SRC) INSTALL_PROFILE="minimal"; BUILD_MODE="source"; INSTALL_LIVEWALLPAPER=false; INSTALL_SHADERS=false ;;
+            *)           INSTALL_PROFILE="full";    BUILD_MODE="binary" ;;
+        esac
+    fi
 
     # Screen 3: Optional Components Checklist
     COMPONENTS=$(dialog --colors \
@@ -345,9 +394,11 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
 
     # Screen 5: Final Confirmation
     CONFIRM_MSG="Deseja iniciar a instalação com as seguintes opções?\n\n"
+    CONFIRM_MSG+=" • \Zb\Z7Distro / Arch:\Zn     $DISTRO_NAME ($HOST_ARCH)\n"
+    CONFIRM_MSG+=" • \Zb\Z7Perfil / Build:\Zn    ${INSTALL_PROFILE^^} • $([ "$BUILD_MODE" = "source" ] && echo "Compilação Máxima (Source)" || echo "Híbrido Rápido + Rust Local")\n"
     CONFIRM_MSG+=" • \Zb\Z7Perfil GPU:\Zn        $CHOSEN_GPU\n"
     CONFIRM_MSG+=" • \Zb\Z7Preset Wayle:\Zn      Preset $CHOSEN_PRESET\n"
-    CONFIRM_MSG+=" • \Zb\Z7Otimização Makepkg:\Zn $([ "$INSTALL_OPTIMIZE" = true ] && echo "CFLAGS/MAKEFLAGS Nativos ($CPU_ARCH • -j$CPU_CORES)" || echo "Padrão Arch Linux")\n"
+    CONFIRM_MSG+=" • \Zb\Z7Otimização Makepkg:\Zn $([ "$INSTALL_OPTIMIZE" = true ] && echo "CFLAGS/MAKEFLAGS ($CPU_ARCH • -j$SAFE_JOBS)" || echo "Padrão Arch Linux")\n"
     CONFIRM_MSG+=" • \Zb\Z7Auto-Atualização:\Zn  $([ "$INSTALL_AUTOUPDATE" = true ] && echo "Ativo (Sincronização contínua via Git)" || echo "Manual")\n"
     CONFIRM_MSG+=" • \Zb\Z7Wallpaper Engine:\Zn  $([ "$INSTALL_LIVEWALLPAPER" = true ] && echo "Sim (Vídeos e cenas animadas)" || echo "Não (Apenas estáticos awww)")\n"
     CONFIRM_MSG+=" • \Zb\Z7Stack Gamer:\Zn       $([ "$INSTALL_GAMING" = true ] && echo "Sim" || echo "Não")\n"
@@ -375,11 +426,13 @@ if [ "$DRY_RUN" = true ]; then
     if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
         REPORT_MSG="\Zb\Z2Simulação concluída com sucesso!\ZB\Zn\n\n"
         REPORT_MSG+="Aqui está o que o instalador realizaria na máquina real:\n\n"
+        REPORT_MSG+=" • \Zb\Z7Sistema / Arch:\Zn     $DISTRO_NAME ($HOST_ARCH)\n"
+        REPORT_MSG+=" • \Zb\Z7Perfil / Build:\Zn    ${INSTALL_PROFILE^^} • $([ "$BUILD_MODE" = "source" ] && echo "Compilação Máxima (Source)" || echo "Híbrido Rápido + Rust Local")\n"
         REPORT_MSG+=" • \Zb\Z7Perfil de GPU:\Zn       $CHOSEN_GPU\n"
         REPORT_MSG+=" • \Zb\Z7Stack de Drivers:\Zn    $([ "$CHOSEN_GPU" = "NVIDIA_HYBRID" -o "$CHOSEN_GPU" = "NVIDIA_ONLY" ] && echo "nvidia-utils, egl-wayland" || echo "mesa, vulkan")\n"
-        REPORT_MSG+=" • \Zb\Z7Otimização Makepkg:\Zn $([ "$INSTALL_OPTIMIZE" = true ] && echo "makepkg.conf calibrado para $CPU_ARCH ($CPU_SIMD) com -j$CPU_CORES" || echo "Ignorado")\n"
+        REPORT_MSG+=" • \Zb\Z7Otimização Makepkg:\Zn $([ "$INSTALL_OPTIMIZE" = true ] && echo "makepkg.conf calibrado para $CPU_ARCH ($CPU_SIMD) com -j$SAFE_JOBS" || echo "Ignorado")\n"
         REPORT_MSG+=" • \Zb\Z7Auto-Atualização:\Zn  $([ "$INSTALL_AUTOUPDATE" = true ] && echo "systemd timer ativado (soberano-autoupdate.timer)" || echo "Manual")\n"
-        REPORT_MSG+=" • \Zb\Z7Stack Gráfica:\Zn       Hyprland + Wayle + Matugen + Pipewire + Fontes\n"
+        REPORT_MSG+=" • \Zb\Z7Stack Gráfica:\Zn       $([ "$INSTALL_PROFILE" = "minimal" ] && echo "Núcleo Minimal (Hyprland + Wayle + Matugen + Kitty + Fuzzel + Rust)" || echo "Completa (Hyprland + Wayle + Matugen + Pipewire + Fontes + Extras)")\n"
         REPORT_MSG+=" • \Zb\Z7Layout da Barra:\Zn     Preset $CHOSEN_PRESET\n"
         REPORT_MSG+=" • \Zb\Z7Wallpaper Engine:\Zn    $([ "$INSTALL_LIVEWALLPAPER" = true ] && echo "linux-wallpaperengine (Vídeos Steam)" || echo "Ignorado (Apenas estáticos awww)")\n"
         REPORT_MSG+=" • \Zb\Z7Stack Gamer:\Zn         $([ "$INSTALL_GAMING" = true ] && echo "Steam, Gamemode, Mangohud, Wine" || echo "Ignorado")\n"
@@ -401,8 +454,10 @@ if [ "$DRY_RUN" = true ]; then
         success "================================================================"
         success "   RELATÓRIO DE SIMULAÇÃO (DRY-RUN CONCLUÍDO)"
         success "================================================================"
+        printf " • Sistema / Arch:    %s (%s)\n" "$DISTRO_NAME" "$HOST_ARCH"
+        printf " • Perfil / Build:    %s (%s)\n" "${INSTALL_PROFILE^^}" "$BUILD_MODE"
         printf " • Perfil de GPU:     %s\n" "$CHOSEN_GPU"
-        printf " • Flags Makepkg:     %s\n" "$([ "$INSTALL_OPTIMIZE" = true ] && echo "$OPTIMIZED_CFLAGS ($CPU_ARCH) -j$CPU_CORES" || echo "Padrão")"
+        printf " • Flags Makepkg:     %s\n" "$([ "$INSTALL_OPTIMIZE" = true ] && echo "$OPTIMIZED_CFLAGS ($CPU_ARCH) -j$SAFE_JOBS" || echo "Padrão")"
         printf " • Auto-Atualização:  %s\n" "$([ "$INSTALL_AUTOUPDATE" = true ] && echo "Ativo (Timer Git)" || echo "Manual")"
         printf " • Wallpaper Engine:  %s\n" "$([ "$INSTALL_LIVEWALLPAPER" = true ] && echo "Sim (linux-wallpaperengine)" || echo "Não (Apenas estáticos)")"
         printf " • Preset Wayle:      Preset %s\n" "$CHOSEN_PRESET"
@@ -425,30 +480,37 @@ BASE_PKGS=(
     wget
     jq
     pciutils
+    pacman-contrib
 )
+if [ "$BUILD_MODE" = "source" ]; then
+    BASE_PKGS+=(devtools rust)
+fi
 sudo pacman -S --needed --noconfirm "${BASE_PKGS[@]}"
 
-# 4.1 Native Compilation Optimization (makepkg)
+# 4.1 Native Compilation Optimization (makepkg Multi-CPU & Anti-OOM)
 if [ "$INSTALL_OPTIMIZE" = true ]; then
     info "Configurando flags nativas de compilação em /etc/makepkg.conf.d..."
-    sudo mkdir -p /etc/makepkg.conf.d 2>/dev/null || true
-    cat << EOF | sudo tee /etc/makepkg.conf.d/10-soberano-native.conf >/dev/null
+    if declare -F soberano_write_makepkg_native >/dev/null 2>&1; then
+        soberano_write_makepkg_native
+    else
+        sudo mkdir -p /etc/makepkg.conf.d 2>/dev/null || true
+        cat << EOF | sudo tee /etc/makepkg.conf.d/10-soberano-native.conf >/dev/null
 # ==============================================================================
-# Soberano Edition — Otimização Nativa de Compilação
+# Soberano Edition — Otimização Nativa Multi-CPU
 # Microarquitetura Detectada: $CPU_ARCH ($CPU_SIMD)
 # ==============================================================================
-CFLAGS="-march=native -O3 -pipe -fno-plt -fexceptions -Wp,-D_FORTIFY_SOURCE=3 -Wformat -Werror=format-security -fstack-clash-protection -fcf-protection"
-CXXFLAGS="\$CFLAGS -Wp,-D_GLIBCXX_ASSERTIONS"
-MAKEFLAGS="-j$CPU_CORES"
-RUSTFLAGS="-C target-cpu=native"
+CFLAGS="$OPTIMIZED_CFLAGS"
+CXXFLAGS="$OPTIMIZED_CXXFLAGS"
+MAKEFLAGS="$OPTIMIZED_MAKEFLAGS"
+RUSTFLAGS="$OPTIMIZED_RUSTFLAGS"
 EOF
-    # User local fallback configuration (~/.config/pacman/makepkg.conf)
-    mkdir -p "$HOME/.config/pacman" 2>/dev/null || true
-    cp -f /etc/makepkg.conf.d/10-soberano-native.conf "$HOME/.config/pacman/makepkg.conf" 2>/dev/null || true
+        mkdir -p "$HOME/.config/pacman" 2>/dev/null || true
+        cp -f /etc/makepkg.conf.d/10-soberano-native.conf "$HOME/.config/pacman/makepkg.conf" 2>/dev/null || true
+    fi
     success "Flags nativas ativadas: CFLAGS='$OPTIMIZED_CFLAGS' MAKEFLAGS='$OPTIMIZED_MAKEFLAGS'"
 fi
 
-# 5. AUR Helper Bootstrap (yay)
+# 5. AUR Helper Bootstrap (yay - compiled from source when BUILD_MODE=source or non-x86_64)
 info "[2/6] Verificando AUR Helper (yay/paru)..."
 AUR_CMD=""
 if command -v yay >/dev/null 2>&1; then
@@ -456,13 +518,17 @@ if command -v yay >/dev/null 2>&1; then
 elif command -v paru >/dev/null 2>&1; then
     AUR_CMD="paru"
 else
-    info "Nenhum AUR helper encontrado. Compilando e instalando 'yay-bin' automaticamente..."
+    YAY_PKG="yay-bin"
+    if [ "$BUILD_MODE" = "source" ] || [ "$HOST_ARCH" != "x86_64" ]; then
+        YAY_PKG="yay"
+    fi
+    info "Nenhum AUR helper encontrado. Instalando '$YAY_PKG' automaticamente..."
     TMP_YAY=$(mktemp -d)
-    git clone --depth 1 https://aur.archlinux.org/yay-bin.git "$TMP_YAY"
+    git clone --depth 1 "https://aur.archlinux.org/${YAY_PKG}.git" "$TMP_YAY"
     (cd "$TMP_YAY" && makepkg -si --noconfirm)
     rm -rf "$TMP_YAY"
     AUR_CMD="yay"
-    success "'yay-bin' instalado com sucesso!"
+    success "'$YAY_PKG' instalado com sucesso!"
 fi
 
 # 6. GPU Packages based on selection or auto-probe
@@ -506,79 +572,155 @@ case "$CHOSEN_GPU" in
 esac
 
 if [ ${#GPU_PKGS[@]} -gt 0 ]; then
+    # Ensure kernel headers exist when installing DKMS drivers (Arch Minimal TTY / Manjaro / CachyOS)
+    if printf '%s\n' "${GPU_PKGS[@]}" | grep -qx "nvidia-dkms" && [ ! -d "/lib/modules/$(uname -r)/build" ]; then
+        if [ "$DISTRO_ID" = "manjaro" ]; then
+            K_HDR="linux$(uname -r | awk -F. '{print $1$2}')-headers"
+            pacman -Si "$K_HDR" >/dev/null 2>&1 && GPU_PKGS+=("$K_HDR")
+        else
+            for kpkg in linux-cachyos-headers linux-zen-headers linux-lts-headers linux-headers; do
+                local_base="${kpkg%-headers}"
+                if pacman -Qq "$local_base" >/dev/null 2>&1; then
+                    GPU_PKGS+=("$kpkg")
+                fi
+            done
+        fi
+    fi
     sudo pacman -S --needed --noconfirm "${GPU_PKGS[@]}"
 fi
 
-# 7. Desktop System Stack
-info "[4/6] Instalando Hyprland, Portais, Áudio Pipewire e Fontes..."
-SYSTEM_STACK=(
-    # Compositor & Portals
-    hyprland
-    xdg-desktop-portal-hyprland
-    xdg-desktop-portal-gtk
-    qt5-wayland
-    qt6-wayland
-    polkit
-    hyprpolkitagent
+# 7. Desktop System Stack (Minimal vs Full)
+info "[4/6] Instalando pilha gráfica (${INSTALL_PROFILE^^} • ${BUILD_MODE})..."
+if [ "$INSTALL_PROFILE" = "minimal" ]; then
+    SYSTEM_STACK=(
+        hyprland
+        xdg-desktop-portal-hyprland
+        polkit
+        hyprpolkitagent
+        pipewire
+        pipewire-pulse
+        wireplumber
+        playerctl
+        ttf-jetbrains-mono-nerd
+        noto-fonts
+        kitty
+        fish
+        fuzzel
+        awww
+        wl-clipboard
+        brightnessctl
+        libnotify
+        gtk4
+        gtk4-layer-shell
+        rust
+    )
+else
+    SYSTEM_STACK=(
+        # Compositor & Portals
+        hyprland
+        xdg-desktop-portal-hyprland
+        xdg-desktop-portal-gtk
+        qt5-wayland
+        qt6-wayland
+        polkit
+        hyprpolkitagent
 
-    # Audio Engine
-    pipewire
-    pipewire-pulse
-    pipewire-alsa
-    pipewire-jack
-    wireplumber
-    playerctl
-    pavucontrol
+        # Audio Engine
+        pipewire
+        pipewire-pulse
+        pipewire-alsa
+        pipewire-jack
+        wireplumber
+        playerctl
+        pavucontrol
 
-    # Nerd Fonts & Icons
-    ttf-jetbrains-mono-nerd
-    ttf-meslo-nerd
-    noto-fonts
-    noto-fonts-cjk
-    noto-fonts-emoji
-    otf-font-awesome
+        # Nerd Fonts & Icons
+        ttf-jetbrains-mono-nerd
+        ttf-meslo-nerd
+        noto-fonts
+        noto-fonts-cjk
+        noto-fonts-emoji
+        otf-font-awesome
 
-    # Utilities & Shell Stack
-    kitty
-    btop
-    fastfetch
-    fish
-    awww
-    fuzzel
-    cliphist
-    wl-clipboard
-    grim
-    slurp
-    swappy
-    hyprpicker
-    brightnessctl
-    libnotify
-    imagemagick
-    python
-    python-gobject
-)
+        # Utilities & Shell Stack
+        kitty
+        btop
+        fastfetch
+        fish
+        awww
+        fuzzel
+        cliphist
+        wl-clipboard
+        grim
+        slurp
+        swappy
+        hyprpicker
+        brightnessctl
+        libnotify
+        imagemagick
+        python
+        gtk4
+        gtk4-layer-shell
+        rust
+    )
 
-if [ "$INSTALL_GAMING" = true ]; then
-    info "Adicionando suite Gamer (Steam, Gamemode, Mangohud)..."
-    SYSTEM_STACK+=(steam gamemode lib32-gamemode mangohud lib32-mangohud)
+    if [ "$INSTALL_GAMING" = true ]; then
+        info "Adicionando suite Gamer (Steam, Gamemode, Mangohud)..."
+        SYSTEM_STACK+=(steam gamemode lib32-gamemode mangohud lib32-mangohud)
+    fi
 fi
 
+# Install dependencies needed before compiling desktop core from source
 sudo pacman -S --needed --noconfirm "${SYSTEM_STACK[@]}"
 
-# 8. AUR Packages (Wayle, Matugen & Live Wallpaper Engine)
-info "[5/6] Instalando Wayle Shell e Matugen (AUR)..."
-AUR_PKGS=(
-    wayle-bin
-    matugen-bin
-)
-
-if [ "$INSTALL_LIVEWALLPAPER" = true ]; then
-    info "Adicionando Wallpaper Engine à fila de instalação..."
-    AUR_PKGS+=(linux-wallpaperengine-v3-bin)
-    $AUR_CMD -S --needed --noconfirm "${AUR_PKGS[@]}" || $AUR_CMD -S --needed --noconfirm wayle-bin matugen-bin linux-wallpaperengine-bin
+# 8. AUR & Maximum Native Source Compilation
+info "[5/6] Configurando Wayle Shell e Matugen (${BUILD_MODE})..."
+if [ "$BUILD_MODE" = "source" ]; then
+    info "Modo Compilação Máxima ativo: compilando Wayle, Matugen e núcleo selecionado na máquina ($CPU_ARCH)..."
+    # Matugen from official extra/AUR source or fallback
+    if [ -x "$DOTFILES_DIR/scripts/soberano-sysup-run.sh" ]; then
+        bash "$DOTFILES_DIR/scripts/soberano-sysup-run.sh" --bootstrap-source "${INSTALL_PROFILE}" || true
+    fi
+    # Wayle from source AUR (fallback to wayle-bin if AUR source recipe unavailable)
+    if ! command -v wayle >/dev/null 2>&1; then
+        $AUR_CMD -S --needed --noconfirm wayle || $AUR_CMD -S --needed --noconfirm wayle-git || $AUR_CMD -S --needed --noconfirm wayle-bin
+    fi
+    # Matugen from source or official repo fallback
+    if ! command -v matugen >/dev/null 2>&1; then
+        $AUR_CMD -S --needed --noconfirm matugen || sudo pacman -S --needed --noconfirm matugen || $AUR_CMD -S --needed --noconfirm matugen-bin
+    fi
+    if [ "$INSTALL_LIVEWALLPAPER" = true ]; then
+        $AUR_CMD -S --needed --noconfirm linux-wallpaperengine-git || $AUR_CMD -S --needed --noconfirm linux-wallpaperengine-v3-bin || true
+    fi
 else
-    $AUR_CMD -S --needed --noconfirm "${AUR_PKGS[@]}"
+    AUR_PKGS=()
+    if pacman -Si matugen >/dev/null 2>&1; then
+        sudo pacman -S --needed --noconfirm matugen || AUR_PKGS+=(matugen-bin)
+    else
+        AUR_PKGS+=(matugen-bin)
+    fi
+    AUR_PKGS+=(wayle-bin)
+    if [ "$INSTALL_LIVEWALLPAPER" = true ]; then
+        info "Adicionando Wallpaper Engine à fila de instalação..."
+        AUR_PKGS+=(linux-wallpaperengine-v3-bin)
+        $AUR_CMD -S --needed --noconfirm "${AUR_PKGS[@]}" || $AUR_CMD -S --needed --noconfirm wayle-bin matugen-bin linux-wallpaperengine-bin
+    else
+        $AUR_CMD -S --needed --noconfirm "${AUR_PKGS[@]}"
+    fi
 fi
+
+# Persist installation & compilation preferences for soberano-sysup / soberano-update
+mkdir -p "$CONFIG_DIR/soberano"
+cat > "$CONFIG_DIR/soberano/system.conf" << CONF_EOF
+# Soberano System Profile & Build Configuration
+INSTALL_PROFILE="$INSTALL_PROFILE"
+BUILD_MODE="$BUILD_MODE"
+SYSUP_DEFAULT_MODE="$([ "$BUILD_MODE" = "source" ] && echo "source" || echo "fast")"
+SYSUP_REBUILD_SCOPE="$([ "$INSTALL_PROFILE" = "minimal" ] && echo "desktop" || echo "desktop")"
+CPU_ARCH="$CPU_ARCH"
+HOST_ARCH="$HOST_ARCH"
+SAFE_JOBS="$SAFE_JOBS"
+CONF_EOF
 
 # 9. Hardware Configuration Layer (`config/hardware.lua`)
 info "[6/6] Gerando diretivas de hardware personalizadas..."
@@ -689,6 +831,9 @@ ln -sfn "$DOTFILES_DIR/scripts/soberano-cockpit-bar-rs" "$HOME/.local/bin/sobera
 ln -sfn "$DOTFILES_DIR/scripts/soberano-livewallpaper.sh" "$HOME/.local/bin/soberano-livewallpaper" 2>/dev/null || true
 ln -sfn "$DOTFILES_DIR/scripts/soberano-livewallpaper.sh" "$HOME/.local/bin/livewallpaper" 2>/dev/null || true
 ln -sfn "$DOTFILES_DIR/scripts/soberano-hardware-menu-rs" "$HOME/.local/bin/soberano-hardware-menu" 2>/dev/null || true
+ln -sfn "$DOTFILES_DIR/scripts/soberano-dashboard-rs" "$HOME/.local/bin/soberano-dashboard" 2>/dev/null || true
+ln -sfn "$DOTFILES_DIR/scripts/soberano-sysup-rs" "$HOME/.local/bin/soberano-sysup" 2>/dev/null || true
+ln -sfn "$DOTFILES_DIR/scripts/soberano-sysup-run.sh" "$HOME/.local/bin/soberano-sysup-run" 2>/dev/null || true
 ln -sfn "$DOTFILES_DIR/scripts/ScreenShot.sh" "$HOME/.local/bin/soberano-screenshot" 2>/dev/null || true
 ln -sfn "$DOTFILES_DIR/scripts/ScreenShot.sh" "$HOME/.local/bin/screenshot" 2>/dev/null || true
 ln -sfn "$DOTFILES_DIR/scripts/soberano-overview.sh" "$HOME/.local/bin/soberano-overview" 2>/dev/null || true
@@ -735,7 +880,7 @@ sed -i "s|/home/[^/]*/\.local/bin|${HOME}/.local/bin|g" "${DOTFILES_DIR}/config/
 
 # 10.2 Precompiled Binaries Architecture Compatibility Check
 info "Verificando compatibilidade dos binários compilados na CPU..."
-for bin_name in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-overview-rs soberano-soundd-rs soberano-keybinds-rs soberano-hardware-menu-rs soberano-wallpaper-watcher-rs soberano-dashboard-rs; do
+for bin_name in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-overview-rs soberano-soundd-rs soberano-keybinds-rs soberano-hardware-menu-rs soberano-wallpaper-watcher-rs soberano-dashboard-rs soberano-sysup-rs; do
     bin_path="$DOTFILES_DIR/scripts/$bin_name"
     if [ -x "$bin_path" ]; then
         rc=0

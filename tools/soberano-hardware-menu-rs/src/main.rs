@@ -599,10 +599,15 @@ fn build_ui(app: &Application, sock_path: PathBuf) {
         let cw = Rc::clone(&close_window);
         let home_c = home.clone();
         btn_update.connect_clicked(move |_| {
-            let script = format!(
-                "{home_c}/dotfiles/scripts/soberano-update.sh; echo ''; read -n1 -r -p 'Pressione qualquer tecla para fechar...'"
-            );
-            spawn_detached("kitty", &["--class", "float_monitor", "-e", "bash", "-lc", &script]);
+            let sysup_bin = format!("{home_c}/dotfiles/scripts/soberano-sysup-rs");
+            if Path::new(&sysup_bin).exists() {
+                spawn_detached(&sysup_bin, &[]);
+            } else {
+                let script = format!(
+                    "{home_c}/dotfiles/scripts/soberano-update.sh; echo ''; read -n1 -r -p 'Pressione qualquer tecla para fechar...'"
+                );
+                spawn_detached("kitty", &["--class", "float_monitor", "-e", "bash", "-lc", &script]);
+            }
             cw();
         });
     }

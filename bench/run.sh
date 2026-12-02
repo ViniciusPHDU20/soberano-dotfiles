@@ -74,6 +74,7 @@ COMPONENTS=(
     "soberano-hardware-menu-rs:soberano-hardwa"
     "soberano-wallpaper-watcher-rs:soberano-wallpa"
     "soberano-dashboard-rs:soberano-dashbo"
+    "soberano-sysup-rs:soberano-sysup-"
 )
 
 BINARIES=(
@@ -86,6 +87,7 @@ BINARIES=(
     "soberano-hardware-menu-rs"
     "soberano-wallpaper-watcher-rs"
     "soberano-dashboard-rs"
+    "soberano-sysup-rs"
 )
 
 IPC_RESULT=$(measure_ipc)

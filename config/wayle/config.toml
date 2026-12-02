@@ -227,6 +227,7 @@ icon-color = "auto"
 icon-bg-color = "accent"
 label-color = "accent"
 tooltip-format = "{{ tooltip }}"
-left-click = "bash -c '$HOME/dotfiles/scripts/soberano-update.sh'"
+left-click = "bash -c '$HOME/dotfiles/scripts/soberano-sysup-rs'"
+right-click = "bash -c '$HOME/dotfiles/scripts/soberano-update.sh'"
 
 

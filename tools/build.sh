@@ -26,7 +26,7 @@ log_success() { printf "${C_GREEN}✓${C_RESET} ${C_BOLD}%s${C_RESET}\n" "$1"; }
 log_warn()    { printf "${C_YELLOW}!${C_RESET} ${C_BOLD}%s${C_RESET}\n" "$1"; }
 log_err()     { printf "${C_RED}✗${C_RESET} ${C_BOLD}%s${C_RESET}\n" "$1" >&2; }
 
-ALL_CRATES=("wallpaper-picker-rs" "display-picker-rs" "soberano-cockpit-bar-rs" "soberano-overview-rs" "soberano-soundd-rs" "soberano-keybinds-rs" "soberano-hardware-menu-rs" "soberano-wallpaper-watcher-rs" "soberano-dashboard-rs")
+ALL_CRATES=("wallpaper-picker-rs" "display-picker-rs" "soberano-cockpit-bar-rs" "soberano-overview-rs" "soberano-soundd-rs" "soberano-keybinds-rs" "soberano-hardware-menu-rs" "soberano-wallpaper-watcher-rs" "soberano-dashboard-rs" "soberano-sysup-rs")
 FORCE=false
 IF_STALE=false
 NO_SUDO=false
@@ -128,6 +128,8 @@ link_crate_binaries() {
         ln -sf "$bin_path" "$HOME/.local/bin/soberano-hardware-menu"
     elif [ "$crate" = "soberano-dashboard-rs" ]; then
         ln -sf "$bin_path" "$HOME/.local/bin/soberano-dashboard"
+    elif [ "$crate" = "soberano-sysup-rs" ]; then
+        ln -sf "$bin_path" "$HOME/.local/bin/soberano-sysup"
     fi
 }
 
@@ -147,35 +149,27 @@ if [ ${#TO_BUILD[@]} -eq 0 ]; then
     exit 0
 fi
 
-# 1. Detect Host Microarchitecture
-CPU_MODEL=$(grep -m1 "model name" /proc/cpuinfo | cut -d: -f2 | xargs 2>/dev/null || echo "Processador Nativo")
-CPU_CORES=$(nproc 2>/dev/null || echo 4)
-CPU_FLAGS=$(grep -m1 "flags" /proc/cpuinfo | cut -d: -f2 2>/dev/null || true)
-
-VECTOR_EXT=""
-echo "$CPU_FLAGS" | grep -qw "avx512f" && VECTOR_EXT+=" AVX-512"
-echo "$CPU_FLAGS" | grep -qw "avx2"    && VECTOR_EXT+=" AVX2"
-echo "$CPU_FLAGS" | grep -qw "fma"     && VECTOR_EXT+=" FMA"
-echo "$CPU_FLAGS" | grep -qw "aes"     && VECTOR_EXT+=" AES-NI"
-echo "$CPU_FLAGS" | grep -qw "sha_ni"  && VECTOR_EXT+=" SHA-NI"
-[ -z "$VECTOR_EXT" ] && VECTOR_EXT=" SSE4.2 / Padrão"
-
-# Detect fastest available linker (mold > lld > default ld)
-FAST_LINKER="ld (padrão)"
-LINKER_FLAG=""
-if command -v mold >/dev/null 2>&1; then
-    FAST_LINKER="mold"
-    LINKER_FLAG=" -C link-arg=-fuse-ld=mold"
-elif command -v ld.lld >/dev/null 2>&1 || command -v lld >/dev/null 2>&1; then
-    FAST_LINKER="lld"
-    LINKER_FLAG=" -C link-arg=-fuse-ld=lld"
+# 1. Detect Host Microarchitecture & Anti-OOM Safe Jobs
+if [ -f "$DOTFILES_DIR/scripts/soberano-cpu-env.sh" ]; then
+    # shellcheck disable=SC1091
+    source "$DOTFILES_DIR/scripts/soberano-cpu-env.sh"
+    soberano_detect_env
+else
+    HOST_ARCH="$(uname -m)"
+    CPU_MODEL=$(grep -m1 "model name" /proc/cpuinfo | cut -d: -f2 | xargs 2>/dev/null || echo "Processador Nativo")
+    CPU_CORES=$(nproc 2>/dev/null || echo 4)
+    SAFE_JOBS="$CPU_CORES"
+    CPU_SIMD="Padrão"
+    FAST_LINKER="ld (padrão)"
+    OPTIMIZED_RUSTFLAGS="-C target-cpu=native"
 fi
 
 log_info "Alvo de Compilação Nativa (${TO_BUILD[*]}):"
-printf "   • CPU:        %s (%s threads)\n" "$CPU_MODEL" "$CPU_CORES"
-printf "   • Vetores:   %s\n" "$VECTOR_EXT"
-printf "   • Linker:     %s\n" "$FAST_LINKER"
-printf "   • RUSTFLAGS:  -C target-cpu=native%s\n\n" "$LINKER_FLAG"
+printf "   • Arquitetura: %s (%s)\n" "$HOST_ARCH" "${CPU_ARCH:-native}"
+printf "   • CPU:         %s (%s threads, usando -j%s)\n" "$CPU_MODEL" "$CPU_CORES" "$SAFE_JOBS"
+printf "   • Vetores:     %s\n" "${CPU_SIMD:-Padrão}"
+printf "   • Linker:      %s\n" "$FAST_LINKER"
+printf "   • RUSTFLAGS:   %s\n\n" "$OPTIMIZED_RUSTFLAGS"
 
 # 2. Check Compiler Toolchain & GTK4 Development Libraries (never hang on sudo in background)
 MISSING_PKGS=()
@@ -199,8 +193,8 @@ if [ ${#MISSING_PKGS[@]} -gt 0 ]; then
     fi
 fi
 
-export RUSTFLAGS="-C target-cpu=native${LINKER_FLAG}"
-export CARGO_BUILD_JOBS="$CPU_CORES"
+export RUSTFLAGS="$OPTIMIZED_RUSTFLAGS"
+export CARGO_BUILD_JOBS="$SAFE_JOBS"
 
 # 3. Compile Selected Crates
 for crate in "${TO_BUILD[@]}"; do

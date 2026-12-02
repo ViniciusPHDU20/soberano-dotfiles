@@ -1,6 +1,6 @@
 # Suíte Nativa Soberano (`tools/`)
 
-Nove crates em Rust que substituem shell web, Electron, Qt WebEngine e daemons/scripts Python em runtime. Nenhum deles carrega runtime JavaScript ou Python: são binários nativos falando direto com Wayland, Hyprland, PipeWire, D-Bus e `/proc`.
+Dez crates em Rust que substituem shell web, Electron, Qt WebEngine e daemons/scripts Python em runtime. Nenhum deles carrega runtime JavaScript ou Python: são binários nativos falando direto com Wayland, Hyprland, PipeWire, D-Bus e `/proc`.
 
 | Crate | O que faz | Como é disparado | Binário publicado |
 | :--- | :--- | :--- | :--- |
@@ -13,6 +13,7 @@ Nove crates em Rust que substituem shell web, Electron, Qt WebEngine e daemons/s
 | [`soberano-hardware-menu-rs`](soberano-hardware-menu-rs/README.md) | Popover CPU/RAM/Disco/Top Processos via `/proc` e `statvfs` | Clique CPU/RAM/Disco na barra Wayle | `scripts/soberano-hardware-menu-rs` |
 | [`soberano-wallpaper-watcher-rs`](soberano-wallpaper-watcher-rs/README.md) | Auto-mute de live wallpaper via `.socket.sock`/`.socket2.sock` | `scripts/soberano-livewallpaper.sh` | `scripts/soberano-wallpaper-watcher-rs` |
 | [`soberano-dashboard-rs`](soberano-dashboard-rs/README.md) | Dashboard adaptativo GTK4 que muda layout, estilo e emblema conforme o tema | Clique no emblema do dashboard na barra Wayle | `scripts/soberano-dashboard-rs` |
+| [`soberano-sysup-rs`](soberano-sysup-rs/README.md) | Central de atualização e compilação nativa opcional (`fast`, `aur`, `source`) | Clique em Updates / `soberano-sysup` | `scripts/soberano-sysup-rs` |
 
 ## Build
 
@@ -28,7 +29,7 @@ O `build.sh` detecta a microarquitetura da CPU, seleciona automaticamente o link
 ## Artefato commitado x build local
 
 - O binário versionado em `scripts/` é **portátil** (`x86-64-v2`, sem instruções AVX-512), para que qualquer cliente consiga abrir a ferramenta logo após o `git pull`.
-- Quando a máquina compila localmente, o `build.sh` substitui esse arquivo por um binário nativo. O updater trata os nove como `LOCAL_BINARIES`: não sobrescreve, e recompila se o `--version`/execução falhar.
+- Quando a máquina compila localmente, o `build.sh` substitui esse arquivo por um binário nativo. O updater trata os dez como `LOCAL_BINARIES`: não sobrescreve, e recompila se o `--version`/execução falhar.
 - O overview é o único com launcher dedicado (`soberano-overview.sh`), porque precisa derrubar daemon obsoleto e, se o artefato não executar (SIGILL/loader), recompilar sozinho.
 
 ## Memória medida
