@@ -398,7 +398,7 @@ presets = {
             "border-width": "0",
             "shadow": '"floating"',
             "button-variant": '"basic"',
-            "button-rounding": '"full"',
+            "button-rounding": '"md"',
             "button-border-location": '"none"',
             "button-border-width": "0",
             "button-group-background": '"bg-surface"',
@@ -406,18 +406,18 @@ presets = {
             "button-group-border-location": '"all"',
             "button-group-border-width": "1",
             "button-group-border-color": '"border-subtle"',
-            "button-group-rounding": '"full"',
+            "button-group-rounding": '"lg"',
             "button-group-padding": "0.28",
             "button-group-module-gap": "0.45",
-            "button-icon-size": "1.22",
-            "button-icon-padding": "0.62",
+            "button-icon-size": "1.18",
+            "button-icon-padding": "0.55",
         },
         "layout": L_DOCK,
         "modules": M_DOCK,
         "hypr": {
-            "gaps_in": 8,
-            "gaps_out": "{ top = 12, right = 14, bottom = 18, left = 14 }",
-            "rounding": 16,
+            "gaps_in": 6,
+            "gaps_out": "{ top = 10, right = 12, bottom = 16, left = 12 }",
+            "rounding": 10,
             "border_size": 1,
             "border_angle": 45,
             "inactive_opacity": 0.94,
@@ -1069,6 +1069,7 @@ new_cfg = update_module_table(new_cfg, "dashboard", {
 })
 
 # Sync Wayle internal dropdown/popover corner rounding with theme geometry
+# Never set "full" on dropdown/popover styling (9999px clips tall menus in GTK4)
 rnd = p_hypr["rounding"]
 if rnd == 0:
     st_rnd = '"none"'
@@ -1076,10 +1077,8 @@ elif rnd <= 4:
     st_rnd = '"sm"'
 elif rnd <= 10:
     st_rnd = '"md"'
-elif rnd <= 14:
-    st_rnd = '"lg"'
 else:
-    st_rnd = '"full"'
+    st_rnd = '"lg"'
 new_cfg = update_toml_table(new_cfg, "styling", {"rounding": st_rnd})
 
 with open(cfg_path, "w") as f:
