@@ -670,7 +670,7 @@ success "hardware.lua gerado com sucesso!"
 # 10. Native Tool Suite Compilation (Rust + GTK4 Layer-Shell)
 info "Compilando suíte nativa de ferramentas Rust otimizadas para o processador do cliente..."
 if [ -f "$DOTFILES_DIR/tools/build.sh" ]; then
-    bash "$DOTFILES_DIR/tools/build.sh" --force || warn "Compilação de ferramentas retornou aviso, utilizando binários existentes."
+    bash "$DOTFILES_DIR/tools/build.sh" --force --clean || warn "Compilação de ferramentas retornou aviso, utilizando binários existentes."
 fi
 
 # 11. Symlinks & Permissions

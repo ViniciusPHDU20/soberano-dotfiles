@@ -5,7 +5,7 @@
 # Flags: -C target-cpu=native (Cargo.toml release: opt-level=3, lto, strip)
 #
 # Usage:
-#   build.sh [--force|-f] [--if-stale] [--no-sudo] [--only crate1[,crate2...]]
+#   build.sh [--force|-f] [--if-stale] [--no-sudo] [--clean] [--only crate1[,crate2...]]
 # ==============================================================================
 set -euo pipefail
 
@@ -30,6 +30,7 @@ ALL_CRATES=("wallpaper-picker-rs" "display-picker-rs" "soberano-cockpit-bar-rs" 
 FORCE=false
 IF_STALE=false
 NO_SUDO=false
+CLEAN_AFTER=false
 SELECTED_CRATES=()
 
 while [ $# -gt 0 ]; do
@@ -42,6 +43,9 @@ while [ $# -gt 0 ]; do
             ;;
         --no-sudo)
             NO_SUDO=true
+            ;;
+        --clean)
+            CLEAN_AFTER=true
             ;;
         --only)
             shift
@@ -194,6 +198,10 @@ for crate in "${TO_BUILD[@]}"; do
         cp -f "$src_dir/target/release/$crate" "$DOTFILES_DIR/scripts/$crate"
         chmod +x "$DOTFILES_DIR/scripts/$crate"
         link_crate_binaries "$crate"
+        if [ "$CLEAN_AFTER" = true ]; then
+            rm -rf "$src_dir/target"
+            log_info "target/ de $crate removido (--clean)."
+        fi
         log_success "$crate compilado e instalado com sucesso."
     fi
 done

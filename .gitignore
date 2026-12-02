@@ -2,6 +2,7 @@ __pycache__/
 *.pyc
 config/hypr/.current_shader
 config/hypr/config/user_*.lua
+config/hypr/config/hardware.lua
 *.bak.*
 *.lock
 target/
