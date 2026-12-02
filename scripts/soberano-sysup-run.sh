@@ -227,7 +227,7 @@ build_official_pkg_from_source() {
     fi
 
     # Align pkgrel with distro repo rebuild suffix (e.g. CachyOS 2.1 vs Arch 2) when pkgver matches,
-    # preventing pacman -Qu / Wayle from reporting false pending updates after native compilation.
+    # and skip source build when upstream pkgver differs (e.g. Manjaro/delayed repos) to preserve ABI.
     local repo_ver repo_no_epoch repo_pkgver repo_pkgrel pb_pkgver pb_pkgrel
     repo_ver=$(LC_ALL=C pacman -Si "$pkg" 2>/dev/null | awk -F': ' '/^Version/{print $2; exit}' || true)
     if [ -n "$repo_ver" ]; then
@@ -235,6 +235,11 @@ build_official_pkg_from_source() {
         repo_pkgver="${repo_no_epoch%-*}"
         repo_pkgrel="${repo_no_epoch##*-}"
         IFS='|' read -r pb_pkgver pb_pkgrel < <(bash -c 'source "$1" >/dev/null 2>&1 && printf "%s|%s\n" "${pkgver:-}" "${pkgrel:-}"' _ "$pkg_dir/PKGBUILD" 2>/dev/null || true)
+        if [ -n "$pb_pkgver" ] && [ -n "$repo_pkgver" ] && [ "$pb_pkgver" != "$repo_pkgver" ]; then
+            warn "Versão do PKGBUILD Arch ($pb_pkgver) difere do repo $DISTRO_NAME ($repo_pkgver) para '$pkgbase'; mantendo binário do repositório para preservar ABI."
+            rm -rf "$pkg_dir"
+            return 1
+        fi
         if [ -n "$pb_pkgver" ] && [ -n "$pb_pkgrel" ] && [ "$pb_pkgver" = "$repo_pkgver" ] && [ "$pb_pkgrel" != "$repo_pkgrel" ]; then
             if command -v vercmp >/dev/null 2>&1 && [ "$(vercmp "$repo_pkgrel" "$pb_pkgrel" 2>/dev/null || echo 0)" -gt 0 ]; then
                 sed -i -E "s|^pkgrel=.*|pkgrel=${repo_pkgrel}|" "$pkg_dir/PKGBUILD"

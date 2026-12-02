@@ -54,6 +54,7 @@ DRY_RUN=false
 CLI_LIVEWALLPAPER=""
 CLI_PROFILE=""
 CLI_BUILD_MODE=""
+CLI_CLEAN_CACHYOS=false
 INTERACTIVE=true
 [ ! -t 0 ] && INTERACTIVE=false
 
@@ -68,6 +69,7 @@ Usage: ./install.sh [OPTIONS]
   --source                  Compilar núcleo, AUR e ferramentas Rust na máquina
   --binary                  Usar pacotes binários (*-bin/repo) + tools Rust locais
   --live / --no-live        Ativar ou desativar Wallpaper Engine
+  --clean-cachyos           Remover apps GUI redundantes do CachyOS (preserva base/kernel)
   --auto, -y                Instalação não interativa com padrões detectados
   --dry-run, --test         Simular tudo sem alterar pacotes ou arquivos
 EOF
@@ -96,6 +98,9 @@ EOF
             ;;
         --binary|--bin)
             CLI_BUILD_MODE="binary"
+            ;;
+        --clean-cachyos)
+            CLI_CLEAN_CACHYOS=true
             ;;
     esac
 done
@@ -238,6 +243,16 @@ for _comp in waybar hyprpanel swaync dunst mako quickshell rofi wofi; do
     fi
 done
 
+# Detect optional CachyOS GUI front-ends safe to remove (never touches keyring, mirrors, kernel or settings)
+CACHYOS_GUI_APPS=()
+if [ "$DISTRO_ID" = "cachyos" ]; then
+    for _cachy_app in cachyos-hello cachyos-packageinstaller cachy-update octopi; do
+        if pacman -Qq "$_cachy_app" >/dev/null 2>&1; then
+            CACHYOS_GUI_APPS+=("$_cachy_app")
+        fi
+    done
+fi
+
 if [ "$SOBERANO_INSTALLED" = true ]; then
     INSTALL_STATE="soberano_installed"
     INSTALL_STATE_LABEL="Soberano já instalado (Reinstalação / Ajuste)"
@@ -258,6 +273,7 @@ INSTALL_SHADERS=true
 INSTALL_OPTIMIZE=true
 INSTALL_AUTOUPDATE=true
 INSTALL_LIVEWALLPAPER=true
+REMOVE_CACHYOS_APPS="$CLI_CLEAN_CACHYOS"
 if [ "$INSTALL_PROFILE" = "minimal" ]; then
     INSTALL_LIVEWALLPAPER=false
     INSTALL_SHADERS=false
@@ -402,21 +418,30 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
     fi
 
     # Screen 3: Optional Components Checklist
+    CHECKLIST_ITEMS=(
+        "CORE"          "Hyprland Lua + Wayle Shell + Matugen Engine" "on"
+        "AUDIO"         "Pipewire + PulseAudio + Wireplumber + Pavucontrol" "on"
+        "FONTS"         "Nerd Fonts (JetBrainsMono, Meslo) + Emojis" "on"
+        "TOOLS"         "Kitty + Btop + Fastfetch + Fish + Grim/Slurp" "on"
+        "OPTIMIZE"      "Otimizar Makepkg com CFLAGS nativos (-march=native -j$CPU_CORES)" "on"
+        "AUTOUPDATE"    "Sincronização Contínua Git (Atualização automática de dotfiles)" "on"
+        "LIVEWALLPAPER" "Wallpaper Engine (Vídeos e cenas animadas da Steam)" "$([ "$INSTALL_LIVEWALLPAPER" = true ] && echo "on" || echo "off")"
+        "SHADERS"       "Shaders GLSL para Hyprland (Super + Alt + S)" "$([ "$INSTALL_SHADERS" = true ] && echo "on" || echo "off")"
+        "GAMING"        "Stack Gamer (Steam, Gamemode, MangoHud, Wine)" "$([ "$INSTALL_GAMING" = true ] && echo "on" || echo "off")"
+    )
+    CHECKLIST_ROWS=9
+    if [ "$DISTRO_ID" = "cachyos" ] && [ ${#CACHYOS_GUI_APPS[@]} -gt 0 ]; then
+        CHECKLIST_ITEMS+=("CLEAN_CACHYOS" "Remover apps GUI CachyOS (${CACHYOS_GUI_APPS[*]}) • mantém base/kernel" "$([ "$REMOVE_CACHYOS_APPS" = true ] && echo "on" || echo "off")")
+        CHECKLIST_ROWS=10
+    fi
+
     COMPONENTS=$(dialog --colors \
         --backtitle "$BACKTITLE" \
         --title "\Zb\Z3 Componentes e Módulos do Sistema \ZB\Zn" \
         --checklist \
 "Escolha os pacotes e recursos que deseja instalar no seu sistema:\nUse [Espaço] para marcar/desmarcar e [Enter] para confirmar." \
-        19 76 9 \
-        "CORE"          "Hyprland Lua + Wayle Shell + Matugen Engine" "on" \
-        "AUDIO"         "Pipewire + PulseAudio + Wireplumber + Pavucontrol" "on" \
-        "FONTS"         "Nerd Fonts (JetBrainsMono, Meslo) + Emojis" "on" \
-        "TOOLS"         "Kitty + Btop + Fastfetch + Fish + Grim/Slurp" "on" \
-        "OPTIMIZE"      "Otimizar Makepkg com CFLAGS nativos (-march=native -j$CPU_CORES)" "on" \
-        "AUTOUPDATE"    "Sincronização Contínua Git (Atualização automática de dotfiles)" "on" \
-        "LIVEWALLPAPER" "Wallpaper Engine (Vídeos e cenas animadas da Steam)" "$([ "$INSTALL_LIVEWALLPAPER" = true ] && echo "on" || echo "off")" \
-        "SHADERS"       "Shaders GLSL para Hyprland (Super + Alt + S)" "$([ "$INSTALL_SHADERS" = true ] && echo "on" || echo "off")" \
-        "GAMING"        "Stack Gamer (Steam, Gamemode, MangoHud, Wine)" "$([ "$INSTALL_GAMING" = true ] && echo "on" || echo "off")" \
+        20 78 "$CHECKLIST_ROWS" \
+        "${CHECKLIST_ITEMS[@]}" \
         3>&1 1>&2 2>&3) || true
 
     if echo "$COMPONENTS" | grep -qw "GAMING"; then INSTALL_GAMING=true; fi
@@ -424,6 +449,7 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
     if echo "$COMPONENTS" | grep -qw "SHADERS"; then INSTALL_SHADERS=true; else INSTALL_SHADERS=false; fi
     if echo "$COMPONENTS" | grep -qw "OPTIMIZE"; then INSTALL_OPTIMIZE=true; else INSTALL_OPTIMIZE=false; fi
     if echo "$COMPONENTS" | grep -qw "AUTOUPDATE"; then INSTALL_AUTOUPDATE=true; else INSTALL_AUTOUPDATE=false; fi
+    if echo "$COMPONENTS" | grep -qw "CLEAN_CACHYOS"; then REMOVE_CACHYOS_APPS=true; else REMOVE_CACHYOS_APPS=false; fi
 
     # Screen 4: Initial Wayle Bar Layout Selection
     PRESET_CHOICES=(
@@ -536,6 +562,9 @@ if [ "$DRY_RUN" = true ]; then
         printf " • Preset Wayle:      Preset %s\n" "$CHOSEN_PRESET"
         printf " • Stack Gamer:       %s\n" "$([ "$INSTALL_GAMING" = true ] && echo "Sim" || echo "Não")"
         printf " • Shaders GLSL:      %s\n" "$([ "$INSTALL_SHADERS" = true ] && echo "Sim" || echo "Não")"
+        if [ "$DISTRO_ID" = "cachyos" ] && [ ${#CACHYOS_GUI_APPS[@]} -gt 0 ]; then
+            printf " • Limpar CachyOS:    %s\n" "$([ "$REMOVE_CACHYOS_APPS" = true ] && echo "Sim (${CACHYOS_GUI_APPS[*]})" || echo "Não (mantém: ${CACHYOS_GUI_APPS[*]})")"
+        fi
         printf " • Status:            100%% Intacto (Modo de teste)\n\n"
     fi
     exit 0
@@ -543,6 +572,11 @@ fi
 
 clear 2>/dev/null || true
 info "Iniciando processo de instalação do Soberano Dotfiles..."
+
+if [ "$REMOVE_CACHYOS_APPS" = true ] && [ ${#CACHYOS_GUI_APPS[@]} -gt 0 ]; then
+    info "Removendo apps GUI redundantes do CachyOS (${CACHYOS_GUI_APPS[*]}) — mantendo base, keyring e kernel..."
+    sudo pacman -Rns --noconfirm "${CACHYOS_GUI_APPS[@]}" || sudo pacman -R --noconfirm "${CACHYOS_GUI_APPS[@]}" || true
+fi
 
 # 4. Base Packages
 info "[1/6] Sincronizando ferramentas essenciais..."
