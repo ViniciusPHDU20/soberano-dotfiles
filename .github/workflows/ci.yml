@@ -1,0 +1,66 @@
+name: Soberano CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-shell-lua:
+    name: Shell, Lua & Portability Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Lua syntax checker
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lua5.4
+
+      - name: Validate Bash syntax (bash -n)
+        run: |
+          set -euo pipefail
+          for f in install.sh bench/run.sh tools/build.sh scripts/*.sh migrations/*.sh config/hypr/scripts/*.sh; do
+            [ -f "$f" ] || continue
+            bash -n "$f"
+          done
+          echo "All Bash scripts passed syntax validation."
+
+      - name: Validate Hyprland Lua syntax (luac -p)
+        run: |
+          set -euo pipefail
+          for f in config/hypr/hyprland.lua config/hypr/config/*.lua config/hypr/animations/*.lua; do
+            [ -f "$f" ] || continue
+            luac -p "$f"
+          done
+          echo "All Lua configs passed syntax validation."
+
+      - name: Verify no hardcoded maintainer home paths in source/configs
+        run: |
+          set -euo pipefail
+          if git grep -n "viniciusphdu" -- tools/ config/hypr/ config/fish/config.fish; then
+            echo "ERROR: Found hardcoded maintainer path!"
+            exit 1
+          fi
+          echo "Portability check passed."
+
+  rust-check:
+    name: Rust Crates (Arch Linux)
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Arch Rust & GTK4 Layer-Shell toolchain
+        run: |
+          pacman -Syu --noconfirm --needed base-devel pkgconf rust gtk4 gtk4-layer-shell
+
+      - name: Cargo check all 10 native Rust tools
+        run: |
+          set -euo pipefail
+          for dir in tools/*-rs; do
+            [ -f "$dir/Cargo.toml" ] || continue
+            echo "::group::cargo check $dir"
+            (cd "$dir" && cargo check --locked || cargo check)
+            echo "::endgroup::"
+          done
