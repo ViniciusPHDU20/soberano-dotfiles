@@ -81,7 +81,7 @@ cycling-interval-mins = 30
 
 [[wallpaper.monitors]]
 name = "*"
-wallpaper = "/home/viniciusphdu/dotfiles/wallpapers/japan-street-Dark.dynamic.png"
+wallpaper = "/home/viniciusphdu/dotfiles/wallpapers/japan-street-Dark.dynamic.webp"
 fit-mode = "fill"
 
 [osd]

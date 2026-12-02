@@ -142,7 +142,7 @@ esac
 case "$id" in
     1)  # Nordic Slate — Block-Prefix Chips (Preset 2)
         THEME_NAME="Nordic Slate"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Mountain_dark.dynamic.png"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Mountain_dark.dynamic.webp"
         WAYLE_PRESET="2"
         MATUGEN_SCHEME="neutral"
         MATUGEN_CONTRAST="0.05"
@@ -153,7 +153,7 @@ case "$id" in
         ;;
     2)  # Cyberpunk Glow — Full-Width Top Blade (Preset 3)
         THEME_NAME="Cyberpunk Glow"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Anime-City-Night.png"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Anime-City-Night.webp"
         WAYLE_PRESET="3"
         MATUGEN_SCHEME="vibrant"
         MATUGEN_CONTRAST="0.15"
@@ -164,7 +164,7 @@ case "$id" in
         ;;
     3)  # Catppuccin Velvet — Floating Pill Top (Preset 1)
         THEME_NAME="Catppuccin Velvet"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Lofi - Chill Room.png"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Lofi - Chill Room.webp"
         WAYLE_PRESET="1"
         MATUGEN_SCHEME="tonal-spot"
         MATUGEN_CONTRAST="0.0"
@@ -175,7 +175,7 @@ case "$id" in
         ;;
     4)  # Japanese Minimalist — Stealth Zen Minimalist (Preset 10)
         THEME_NAME="Japanese Minimalist"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/japan-street-Dark.dynamic.png"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/japan-street-Dark.dynamic.webp"
         WAYLE_PRESET="10"
         MATUGEN_SCHEME="fidelity"
         MATUGEN_CONTRAST="0.0"
@@ -186,7 +186,7 @@ case "$id" in
         ;;
     5)  # Everforest Mist — Island Floating Clusters (Preset 7)
         THEME_NAME="Everforest Mist"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Fog-Forest-Everforest.png"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Fog-Forest-Everforest.webp"
         WAYLE_PRESET="7"
         MATUGEN_SCHEME="content"
         MATUGEN_CONTRAST="0.05"
@@ -197,7 +197,7 @@ case "$id" in
         ;;
     6)  # Crimson Eclipse — Tactical Cyber-Blocks (Preset 17)
         THEME_NAME="Crimson Eclipse"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Purple-Nightmare.jpg"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Purple-Nightmare.webp"
         WAYLE_PRESET="17"
         MATUGEN_SCHEME="expressive"
         MATUGEN_CONTRAST="0.20"
@@ -208,7 +208,7 @@ case "$id" in
         ;;
     7)  # Aurora Soundstage — Audiophile Soundstage CAVA (Preset 8)
         THEME_NAME="Aurora Soundstage"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Space-Nebula.png"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Space-Nebula.webp"
         WAYLE_PRESET="8"
         MATUGEN_SCHEME="rainbow"
         MATUGEN_CONTRAST="0.10"
@@ -219,7 +219,7 @@ case "$id" in
         ;;
     8)  # Tokyo Sakura — Dynamic Top Notch (Preset 13)
         THEME_NAME="Tokyo Sakura"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Tokyo_Pink.png"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Tokyo_Pink.webp"
         WAYLE_PRESET="13"
         MATUGEN_SCHEME="expressive"
         MATUGEN_CONTRAST="0.05"
@@ -230,7 +230,7 @@ case "$id" in
         ;;
     9)  # Glassmorphism Frost — Glassmorphism Frost 50% (Preset 9)
         THEME_NAME="Glassmorphism Frost"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Forest-Dark.dynamic.png"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Forest-Dark.dynamic.webp"
         WAYLE_PRESET="9"
         MATUGEN_SCHEME="vibrant"
         MATUGEN_CONTRAST="0.08"
@@ -241,7 +241,7 @@ case "$id" in
         ;;
     10) # ROG Cyber-HUD — ROG Telemetry Cyber-HUD (Preset 12)
         THEME_NAME="ROG Cyber-HUD"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Techno-Geek.png"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Techno-Geek.webp"
         WAYLE_PRESET="12"
         MATUGEN_SCHEME="expressive"
         MATUGEN_CONTRAST="0.20"
@@ -252,7 +252,7 @@ case "$id" in
         ;;
     11) # Swiss Editorial — Swiss Editorial Typographic bottom (Preset 14)
         THEME_NAME="Swiss Editorial"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Dark_Nature.png"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Dark_Nature.webp"
         WAYLE_PRESET="14"
         MATUGEN_SCHEME="fidelity"
         MATUGEN_CONTRAST="0.05"
@@ -263,7 +263,7 @@ case "$id" in
         ;;
     12) # Retro Terminal — Retro-Terminal Synth (Preset 15)
         THEME_NAME="Retro Terminal"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Retro - Programmer.jpeg"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Retro - Programmer.webp"
         WAYLE_PRESET="15"
         MATUGEN_SCHEME="neutral"
         MATUGEN_CONTRAST="0.10"
@@ -274,7 +274,7 @@ case "$id" in
         ;;
     13) # Archipelago Float — Floating Archipelago 3 ilhas (Preset 16)
         THEME_NAME="Archipelago Float"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Riverside-Dark.dynamic.png"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Riverside-Dark.dynamic.webp"
         WAYLE_PRESET="16"
         MATUGEN_SCHEME="tonal-spot"
         MATUGEN_CONTRAST="0.05"
@@ -285,7 +285,7 @@ case "$id" in
         ;;
     14) # macOS Dock — Floating macOS Dock inferior (Preset 4)
         THEME_NAME="macOS Dock"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Lofi-Cafe1.png"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Lofi-Cafe1.webp"
         WAYLE_PRESET="4"
         MATUGEN_SCHEME="vibrant"
         MATUGEN_CONTRAST="0.10"
@@ -296,7 +296,7 @@ case "$id" in
         ;;
     15) # Stealth Dark — Split Dual-Wings HUD (Preset 5)
         THEME_NAME="Stealth Dark"
-        WALLPAPER="$DOTFILES_DIR/wallpapers/Dark_window.png"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Dark_window.webp"
         WAYLE_PRESET="5"
         MATUGEN_SCHEME="neutral"
         MATUGEN_CONTRAST="0.0"
