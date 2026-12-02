@@ -91,7 +91,7 @@ L_DOCK = """[[bar.layout]]
 monitor = "*"
 show = true
 left = []
-center = ["dashboard", "hyprland-workspaces", "window-title", "media", "cava", "volume", "custom-updates", "clock", "notifications"]
+center = ["dashboard", "hyprland-workspaces", "window-title", "media", "cava", "volume", "custom-updates", "systray", "clock", "notifications"]
 right = []"""
 
 L_WINGS = """[[bar.layout]]
@@ -104,6 +104,7 @@ right = [
     "weather",
     "volume",
     "custom-updates",
+    "systray",
     "clock",
     "notifications"
 ]"""
@@ -112,7 +113,7 @@ L_ISLAND = """[[bar.layout]]
 monitor = "*"
 show = true
 left = []
-center = ["dashboard", "hyprland-workspaces", "clock", "media", "custom-updates", "volume"]
+center = ["dashboard", "hyprland-workspaces", "clock", "media", "custom-updates", "volume", "systray"]
 right = []"""
 
 L_AUDIOPHILE = """[[bar.layout]]
@@ -120,7 +121,7 @@ monitor = "*"
 show = true
 left = ["dashboard", "hyprland-workspaces"]
 center = ["media", "cava"]
-right = ["volume", "custom-updates", "clock", "notifications"]"""
+right = ["volume", "custom-updates", "systray", "clock", "notifications"]"""
 
 L_ZEN = """[[bar.layout]]
 monitor = "*"
@@ -134,20 +135,20 @@ monitor = "*"
 show = true
 left = ["dashboard", "hyprland-workspaces"]
 center = ["clock"]
-right = ["volume", "custom-updates", "notifications"]"""
+right = ["systray", "volume", "custom-updates", "notifications"]"""
 
 L_TELEMETRY = """[[bar.layout]]
 monitor = "*"
 show = true
 left = ["dashboard", "hyprland-workspaces", { name = "telemetry", modules = ["cpu", "ram", "storage"] }]
 center = ["window-title"]
-right = ["cava", "volume", "microphone", "network", "clock", "notifications"]"""
+right = ["cava", "volume", "microphone", "network", "systray", "clock", "notifications"]"""
 
 L_NOTCH = """[[bar.layout]]
 monitor = "*"
 show = true
 left = []
-center = ["dashboard", "hyprland-workspaces", "clock", "media", "volume", "notifications"]
+center = ["dashboard", "hyprland-workspaces", "clock", "media", "volume", "systray", "notifications"]
 right = []"""
 
 L_SWISS = """[[bar.layout]]
@@ -155,21 +156,21 @@ monitor = "*"
 show = true
 left = ["dashboard", "window-title"]
 center = ["hyprland-workspaces"]
-right = ["weather", "volume", "custom-updates", "clock", "notifications"]"""
+right = ["weather", "volume", "custom-updates", "systray", "clock", "notifications"]"""
 
 L_RETRO = """[[bar.layout]]
 monitor = "*"
 show = true
 left = ["dashboard", "hyprland-workspaces", "window-title"]
 center = ["clock", "cava"]
-right = [{ name = "sys", modules = ["cpu", "ram"] }, "volume", "network", "custom-updates", "notifications"]"""
+right = [{ name = "sys", modules = ["cpu", "ram"] }, "volume", "network", "custom-updates", "systray", "notifications"]"""
 
 L_ARCHIPELAGO = """[[bar.layout]]
 monitor = "*"
 show = true
 left = [{ name = "nav-island", modules = ["dashboard", "hyprland-workspaces"] }]
 center = [{ name = "focus-island", modules = ["clock"] }]
-right = [{ name = "status-island", modules = ["volume", "network", "notifications"] }]"""
+right = [{ name = "status-island", modules = ["systray", "volume", "network", "notifications"] }]"""
 
 L_TACTICAL_BLOCKS = """[[bar.layout]]
 monitor = "*"
