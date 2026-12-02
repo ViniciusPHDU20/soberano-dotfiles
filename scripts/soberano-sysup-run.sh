@@ -94,6 +94,14 @@ DESKTOP_SOURCE_CORE=(
     fastfetch
 )
 
+NONINTERACTIVE_GIT_ENV=(
+    GIT_TERMINAL_PROMPT=0
+    GIT_ASKPASS=/bin/true
+    GIT_CONFIG_COUNT=1
+    GIT_CONFIG_KEY_0=credential.helper
+    GIT_CONFIG_VALUE_0=
+)
+
 detect_aur_helper() {
     if command -v yay >/dev/null 2>&1; then
         echo "yay"
@@ -104,13 +112,62 @@ detect_aur_helper() {
     fi
 }
 
+# Query pacman sync DB via expac when available: prints "repo|pkgbase" for Arch official repos,
+# or "NON_ARCH|<first_repo>" if the package only exists in distro/third-party repos (cachyos, chaotic-aur, etc.).
+resolve_arch_origin() {
+    local pkg="$1"
+    if command -v expac >/dev/null 2>&1; then
+        local lines arch_base="" first_repo=""
+        lines=$(LC_ALL=C expac -S '%r|%e' "$pkg" 2>/dev/null || true)
+        if [ -n "$lines" ]; then
+            while IFS='|' read -r repo base; do
+                [ -z "$first_repo" ] && first_repo="$repo"
+                case "$repo" in
+                    core|extra|multilib|core-testing|extra-testing|multilib-testing)
+                        if [ -z "$base" ] || [ "$base" = "(null)" ]; then
+                            base="$pkg"
+                        fi
+                        arch_base="$base"
+                        break
+                        ;;
+                esac
+            done <<< "$lines"
+            if [ -n "$arch_base" ]; then
+                printf 'ARCH|%s\n' "$arch_base"
+                return 0
+            elif [ -n "$first_repo" ]; then
+                printf 'NON_ARCH|%s\n' "$first_repo"
+                return 0
+            fi
+        fi
+    fi
+    printf 'ARCH|%s\n' "$(resolve_pkgbase "$pkg")"
+}
+
 resolve_pkgbase() {
+    if command -v expac >/dev/null 2>&1; then
+        local expac_base
+        expac_base=$(LC_ALL=C expac -S '%e' "$1" 2>/dev/null | head -n1 || true)
+        if [ -n "$expac_base" ] && [ "$expac_base" != "(null)" ]; then
+            echo "$expac_base"
+            return 0
+        fi
+    fi
     case "$1" in
-        pipewire|pipewire-*|libpipewire) echo "pipewire" ;;
+        pipewire|pipewire-*|libpipewire|gst-plugin-pipewire|alsa-card-profiles) echo "pipewire" ;;
         kitty|kitty-*)                   echo "kitty" ;;
         wireplumber|libwireplumber)      echo "wireplumber" ;;
         *)                               echo "$1" ;;
     esac
+}
+
+is_heavy_source_excluded() {
+    local name="$1"
+    case "$name" in
+        *-bin|gcc|gcc-*|libgcc|libstdc++|libasan|libhwasan|liblsan|libtsan|libubsan|libatomic|libgfortran|libgomp|libobjc|libquadmath|lib32-gcc-libs|llvm|llvm-*|clang|lld|lldb|rust|rust-src|rustc-*|cef|chromium|firefox|thunderbird|qt6-webengine|webkit*|libreoffice*|wine|wine-*|proton*|electron*|linux|linux-*)
+            return 0 ;;
+    esac
+    return 1
 }
 
 is_in_desktop_scope() {
@@ -119,7 +176,7 @@ is_in_desktop_scope() {
         [ "$pkg" = "$p" ] && return 0
     done
     case "$pkg" in
-        hypr*|aquamarine|xdg-desktop-portal-hyprland|mesa|pipewire*|wireplumber*|kitty*)
+        hypr*|aquamarine|xdg-desktop-portal-hyprland|mesa|pipewire*|wireplumber*|kitty*|gst-plugin-pipewire|alsa-card-profiles|libpipewire)
             return 0 ;;
     esac
     return 1
@@ -127,40 +184,72 @@ is_in_desktop_scope() {
 
 build_official_pkg_from_source() {
     local pkg="$1"
+    if is_heavy_source_excluded "$pkg"; then
+        info "Pulando compilação de '$pkg' (pré-compilado ou toolchain/browser pesado); mantendo binário pacman."
+        return 1
+    fi
+
+    local origin_kind origin_val
+    IFS='|' read -r origin_kind origin_val < <(resolve_arch_origin "$pkg")
+    if [ "$origin_kind" = "NON_ARCH" ]; then
+        warn "Pacote '$pkg' pertence ao repo '$origin_val' (sem PKGBUILD no GitLab oficial Arch); mantendo binário do repositório."
+        return 1
+    fi
+    local pkgbase="${origin_val:-$pkg}"
+    if is_heavy_source_excluded "$pkgbase"; then
+        info "Pulando compilação de '$pkg' (base '$pkgbase' pesada/excluída); mantendo binário pacman."
+        return 1
+    fi
+
     local build_root="${XDG_CACHE_HOME:-$HOME/.cache}/soberano/src-build"
     mkdir -p "$build_root"
-    local pkg_dir="$build_root/$pkg"
+    local pkg_dir="$build_root/$pkgbase"
     rm -rf "$pkg_dir"
 
-    info "Baixando PKGBUILD oficial de '$pkg'..."
+    info "Baixando PKGBUILD oficial de '$pkgbase' (anônimo, sem login)..."
     local cloned=false
     if command -v pkgctl >/dev/null 2>&1; then
-        if (cd "$build_root" && pkgctl repo clone --protocol=https "$pkg" >/dev/null 2>&1); then
+        if (cd "$build_root" && env "${NONINTERACTIVE_GIT_ENV[@]}" pkgctl repo clone --protocol=https "$pkgbase" </dev/null >/dev/null 2>&1); then
             cloned=true
         fi
     fi
     if [ "$cloned" = false ]; then
-        local git_pkg="${pkg//+/%2B}"
-        if git clone --depth 1 "https://gitlab.archlinux.org/archlinux/packaging/packages/${git_pkg}.git" "$pkg_dir" >/dev/null 2>&1; then
+        local git_pkg="${pkgbase//+/%2B}"
+        if env "${NONINTERACTIVE_GIT_ENV[@]}" git -c credential.helper= clone --depth 1 "https://gitlab.archlinux.org/archlinux/packaging/packages/${git_pkg}.git" "$pkg_dir" </dev/null >/dev/null 2>&1; then
             cloned=true
         fi
     fi
 
     if [ "$cloned" = false ] || [ ! -f "$pkg_dir/PKGBUILD" ]; then
-        warn "PKGBUILD oficial indisponível para '$pkg'; mantendo pacote do repositório."
+        rm -rf "$pkg_dir"
+        warn "PKGBUILD oficial indisponível para '$pkgbase'; mantendo pacote do repositório."
         return 1
     fi
 
-    info "Compilando '$pkg' nativamente para $CPU_ARCH (-j$SAFE_JOBS)..."
-    if (cd "$pkg_dir" && env CFLAGS="$OPTIMIZED_CFLAGS" CXXFLAGS="$OPTIMIZED_CXXFLAGS" MAKEFLAGS="-j$SAFE_JOBS" RUSTFLAGS="$OPTIMIZED_RUSTFLAGS" makepkg -sri --needed --noconfirm); then
-        rm -rf "$pkg_dir"
-        success "'$pkg' compilado e instalado nativamente!"
-        return 0
-    else
-        warn "Compilação de '$pkg' falhou; usando pacote oficial como fallback seguro."
-        rm -rf "$pkg_dir"
-        return 1
+    info "Compilando '$pkgbase' nativamente para $CPU_ARCH (-j$SAFE_JOBS)..."
+    if (cd "$pkg_dir" && env "${NONINTERACTIVE_GIT_ENV[@]}" CFLAGS="$OPTIMIZED_CFLAGS" CXXFLAGS="$OPTIMIZED_CXXFLAGS" MAKEFLAGS="-j$SAFE_JOBS" RUSTFLAGS="$OPTIMIZED_RUSTFLAGS" makepkg -srf --skippgpcheck --nocheck --noconfirm); then
+        local pkg_files=() to_install=() f subname
+        shopt -s nullglob
+        pkg_files=("$pkg_dir"/*.pkg.tar.*)
+        shopt -u nullglob
+        for f in "${pkg_files[@]}"; do
+            case "$f" in *.sig) continue ;; esac
+            subname=$(pacman -Qqp "$f" 2>/dev/null || true)
+            [ -n "$subname" ] || continue
+            if [ "$subname" = "$pkg" ] || pacman -Qq "$subname" >/dev/null 2>&1; then
+                to_install+=("$f")
+            fi
+        done
+        if [ ${#to_install[@]} -gt 0 ] && sudo pacman -U --noconfirm "${to_install[@]}"; then
+            rm -rf "$pkg_dir"
+            success "'$pkgbase' compilado e instalado nativamente (${#to_install[@]} pacote(s))!"
+            return 0
+        fi
     fi
+
+    warn "Compilação de '$pkgbase' falhou; usando pacote oficial como fallback seguro."
+    rm -rf "$pkg_dir"
+    return 1
 }
 
 if [ -n "$BOOTSTRAP_PROFILE" ]; then
@@ -222,7 +311,20 @@ if [ "$DRY_RUN" = true ]; then
         printf " • Alvos PKGBUILD:\n"
         for pkg in "${PENDING_REPO[@]}"; do
             if [ "$SCOPE" = "all" ] || is_in_desktop_scope "$pkg"; then
-                printf "    - %s (compilar do fonte)\n" "$pkg"
+                if is_heavy_source_excluded "$pkg"; then
+                    printf "    - %s (binário pacman: excluído/pesado)\n" "$pkg"
+                    continue
+                fi
+                IFS='|' read -r origin_kind origin_val < <(resolve_arch_origin "$pkg")
+                if [ "$origin_kind" = "NON_ARCH" ]; then
+                    printf "    - %s (binário pacman: repo %s)\n" "$pkg" "$origin_val"
+                elif is_heavy_source_excluded "$origin_val"; then
+                    printf "    - %s (binário pacman: base %s excluída/pesada)\n" "$pkg" "$origin_val"
+                elif [ "$origin_val" != "$pkg" ]; then
+                    printf "    - %s (compilar do fonte -> base: %s)\n" "$pkg" "$origin_val"
+                else
+                    printf "    - %s (compilar do fonte)\n" "$pkg"
+                fi
             else
                 printf "    - %s (binário pacman)\n" "$pkg"
             fi
@@ -245,7 +347,7 @@ case "$MODE" in
         sudo pacman -Syu --noconfirm
         if [ -n "$AUR_CMD" ]; then
             info "[2/3] Atualizando pacotes AUR ($AUR_CMD)..."
-            $AUR_CMD -Sua --noconfirm || true
+            env "${NONINTERACTIVE_GIT_ENV[@]}" "$AUR_CMD" -Sua --noconfirm || true
         fi
         info "[3/3] Sincronizando dotfiles Soberano..."
         bash "$DOTFILES_DIR/scripts/soberano-update.sh" || true
@@ -255,7 +357,7 @@ case "$MODE" in
         sudo pacman -Syu --noconfirm
         if [ -n "$AUR_CMD" ] && [ ${#PENDING_AUR[@]} -gt 0 ]; then
             info "[2/4] Recompilando atualizações AUR nativamente para $CPU_ARCH..."
-            $AUR_CMD -Sua --rebuild --noconfirm || $AUR_CMD -Sua --noconfirm || true
+            env "${NONINTERACTIVE_GIT_ENV[@]}" "$AUR_CMD" -Sua --rebuild --noconfirm || env "${NONINTERACTIVE_GIT_ENV[@]}" "$AUR_CMD" -Sua --noconfirm || true
         else
             info "[2/4] Nenhuma atualização AUR pendente."
         fi
@@ -267,44 +369,42 @@ case "$MODE" in
         bash "$DOTFILES_DIR/scripts/soberano-update.sh" || true
         ;;
     source)
-        info "[1/4] Sincronizando base de pacotes (pacman -Sy)..."
+        info "[1/4] Sincronizando sistema e bibliotecas base (pacman -Syu) antes de compilar..."
         sudo pacman -Sy --noconfirm
-        # Refresh list after -Sy
         mapfile -t PENDING_REPO < <(pacman -Quq 2>/dev/null || true)
+        sudo pacman -Su --noconfirm
 
-        FALLBACK_BIN_PKGS=()
         BUILT_BASES=""
         if [ ${#PENDING_REPO[@]} -gt 0 ]; then
-            info "[2/4] Compilando atualizações selecionadas do código-fonte (escopo: $SCOPE)..."
+            info "[2/4] Recompilando pacotes selecionados do código-fonte para $CPU_ARCH (escopo: $SCOPE)..."
             for pkg in "${PENDING_REPO[@]}"; do
                 if [ "$SCOPE" = "all" ] || is_in_desktop_scope "$pkg"; then
-                    base_pkg=$(resolve_pkgbase "$pkg")
+                    if is_heavy_source_excluded "$pkg"; then
+                        continue
+                    fi
+                    IFS='|' read -r origin_kind origin_val < <(resolve_arch_origin "$pkg")
+                    if [ "$origin_kind" = "NON_ARCH" ]; then
+                        info "Pulando compilação de '$pkg' (repo '$origin_val' sem GitLab Arch); já atualizado via pacman."
+                        continue
+                    fi
+                    base_pkg="${origin_val:-$pkg}"
+                    if is_heavy_source_excluded "$base_pkg"; then
+                        continue
+                    fi
                     case " $BUILT_BASES " in
                         *" $base_pkg "*) continue ;;
                     esac
                     BUILT_BASES="$BUILT_BASES $base_pkg"
-                    if ! build_official_pkg_from_source "$base_pkg"; then
-                        FALLBACK_BIN_PKGS+=("$pkg")
-                    fi
-                else
-                    FALLBACK_BIN_PKGS+=("$pkg")
+                    build_official_pkg_from_source "$pkg" || true
                 fi
             done
         else
             info "[2/4] Pacotes oficiais já estão na última versão."
         fi
 
-        if [ ${#FALLBACK_BIN_PKGS[@]} -gt 0 ]; then
-            info "Aplicando demais pacotes oficiais via pacman -Syu..."
-            sudo pacman -Syu --noconfirm
-        else
-            # Finish full sync cleanly so partial upgrades never occur
-            sudo pacman -Su --noconfirm
-        fi
-
         if [ -n "$AUR_CMD" ] && [ ${#PENDING_AUR[@]} -gt 0 ]; then
             info "[3/4] Compilando atualizações AUR para $CPU_ARCH..."
-            $AUR_CMD -Sua --rebuild --noconfirm || $AUR_CMD -Sua --noconfirm || true
+            env "${NONINTERACTIVE_GIT_ENV[@]}" "$AUR_CMD" -Sua --rebuild --noconfirm || env "${NONINTERACTIVE_GIT_ENV[@]}" "$AUR_CMD" -Sua --noconfirm || true
         fi
 
         info "[4/4] Compilando suíte Rust Soberano e sincronizando dotfiles..."

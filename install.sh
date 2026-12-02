@@ -524,7 +524,7 @@ else
     fi
     info "Nenhum AUR helper encontrado. Instalando '$YAY_PKG' automaticamente..."
     TMP_YAY=$(mktemp -d)
-    git clone --depth 1 "https://aur.archlinux.org/${YAY_PKG}.git" "$TMP_YAY"
+    git -c credential.helper= -c terminal.prompt=false clone --depth 1 "https://aur.archlinux.org/${YAY_PKG}.git" "$TMP_YAY" </dev/null
     (cd "$TMP_YAY" && makepkg -si --noconfirm)
     rm -rf "$TMP_YAY"
     AUR_CMD="yay"
