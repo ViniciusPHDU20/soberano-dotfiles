@@ -197,6 +197,58 @@ if ls /sys/class/power_supply/BAT* >/dev/null 2>&1; then
     IS_LAPTOP=true
 fi
 
+# 2b. Existing Soberano / Hyprland / Desktop State Detection
+INSTALL_STATE="clean"
+INSTALL_STATE_LABEL="Instalação Limpa (Sistema novo)"
+SOBERANO_INSTALLED=false
+HAS_HYPRLAND_EXISTING=false
+EXISTING_BACKUP_TARGETS=()
+COMPETING_DESKTOP_COMPONENTS=()
+
+SOBERANO_HYPR_SRC="$(readlink -f "${DOTFILES_DIR}/config/hypr" 2>/dev/null || echo "${DOTFILES_DIR}/config/hypr")"
+CUR_HYPR_TARGET=""
+if [ -L "${CONFIG_DIR}/hypr" ]; then
+    CUR_HYPR_TARGET="$(readlink -f "${CONFIG_DIR}/hypr" 2>/dev/null || true)"
+fi
+
+if [ "$CUR_HYPR_TARGET" = "$SOBERANO_HYPR_SRC" ] || [ -f "${CONFIG_DIR}/soberano/system.conf" ] || [ -x "$HOME/.local/bin/soberano-update" ]; then
+    SOBERANO_INSTALLED=true
+fi
+
+if command -v Hyprland >/dev/null 2>&1 || pacman -Qq hyprland >/dev/null 2>&1 || [ -e "${CONFIG_DIR}/hypr" ] || [ -L "${CONFIG_DIR}/hypr" ]; then
+    HAS_HYPRLAND_EXISTING=true
+fi
+
+for _cfg_dir in hypr wayle matugen fuzzel kitty btop fastfetch fish swappy; do
+    _cfg_target="${CONFIG_DIR}/${_cfg_dir}"
+    _cfg_expected="$(readlink -f "${DOTFILES_DIR}/config/${_cfg_dir}" 2>/dev/null || echo "${DOTFILES_DIR}/config/${_cfg_dir}")"
+    if [ -L "$_cfg_target" ]; then
+        _cfg_cur="$(readlink -f "$_cfg_target" 2>/dev/null || true)"
+        if [ "$_cfg_cur" != "$_cfg_expected" ]; then
+            EXISTING_BACKUP_TARGETS+=("${_cfg_dir}")
+        fi
+    elif [ -e "$_cfg_target" ]; then
+        EXISTING_BACKUP_TARGETS+=("${_cfg_dir}")
+    fi
+done
+
+for _comp in waybar hyprpanel swaync dunst mako quickshell rofi wofi; do
+    if command -v "$_comp" >/dev/null 2>&1 || pacman -Qq "$_comp" >/dev/null 2>&1; then
+        COMPETING_DESKTOP_COMPONENTS+=("$_comp")
+    fi
+done
+
+if [ "$SOBERANO_INSTALLED" = true ]; then
+    INSTALL_STATE="soberano_installed"
+    INSTALL_STATE_LABEL="Soberano já instalado (Reinstalação / Ajuste)"
+elif [ "$HAS_HYPRLAND_EXISTING" = true ]; then
+    INSTALL_STATE="existing_hyprland"
+    INSTALL_STATE_LABEL="Hyprland pré-existente detectado (Backup automático)"
+elif [ ${#EXISTING_BACKUP_TARGETS[@]} -gt 0 ] || [ ${#COMPETING_DESKTOP_COMPONENTS[@]} -gt 0 ]; then
+    INSTALL_STATE="existing_desktop"
+    INSTALL_STATE_LABEL="Configs prévias detectadas (Backup automático)"
+fi
+
 # Defaults
 CHOSEN_GPU="AUTO"
 INSTALL_PROFILE="${CLI_PROFILE:-full}"
@@ -287,14 +339,26 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
         DIAG_MSG+=" • \Zb\Z7Aceleração:\Zn        Ambiente Virtual (VM)\n"
     fi
     DIAG_MSG+=" • \Zb\Z7Tipo de Máquina:\Zn    $([ "$IS_LAPTOP" = true ] && echo "Notebook (Touchpad)" || echo "Desktop")\n"
-    DIAG_MSG+=" • \Zb\Z7Virtualização:\Zn      $([ "$IS_VM" = true ] && echo "Sim (VM)" || echo "Não (Físico)")\n\n"
+    DIAG_MSG+=" • \Zb\Z7Virtualização:\Zn      $([ "$IS_VM" = true ] && echo "Sim (VM)" || echo "Não (Físico)")\n"
+    DIAG_MSG+=" • \Zb\Z7Ambiente Detectado:\Zn $INSTALL_STATE_LABEL\n"
+    if [ ${#EXISTING_BACKUP_TARGETS[@]} -gt 0 ]; then
+        DIAG_MSG+=" • \Zb\Z3Backups (.bak):\Zn     ${EXISTING_BACKUP_TARGETS[*]}\n"
+    fi
+    if [ ${#COMPETING_DESKTOP_COMPONENTS[@]} -gt 0 ]; then
+        DIAG_MSG+=" • \Zb\Z3Componentes prev.:\Zn ${COMPETING_DESKTOP_COMPONENTS[*]}\n"
+    fi
+    if [ "$SOBERANO_INSTALLED" = true ]; then
+        DIAG_MSG+="\n \Zb\Z6Dica:\Zn Para updates do dia a dia use \Zbsoberano-sysup\ZB ou \Zbsoberano-update\ZB.\n"
+    else
+        DIAG_MSG+="\n"
+    fi
     DIAG_MSG+="$(center_dialog_line 'Pressione \Zb\Z2<OK>\ZB\Zn para avançar para o instalador.' 72)"
 
     dialog --colors --cr-wrap \
         --backtitle "$BACKTITLE" \
         --title "\Zb\Z3 Diagnóstico de Hardware & Compilação \ZB\Zn" \
         --msgbox "$(printf "%b" "$DIAG_MSG")" \
-        19 76
+        22 76
 
     # Screen 2: GPU Drivers Selection
     GPU_RADIO=(
@@ -394,6 +458,7 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
 
     # Screen 5: Final Confirmation
     CONFIRM_MSG="Deseja iniciar a instalação com as seguintes opções?\n\n"
+    CONFIRM_MSG+=" • \Zb\Z7Ambiente Atual:\Zn    $INSTALL_STATE_LABEL\n"
     CONFIRM_MSG+=" • \Zb\Z7Distro / Arch:\Zn     $DISTRO_NAME ($HOST_ARCH)\n"
     CONFIRM_MSG+=" • \Zb\Z7Perfil / Build:\Zn    ${INSTALL_PROFILE^^} • $([ "$BUILD_MODE" = "source" ] && echo "Compilação Máxima (Source)" || echo "Híbrido Rápido + Rust Local")\n"
     CONFIRM_MSG+=" • \Zb\Z7Perfil GPU:\Zn        $CHOSEN_GPU\n"
@@ -407,6 +472,8 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
 
     if [ "$DRY_RUN" = true ]; then
         CONFIRM_MSG+="\Zb\Z3[MODO DE TESTE / DRY-RUN ATIVO]\ZB\Zn\nNenhum pacote será instalado e nenhuma alteração será feita."
+    elif [ ${#EXISTING_BACKUP_TARGETS[@]} -gt 0 ]; then
+        CONFIRM_MSG+="Backup automático para *.bak.<ts> em: ${EXISTING_BACKUP_TARGETS[*]}"
     else
         CONFIRM_MSG+="Seus arquivos antigos terão backup automático antes da substituição."
     fi
@@ -415,7 +482,7 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
         --backtitle "$BACKTITLE" \
         --title "\Zb\Z2 Confirmar Instalação \ZB\Zn" \
         --yesno "$(printf "%b" "$CONFIRM_MSG")" \
-        18 76 || {
+        20 76 || {
             dialog --clear; clear; echo "Instalação cancelada pelo usuário."; exit 0;
         }
     dialog --clear
@@ -426,6 +493,7 @@ if [ "$DRY_RUN" = true ]; then
     if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
         REPORT_MSG="\Zb\Z2Simulação concluída com sucesso!\ZB\Zn\n\n"
         REPORT_MSG+="Aqui está o que o instalador realizaria na máquina real:\n\n"
+        REPORT_MSG+=" • \Zb\Z7Ambiente Atual:\Zn     $INSTALL_STATE_LABEL\n"
         REPORT_MSG+=" • \Zb\Z7Sistema / Arch:\Zn     $DISTRO_NAME ($HOST_ARCH)\n"
         REPORT_MSG+=" • \Zb\Z7Perfil / Build:\Zn    ${INSTALL_PROFILE^^} • $([ "$BUILD_MODE" = "source" ] && echo "Compilação Máxima (Source)" || echo "Híbrido Rápido + Rust Local")\n"
         REPORT_MSG+=" • \Zb\Z7Perfil de GPU:\Zn       $CHOSEN_GPU\n"
@@ -437,7 +505,7 @@ if [ "$DRY_RUN" = true ]; then
         REPORT_MSG+=" • \Zb\Z7Wallpaper Engine:\Zn    $([ "$INSTALL_LIVEWALLPAPER" = true ] && echo "linux-wallpaperengine (Vídeos Steam)" || echo "Ignorado (Apenas estáticos awww)")\n"
         REPORT_MSG+=" • \Zb\Z7Stack Gamer:\Zn         $([ "$INSTALL_GAMING" = true ] && echo "Steam, Gamemode, Mangohud, Wine" || echo "Ignorado")\n"
         REPORT_MSG+=" • \Zb\Z7Shaders Hyprland:\Zn    $([ "$INSTALL_SHADERS" = true ] && echo "Ativados (Super + Alt + S)" || echo "Ignorado")\n"
-        REPORT_MSG+=" • \Zb\Z7Vinculação Dotfiles:\Zn 9 diretórios em ~/.config (com backup preventivo)\n\n"
+        REPORT_MSG+=" • \Zb\Z7Backups (.bak):\Zn       $([ ${#EXISTING_BACKUP_TARGETS[@]} -gt 0 ] && echo "${EXISTING_BACKUP_TARGETS[*]}" || echo "nenhum (links já alinhados ou ausentes)")\n\n"
         REPORT_MSG+="\Zb\Z2Status do Sistema:\ZB\Zn 100% Intacto (Zero alterações realizadas).\n\n"
         REPORT_MSG+="Para aplicar a instalação real quando desejar, basta rodar:\n"
         REPORT_MSG+="   \Zb./install.sh\ZB"
@@ -446,7 +514,7 @@ if [ "$DRY_RUN" = true ]; then
             --backtitle "$BACKTITLE" \
             --title "\Zb\Z2 Relatório de Simulação (Dry-Run Concluído) \ZB\Zn" \
             --msgbox "$(printf "%b" "$REPORT_MSG")" \
-            22 76
+            23 76
         dialog --clear
         clear
     else
@@ -454,6 +522,11 @@ if [ "$DRY_RUN" = true ]; then
         success "================================================================"
         success "   RELATÓRIO DE SIMULAÇÃO (DRY-RUN CONCLUÍDO)"
         success "================================================================"
+        printf " • Ambiente Atual:    %s\n" "$INSTALL_STATE_LABEL"
+        printf " • Backups (.bak):    %s\n" "${EXISTING_BACKUP_TARGETS[*]:-nenhum}"
+        if [ ${#COMPETING_DESKTOP_COMPONENTS[@]} -gt 0 ]; then
+            printf " • Outros módulos:    %s\n" "${COMPETING_DESKTOP_COMPONENTS[*]}"
+        fi
         printf " • Sistema / Arch:    %s (%s)\n" "$DISTRO_NAME" "$HOST_ARCH"
         printf " • Perfil / Build:    %s (%s)\n" "${INSTALL_PROFILE^^}" "$BUILD_MODE"
         printf " • Perfil de GPU:     %s\n" "$CHOSEN_GPU"
@@ -859,7 +932,13 @@ CONFIGS=(
 
 for dir in "${CONFIGS[@]}"; do
     target="${CONFIG_DIR}/${dir}"
-    if [ -e "$target" ] && [ ! -L "$target" ]; then
+    expected_src="$(readlink -f "${DOTFILES_DIR}/config/${dir}" 2>/dev/null || echo "${DOTFILES_DIR}/config/${dir}")"
+    if [ -L "$target" ]; then
+        cur_src="$(readlink -f "$target" 2>/dev/null || true)"
+        if [ "$cur_src" != "$expected_src" ]; then
+            mv "$target" "${target}.bak.$(date +%s)"
+        fi
+    elif [ -e "$target" ]; then
         mv "$target" "${target}.bak.$(date +%s)"
     fi
     rm -f "$target"
