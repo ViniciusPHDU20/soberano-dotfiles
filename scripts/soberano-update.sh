@@ -542,25 +542,28 @@ post_pull() {
         fi
     fi
 
-    # Sound daemon. It is not a systemd unit, so a pull alone would leave the
-    # old code running until the next login — or nothing at all on a machine
-    # that updated before ever starting it. Restart on code change, start when
-    # absent, leave it alone otherwise.
-    SOUND_DAEMON="$DOTFILES_DIR/scripts/soberano-soundd.py"
+    # Sound daemon (Rust native preferred, Python fallback). Restart on code
+    # change, start when absent, leave it alone otherwise.
+    SOUND_DAEMON_RS="$DOTFILES_DIR/scripts/soberano-soundd-rs"
+    SOUND_DAEMON_PY="$DOTFILES_DIR/scripts/soberano-soundd.py"
     SOUND_SOCK_GLOB="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/hypr/*/.socket.sock
-    if [ -f "$SOUND_DAEMON" ] && command -v python3 >/dev/null 2>&1 && compgen -G "$SOUND_SOCK_GLOB" >/dev/null; then
-        if printf '%s\n' "$CHANGED_FILES" | grep -qE "^(scripts/soberano-sound|sounds/)"; then
+    if compgen -G "$SOUND_SOCK_GLOB" >/dev/null; then
+        if printf '%s\n' "$CHANGED_FILES" | grep -qE "^(scripts/soberano-sound|tools/soberano-soundd-rs/|sounds/)"; then
+            pkill -x "soberano-soundd-rs" 2>/dev/null || true
             pkill -f "soberano-soundd\.py" 2>/dev/null || true
-            # Wait for the old process to leave the lock; SIGTERM can land
-            # mid-read on the command socket.
             for _ in $(seq 1 20); do
-                pgrep -f "soberano-soundd\.py" >/dev/null 2>&1 || break
+                (pgrep -x "soberano-soundd-rs" >/dev/null 2>&1 || pgrep -f "soberano-soundd\.py" >/dev/null 2>&1) || break
                 sleep 0.1
             done
+            pkill -9 -x "soberano-soundd-rs" 2>/dev/null || true
             pkill -9 -f "soberano-soundd\.py" 2>/dev/null || true
         fi
-        if ! pgrep -f "soberano-soundd\.py" >/dev/null 2>&1; then
-            setsid -f python3 "$SOUND_DAEMON" >/dev/null 2>&1 || true
+        if ! pgrep -x "soberano-soundd-rs" >/dev/null 2>&1 && ! pgrep -f "soberano-soundd\.py" >/dev/null 2>&1; then
+            if [ -x "$SOUND_DAEMON_RS" ]; then
+                setsid -f "$SOUND_DAEMON_RS" >/dev/null 2>&1 || true
+            elif [ -f "$SOUND_DAEMON_PY" ] && command -v python3 >/dev/null 2>&1; then
+                setsid -f python3 "$SOUND_DAEMON_PY" >/dev/null 2>&1 || true
+            fi
         fi
     fi
 

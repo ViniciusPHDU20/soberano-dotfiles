@@ -180,6 +180,7 @@ for row in "${THEMES[@]}"; do
 
         sox "$TMP/raw.wav" -r "$RATE" -c 1 "$TMP/proc.wav" "${chain[@]}"
         ffmpeg -hide_banner -loglevel error -y -i "$TMP/proc.wav" \
+            -af "loudnorm=I=-16:TP=-1.5:LRA=11" \
             -c:a libopus -b:a "$BITRATE" -ac 1 -application audio "$dst"
         total=$((total + 1))
     done

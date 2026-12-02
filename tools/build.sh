@@ -26,7 +26,7 @@ log_success() { printf "${C_GREEN}✓${C_RESET} ${C_BOLD}%s${C_RESET}\n" "$1"; }
 log_warn()    { printf "${C_YELLOW}!${C_RESET} ${C_BOLD}%s${C_RESET}\n" "$1"; }
 log_err()     { printf "${C_RED}✗${C_RESET} ${C_BOLD}%s${C_RESET}\n" "$1" >&2; }
 
-ALL_CRATES=("wallpaper-picker-rs" "display-picker-rs" "soberano-cockpit-bar-rs" "soberano-overview-rs")
+ALL_CRATES=("wallpaper-picker-rs" "display-picker-rs" "soberano-cockpit-bar-rs" "soberano-overview-rs" "soberano-soundd-rs")
 FORCE=false
 IF_STALE=false
 NO_SUDO=false
@@ -156,10 +156,22 @@ echo "$CPU_FLAGS" | grep -qw "aes"     && VECTOR_EXT+=" AES-NI"
 echo "$CPU_FLAGS" | grep -qw "sha_ni"  && VECTOR_EXT+=" SHA-NI"
 [ -z "$VECTOR_EXT" ] && VECTOR_EXT=" SSE4.2 / Padrão"
 
+# Detect fastest available linker (mold > lld > default ld)
+FAST_LINKER="ld (padrão)"
+LINKER_FLAG=""
+if command -v mold >/dev/null 2>&1; then
+    FAST_LINKER="mold"
+    LINKER_FLAG=" -C link-arg=-fuse-ld=mold"
+elif command -v ld.lld >/dev/null 2>&1 || command -v lld >/dev/null 2>&1; then
+    FAST_LINKER="lld"
+    LINKER_FLAG=" -C link-arg=-fuse-ld=lld"
+fi
+
 log_info "Alvo de Compilação Nativa (${TO_BUILD[*]}):"
 printf "   • CPU:        %s (%s threads)\n" "$CPU_MODEL" "$CPU_CORES"
 printf "   • Vetores:   %s\n" "$VECTOR_EXT"
-printf "   • RUSTFLAGS:  -C target-cpu=native\n\n"
+printf "   • Linker:     %s\n" "$FAST_LINKER"
+printf "   • RUSTFLAGS:  -C target-cpu=native%s\n\n" "$LINKER_FLAG"
 
 # 2. Check Compiler Toolchain & GTK4 Development Libraries (never hang on sudo in background)
 MISSING_PKGS=()
@@ -183,7 +195,7 @@ if [ ${#MISSING_PKGS[@]} -gt 0 ]; then
     fi
 fi
 
-export RUSTFLAGS="-C target-cpu=native"
+export RUSTFLAGS="-C target-cpu=native${LINKER_FLAG}"
 export CARGO_BUILD_JOBS="$CPU_CORES"
 
 # 3. Compile Selected Crates
