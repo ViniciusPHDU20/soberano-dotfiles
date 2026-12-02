@@ -226,6 +226,23 @@ build_official_pkg_from_source() {
         return 1
     fi
 
+    # Align pkgrel with distro repo rebuild suffix (e.g. CachyOS 2.1 vs Arch 2) when pkgver matches,
+    # preventing pacman -Qu / Wayle from reporting false pending updates after native compilation.
+    local repo_ver repo_no_epoch repo_pkgver repo_pkgrel pb_pkgver pb_pkgrel
+    repo_ver=$(LC_ALL=C pacman -Si "$pkg" 2>/dev/null | awk -F': ' '/^Version/{print $2; exit}' || true)
+    if [ -n "$repo_ver" ]; then
+        repo_no_epoch="${repo_ver#*:}"
+        repo_pkgver="${repo_no_epoch%-*}"
+        repo_pkgrel="${repo_no_epoch##*-}"
+        IFS='|' read -r pb_pkgver pb_pkgrel < <(bash -c 'source "$1" >/dev/null 2>&1 && printf "%s|%s\n" "${pkgver:-}" "${pkgrel:-}"' _ "$pkg_dir/PKGBUILD" 2>/dev/null || true)
+        if [ -n "$pb_pkgver" ] && [ -n "$pb_pkgrel" ] && [ "$pb_pkgver" = "$repo_pkgver" ] && [ "$pb_pkgrel" != "$repo_pkgrel" ]; then
+            if command -v vercmp >/dev/null 2>&1 && [ "$(vercmp "$repo_pkgrel" "$pb_pkgrel" 2>/dev/null || echo 0)" -gt 0 ]; then
+                sed -i -E "s|^pkgrel=.*|pkgrel=${repo_pkgrel}|" "$pkg_dir/PKGBUILD"
+                info "Alinhando pkgrel de '$pkgbase' ($pb_pkgrel -> $repo_pkgrel) para compatibilidade com $DISTRO_NAME."
+            fi
+        fi
+    fi
+
     info "Compilando '$pkgbase' nativamente para $CPU_ARCH (-j$SAFE_JOBS)..."
     if (cd "$pkg_dir" && env "${NONINTERACTIVE_GIT_ENV[@]}" CFLAGS="$OPTIMIZED_CFLAGS" CXXFLAGS="$OPTIMIZED_CXXFLAGS" MAKEFLAGS="-j$SAFE_JOBS" RUSTFLAGS="$OPTIMIZED_RUSTFLAGS" makepkg -srf --skippgpcheck --nocheck --noconfirm); then
         local pkg_files=() to_install=() f subname
