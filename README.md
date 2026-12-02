@@ -109,6 +109,8 @@ As três telas acima são o mesmo motor nativo: `soberano-theme.sh` (fuzzel), `w
 O Soberano Dotfiles abandonou deliberadamente soluções obsoletas baseadas em JavaScript, GJS e Electron (como Noctalia, AGS ou shells web interpretados). Em seu lugar, adotamos uma arquitetura nativa focada em **desempenho determinístico, latência zero e consumo irrisório de memória**.
 
 ### 1. Wayle Shell (`wayle` em Rust puro)
+
+O Wayle é um projeto upstream — [`wayle-rs/wayle`](https://github.com/wayle-rs/wayle) — adotado aqui como shell do desktop; os utilitários da seção seguinte são deste repositório.
 - **Zero Garbage Collector (GC)**: Camadas web e runtimes JS sofrem com pausas estocásticas do coletor de lixo do V8/Spidermonkey, causando micro-stutters em monitores de alta taxa de atualização (144Hz–360Hz). O Wayle compila em código de máquina direto, mantendo frame pacing estável a 144+ FPS.
 - **Pegada de Memória Mínima**: Enquanto barras em Electron/GJS consomem entre **300 MB e 800 MB de RAM** apenas em repouso, o Wayle fica em **~56 MB privados (~154 MB de PSS** com as bibliotecas GTK4 compartilhadas), com notificações, OSD, CAVA, clima e áudio no mesmo processo.
 - **Composição e IPC Direto**: Comunicação direta e assíncrona com os protocolos Wayland (`wlr-layer-shell`, `xdg-shell`), renderizador de áudio PipeWire e D-Bus sem intermediários lentos.
