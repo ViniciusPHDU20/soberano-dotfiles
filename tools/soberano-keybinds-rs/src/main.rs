@@ -370,7 +370,7 @@ fn has_in_path(bin: &str) -> bool {
 }
 
 fn load_matugen_css() -> String {
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/home/viniciusphdu".to_string());
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
     let gtk_colors = Path::new(&home).join(".config/gtk-4.0/colors.css");
     if let Ok(content) = fs::read_to_string(&gtk_colors) {
         if !content.trim().is_empty() {

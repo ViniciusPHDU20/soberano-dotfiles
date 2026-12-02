@@ -7,8 +7,8 @@ EDITOR       = "gnome-text-editor --new-window"
 CALCULATOR   = "gnome-calculator"
 LAUNCHER     = "fuzzel"
 
--- Monitors
-MONITOR1 = "DP-1"
+-- Monitors (empty = auto-detect active monitor; override in user_variables.lua if needed)
+MONITOR1 = ""
 MONITOR2 = ""
 MONITOR3 = ""
 PRIMARY_MONITOR = MONITOR1

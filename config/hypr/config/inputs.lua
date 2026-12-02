@@ -1,8 +1,8 @@
--- Input Configuration (MAD60 US Layout + Flat Mouse Acceleration)
+-- Input Configuration (Auto-detected Keyboard Layout + Flat Mouse Acceleration)
 
 hl.config({
     input = {
-        kb_layout = "us",
+        kb_layout = KB_LAYOUT or "us",
         accel_profile = "flat",
     },
 })

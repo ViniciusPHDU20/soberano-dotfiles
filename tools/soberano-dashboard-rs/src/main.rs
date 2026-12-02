@@ -705,7 +705,7 @@ fn build_ui(app: &Application, sock_path: PathBuf) {
         }
     }
 
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/home/viniciusphdu".to_string());
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
     let user = std::env::var("USER").unwrap_or_else(|_| "soberano".to_string());
 
     // Header: Theme Emblem + Name + Quick Theme Switch button

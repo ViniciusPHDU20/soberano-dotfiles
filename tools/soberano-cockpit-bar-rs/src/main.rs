@@ -170,7 +170,7 @@ fn build_ui(app: &Application) {
 
     // Apply CSS directly from Matugen GTK theme
     let provider = gtk4::CssProvider::new();
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/home/viniciusphdu".to_string());
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
     let gtk_css = format!("{}/.config/gtk-4.0/gtk.css", home);
 
     let custom_css = format!(

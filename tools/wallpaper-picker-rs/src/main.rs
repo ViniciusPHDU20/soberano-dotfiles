@@ -116,7 +116,7 @@ fn hex_to_rgba(hex: &str, alpha: f32) -> String {
 }
 
 fn load_system_colors() -> SystemColors {
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/home/viniciusphdu".to_string());
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
     let colors_file = PathBuf::from(&home).join(".config/gtk-4.0/colors.css");
 
     let mut accent = "#ff605a".to_string();
@@ -166,7 +166,7 @@ fn dirs_or_home_cache() -> PathBuf {
 }
 
 fn get_config_file() -> PathBuf {
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/home/viniciusphdu".to_string());
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
     PathBuf::from(home).join(".config/soberano/livewallpaper.json")
 }
 
@@ -191,7 +191,7 @@ fn save_live_config(cfg: &LiveWallpaperConfig) {
 }
 
 fn reload_live_wallpaper() {
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/home/viniciusphdu".to_string());
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
     let script = PathBuf::from(&home).join("dotfiles/scripts/soberano-livewallpaper.sh");
     let _ = Command::new(&script)
         .arg("--reload")
@@ -202,7 +202,7 @@ fn reload_live_wallpaper() {
 }
 
 fn set_live_volume_realtime(vol: u32) {
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/home/viniciusphdu".to_string());
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
     let script = PathBuf::from(&home).join("dotfiles/scripts/soberano-livewallpaper.sh");
     let _ = Command::new(&script)
         .args(["--volume", &vol.to_string()])
@@ -213,7 +213,7 @@ fn set_live_volume_realtime(vol: u32) {
 }
 
 fn set_live_mute_realtime(mute: bool) {
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/home/viniciusphdu".to_string());
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
     let script = PathBuf::from(&home).join("dotfiles/scripts/soberano-livewallpaper.sh");
     let _ = Command::new(&script)
         .args(["--mute", if mute { "1" } else { "0" }])
@@ -239,14 +239,14 @@ fn is_live_engine_installed() -> bool {
 }
 
 fn is_wallpaper_animator_installed() -> bool {
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/home/viniciusphdu".to_string());
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
     PathBuf::from(home)
         .join(".local/share/Steam/steamapps/common/Wallpaper Animator/AppRun")
         .is_file()
 }
 
 fn launch_wallpaper_animator_studio() {
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/home/viniciusphdu".to_string());
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
     let script = PathBuf::from(home).join("dotfiles/scripts/soberano-livewallpaper.sh");
     let _ = Command::new("bash")
         .arg(script)
@@ -411,7 +411,7 @@ fn ensure_workshop_thumbnail(item_dir: &Path, thumb: &Path) -> PathBuf {
 }
 
 fn find_workshop_dirs() -> Vec<PathBuf> {
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/home/viniciusphdu".to_string());
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
     let mut dirs = Vec::new();
 
     // 1. Default Steam library
@@ -483,7 +483,7 @@ fn scan_wallpapers() -> Vec<WallpaperItem> {
         }
     }
 
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/home/viniciusphdu".to_string());
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
     let wall_dir = PathBuf::from(&home).join("dotfiles/wallpapers");
     let cache_dir = get_cache_dir();
 
@@ -709,7 +709,7 @@ fn scan_wallpapers() -> Vec<WallpaperItem> {
 }
 
 fn apply_wallpaper(item: &WallpaperItem) {
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/home/viniciusphdu".to_string());
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
     match &item.kind {
         WallpaperKind::Live { engine_type, .. } => {
             let script = PathBuf::from(&home).join("dotfiles/scripts/soberano-livewallpaper.sh");
@@ -757,7 +757,7 @@ fn apply_wallpaper(item: &WallpaperItem) {
 }
 
 fn stop_live_wallpaper() {
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/home/viniciusphdu".to_string());
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
     let script = PathBuf::from(&home).join("dotfiles/scripts/soberano-livewallpaper.sh");
     let _ = Command::new(&script)
         .arg("--stop")

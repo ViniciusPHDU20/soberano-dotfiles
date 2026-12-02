@@ -586,6 +586,7 @@ BASE_PKGS=(
     curl
     wget
     jq
+    expac
     pciutils
     pacman-contrib
 )
@@ -640,20 +641,48 @@ fi
 
 # 6. GPU Packages based on selection or auto-probe
 info "[3/6] Instalando drivers de vídeo e aceleração ($CHOSEN_GPU)..."
+HAS_MULTILIB=false
+if pacman -Sl multilib >/dev/null 2>&1; then
+    HAS_MULTILIB=true
+fi
+
+has_nvidia_kernel_driver() {
+    local pkg
+    for pkg in nvidia nvidia-dkms nvidia-open nvidia-open-dkms linux-cachyos-nvidia-open linux-cachyos-nvidia nvidia-580xx-dkms nvidia-580xx-open-dkms; do
+        pacman -Q "$pkg" >/dev/null 2>&1 && return 0
+    done
+    return 1
+}
+
+pick_nvidia_driver_pkg() {
+    local pkg
+    for pkg in nvidia-open-dkms nvidia-open nvidia-dkms; do
+        if pacman -Si "$pkg" >/dev/null 2>&1; then
+            echo "$pkg"
+            return 0
+        fi
+    done
+    return 1
+}
+
 GPU_PKGS=()
 
 case "$CHOSEN_GPU" in
     NVIDIA_HYBRID|NVIDIA_ONLY)
-        GPU_PKGS+=(nvidia-utils lib32-nvidia-utils egl-wayland)
-        if ! pacman -Q nvidia >/dev/null 2>&1 && ! pacman -Q nvidia-dkms >/dev/null 2>&1 && ! pacman -Q nvidia-open >/dev/null 2>&1; then
-            GPU_PKGS+=(nvidia-dkms)
+        GPU_PKGS+=(nvidia-utils egl-wayland)
+        [ "$HAS_MULTILIB" = true ] && GPU_PKGS+=(lib32-nvidia-utils)
+        if ! has_nvidia_kernel_driver; then
+            NV_DRV="$(pick_nvidia_driver_pkg || true)"
+            [ -n "$NV_DRV" ] && GPU_PKGS+=("$NV_DRV")
         fi
         if [ "$CHOSEN_GPU" = "NVIDIA_HYBRID" ]; then
-            GPU_PKGS+=(mesa vulkan-radeon lib32-mesa lib32-vulkan-radeon)
+            GPU_PKGS+=(mesa vulkan-radeon)
+            [ "$HAS_MULTILIB" = true ] && GPU_PKGS+=(lib32-mesa lib32-vulkan-radeon)
         fi
         ;;
     AMD_ONLY)
-        GPU_PKGS+=(mesa vulkan-radeon lib32-mesa lib32-vulkan-radeon libva-mesa-driver)
+        GPU_PKGS+=(mesa vulkan-radeon)
+        [ "$HAS_MULTILIB" = true ] && GPU_PKGS+=(lib32-mesa lib32-vulkan-radeon)
         ;;
     INTEL_ONLY)
         GPU_PKGS+=(mesa vulkan-intel intel-media-driver libva-intel-driver)
@@ -664,13 +693,16 @@ case "$CHOSEN_GPU" in
     *)
         # Auto fallback
         if [ "$HAS_NVIDIA" = true ]; then
-            GPU_PKGS+=(nvidia-utils lib32-nvidia-utils egl-wayland)
-            if ! pacman -Q nvidia >/dev/null 2>&1 && ! pacman -Q nvidia-dkms >/dev/null 2>&1; then
-                GPU_PKGS+=(nvidia-dkms)
+            GPU_PKGS+=(nvidia-utils egl-wayland)
+            [ "$HAS_MULTILIB" = true ] && GPU_PKGS+=(lib32-nvidia-utils)
+            if ! has_nvidia_kernel_driver; then
+                NV_DRV="$(pick_nvidia_driver_pkg || true)"
+                [ -n "$NV_DRV" ] && GPU_PKGS+=("$NV_DRV")
             fi
         fi
         if [ "$HAS_AMD_GPU" = true ]; then
-            GPU_PKGS+=(mesa vulkan-radeon lib32-mesa lib32-vulkan-radeon)
+            GPU_PKGS+=(mesa vulkan-radeon)
+            [ "$HAS_MULTILIB" = true ] && GPU_PKGS+=(lib32-mesa lib32-vulkan-radeon)
         fi
         if [ "$HAS_INTEL_GPU" = true ]; then
             GPU_PKGS+=(mesa vulkan-intel intel-media-driver)
@@ -680,7 +712,7 @@ esac
 
 if [ ${#GPU_PKGS[@]} -gt 0 ]; then
     # Ensure kernel headers exist when installing DKMS drivers (Arch Minimal TTY / Manjaro / CachyOS)
-    if printf '%s\n' "${GPU_PKGS[@]}" | grep -qx "nvidia-dkms" && [ ! -d "/lib/modules/$(uname -r)/build" ]; then
+    if printf '%s\n' "${GPU_PKGS[@]}" | grep -qE '^nvidia(-open)?-dkms$' && [ ! -d "/lib/modules/$(uname -r)/build" ]; then
         if [ "$DISTRO_ID" = "manjaro" ]; then
             K_HDR="linux$(uname -r | awk -F. '{print $1$2}')-headers"
             pacman -Si "$K_HDR" >/dev/null 2>&1 && GPU_PKGS+=("$K_HDR")
@@ -693,7 +725,16 @@ if [ ${#GPU_PKGS[@]} -gt 0 ]; then
             done
         fi
     fi
-    sudo pacman -S --needed --noconfirm "${GPU_PKGS[@]}"
+    # Filter only packages present in configured repos so renamed/unavailable packages never abort install
+    VALID_GPU_PKGS=()
+    for _gp in "${GPU_PKGS[@]}"; do
+        if pacman -Si "$_gp" >/dev/null 2>&1; then
+            VALID_GPU_PKGS+=("$_gp")
+        else
+            warn "Pacote de vídeo '$_gp' indisponível nos repositórios atuais — ignorando."
+        fi
+    done
+    [ ${#VALID_GPU_PKGS[@]} -gt 0 ] && sudo pacman -S --needed --noconfirm "${VALID_GPU_PKGS[@]}"
 fi
 
 # 7. Desktop System Stack (Minimal vs Full)
@@ -701,6 +742,7 @@ info "[4/6] Instalando pilha gráfica (${INSTALL_PROFILE^^} • ${BUILD_MODE})..
 if [ "$INSTALL_PROFILE" = "minimal" ]; then
     SYSTEM_STACK=(
         hyprland
+        hyprlock
         xdg-desktop-portal-hyprland
         polkit
         hyprpolkitagent
@@ -714,7 +756,11 @@ if [ "$INSTALL_PROFILE" = "minimal" ]; then
         fish
         fuzzel
         awww
+        cliphist
         wl-clipboard
+        grim
+        slurp
+        swappy
         brightnessctl
         libnotify
         gtk4
@@ -725,6 +771,7 @@ else
     SYSTEM_STACK=(
         # Compositor & Portals
         hyprland
+        hyprlock
         xdg-desktop-portal-hyprland
         xdg-desktop-portal-gtk
         qt5-wayland
@@ -748,6 +795,12 @@ else
         noto-fonts-cjk
         noto-fonts-emoji
         otf-font-awesome
+
+        # Desktop Apps (bound in variables.lua)
+        nemo
+        firefox
+        gnome-text-editor
+        gnome-calculator
 
         # Utilities & Shell Stack
         kitty
@@ -773,7 +826,12 @@ else
 
     if [ "$INSTALL_GAMING" = true ]; then
         info "Adicionando suite Gamer (Steam, Gamemode, Mangohud)..."
-        SYSTEM_STACK+=(steam gamemode lib32-gamemode mangohud lib32-mangohud)
+        SYSTEM_STACK+=(gamemode mangohud)
+        if [ "$HAS_MULTILIB" = true ]; then
+            SYSTEM_STACK+=(steam lib32-gamemode lib32-mangohud)
+        else
+            warn "Repositório [multilib] desativado no /etc/pacman.conf — habilite [multilib] para instalar Steam e pacotes lib32."
+        fi
     fi
 fi
 
@@ -834,11 +892,31 @@ info "[6/6] Gerando diretivas de hardware personalizadas..."
 mkdir -p "$DOTFILES_DIR/config/hypr/config"
 HW_LUA="$DOTFILES_DIR/config/hypr/config/hardware.lua"
 
+# Detect system keyboard layout (localectl X11 Layout -> vconsole KEYMAP -> fallback "us")
+DETECTED_KB_LAYOUT="us"
+if command -v localectl >/dev/null 2>&1; then
+    _x11_kb=$(localectl status 2>/dev/null | awk -F': ' '/X11 Layout/ {print $2; exit}' | xargs)
+    [ -n "$_x11_kb" ] && DETECTED_KB_LAYOUT="$_x11_kb"
+fi
+if [ "$DETECTED_KB_LAYOUT" = "us" ] && [ -f /etc/vconsole.conf ]; then
+    _vc_kb=$(sed -n 's/^KEYMAP=//p' /etc/vconsole.conf 2>/dev/null | tr -d '"' | head -1)
+    case "$_vc_kb" in
+        br*|abnt*) DETECTED_KB_LAYOUT="br" ;;
+        pt*)       DETECTED_KB_LAYOUT="pt" ;;
+        es*)       DETECTED_KB_LAYOUT="es" ;;
+        fr*)       DETECTED_KB_LAYOUT="fr" ;;
+        de*)       DETECTED_KB_LAYOUT="de" ;;
+    esac
+fi
+
 cat > "$HW_LUA" << LUA_EOF
 -- ==============================================================================
 -- Soberano Hyprland - Hardware Adaptation Layer
 -- Auto-generated by install.sh based on detected GPU and chassis
 -- ==============================================================================
+
+-- Auto-detected Keyboard Layout (used by inputs.lua)
+KB_LAYOUT = "${DETECTED_KB_LAYOUT}"
 
 -- Universal Wayland Environment
 hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
@@ -897,7 +975,7 @@ fi
 if [ "$ENABLE_TOUCHPAD" = true ]; then
     cat >> "$HW_LUA" << LUA_EOF
 
--- Laptop Touchpad Gestures
+-- Laptop Touchpad Settings (Gestures use Hyprland 0.51+ hl.gesture in inputs.lua)
 hl.config({
     input = {
         touchpad = {
@@ -906,10 +984,6 @@ hl.config({
             disable_while_typing = true,
         }
     },
-    gestures = {
-        workspace_swipe = true,
-        workspace_swipe_fingers = 3,
-    }
 })
 LUA_EOF
 fi
@@ -917,9 +991,14 @@ fi
 success "hardware.lua gerado com sucesso!"
 
 # 10. Native Tool Suite Compilation (Rust + GTK4 Layer-Shell)
-info "Compilando suíte nativa de ferramentas Rust otimizadas para o processador do cliente..."
 if [ -f "$DOTFILES_DIR/tools/build.sh" ]; then
-    bash "$DOTFILES_DIR/tools/build.sh" --force --clean || warn "Compilação de ferramentas retornou aviso, utilizando binários existentes."
+    if [ "$BUILD_MODE" = "source" ]; then
+        info "Compilando suíte nativa de ferramentas Rust otimizadas para o processador do cliente ($CPU_ARCH)..."
+        bash "$DOTFILES_DIR/tools/build.sh" --force --clean || warn "Compilação de ferramentas retornou aviso, utilizando binários existentes."
+    else
+        info "Verificando ferramentas Rust nativas (recompilando apenas se necessário para esta CPU)..."
+        bash "$DOTFILES_DIR/tools/build.sh" --if-stale --clean || warn "Verificação de ferramentas retornou aviso, utilizando binários existentes."
+    fi
 fi
 
 # 11. Symlinks & Permissions
@@ -990,6 +1069,9 @@ fi
 info "Sanitizando caminhos para o usuário atual ($USER)..."
 sed -i "s|/home/[^/]*/dotfiles|${DOTFILES_DIR}|g" "${DOTFILES_DIR}/config/wayle/config.toml" 2>/dev/null || true
 sed -i "s|/home/[^/]*/\.local/bin|${HOME}/.local/bin|g" "${DOTFILES_DIR}/config/fish/config.fish" 2>/dev/null || true
+if [ -f "${DOTFILES_DIR}/config/fish/fish_variables" ]; then
+    sed -i "s|/home/[^/]*/|${HOME}/|g" "${DOTFILES_DIR}/config/fish/fish_variables" 2>/dev/null || true
+fi
 
 # 10.2 Precompiled Binaries Architecture Compatibility Check
 info "Verificando compatibilidade dos binários compilados na CPU..."
@@ -1017,6 +1099,10 @@ WAYLE_CFG="$DOTFILES_DIR/config/wayle/config.toml"
 if [ -f "$WAYLE_CFG" ]; then
     awk -v d="$DOTFILES_DIR" '{ gsub(/\/home\/[^\/"]+\/dotfiles/, d); print }' "$WAYLE_CFG" > "$WAYLE_CFG.tmp" \
         && mv -f "$WAYLE_CFG.tmp" "$WAYLE_CFG"
+    # Evita monitor fixo da máquina do mantenedor (deixa o Wayle usar o monitor ativo)
+    if [ "$INSTALL_STATE" != "soberano_installed" ]; then
+        sed -i 's|^theming-monitor = "DP-2"$|theming-monitor = ""|' "$WAYLE_CFG" 2>/dev/null || true
+    fi
     CUR_WALL=$(sed -n 's/^wallpaper = "\(.*\)"$/\1/p' "$WAYLE_CFG" | head -1)
     if [ -z "$CUR_WALL" ] || [ ! -f "$CUR_WALL" ]; then
         FIRST_WALL=$(find "$DOTFILES_DIR/wallpapers" -maxdepth 1 -type f -name '*.webp' 2>/dev/null | sort | head -1)
@@ -1038,6 +1124,7 @@ fi
 info "Configurando serviços systemd do usuário..."
 systemctl --user daemon-reload >/dev/null 2>&1 || true
 systemctl --user enable --now pipewire.service pipewire-pulse.service wireplumber.service >/dev/null 2>&1 || true
+systemctl --user enable --now hyprpolkitagent.service >/dev/null 2>&1 || true
 systemctl --user enable --now wayle.service >/dev/null 2>&1 || true
 systemctl --user enable --now awww-daemon.service >/dev/null 2>&1 || true
 if [ "$INSTALL_AUTOUPDATE" = true ]; then

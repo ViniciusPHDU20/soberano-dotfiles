@@ -94,7 +94,7 @@ fn hex_to_rgba(hex: &str, alpha: f32) -> String {
 }
 
 fn load_system_colors() -> SystemColors {
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/home/viniciusphdu".to_string());
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
     let colors_file = PathBuf::from(&home).join(".config/gtk-4.0/colors.css");
 
     let mut accent = "#d18073".to_string();

@@ -22,7 +22,7 @@ fn socket_path() -> PathBuf {
 }
 
 fn load_matugen_css() -> String {
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/home/viniciusphdu".to_string());
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
     let gtk_colors = Path::new(&home).join(".config/gtk-4.0/colors.css");
     if let Ok(content) = fs::read_to_string(&gtk_colors) {
         if !content.trim().is_empty() {
@@ -580,7 +580,7 @@ fn build_ui(app: &Application, sock_path: PathBuf) {
     let footer = GtkBox::new(Orientation::Horizontal, 8);
     footer.set_homogeneous(true);
 
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/home/viniciusphdu".to_string());
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
     let btn_displays = Button::with_label("󰍹  Telas & Hz");
     btn_displays.add_css_class("hw-btn");
     {
