@@ -496,7 +496,7 @@ presets = {
             "module-gap": "0.4",
             "bg": '"bg-surface"',
             "background-opacity": "90",
-            "rounding": '"xl"',
+            "rounding": '"lg"',
             "border-location": '"all"',
             "border-width": "1",
             "border-color": '"border-accent"',

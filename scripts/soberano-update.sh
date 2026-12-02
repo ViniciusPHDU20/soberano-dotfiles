@@ -498,7 +498,7 @@ post_pull() {
 
     # Selectively compile ONLY Rust crates whose source changed (or broken/missing binaries)
     CRATES_TO_BUILD=()
-    for crate in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-overview-rs; do
+    for crate in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-overview-rs soberano-soundd-rs; do
         bin_path="$DOTFILES_DIR/scripts/$crate"
         rc=0
         if [ -x "$bin_path" ]; then
@@ -534,6 +534,11 @@ post_pull() {
     # A carcaça Quickshell não tem mais config no repo; encerra se ainda roda.
     if printf '%s\n' "$CHANGED_FILES" | grep -q "^config/quickshell/"; then
         pkill -x qs 2>/dev/null || true
+    fi
+
+    if printf '%s\n' "$CHANGED_FILES" | grep -qE "^config/wayle/" && command -v wayle >/dev/null 2>&1; then
+        [ -d "$DOTFILES_DIR/config/wayle/icons" ] && wayle icons import "$DOTFILES_DIR/config/wayle/icons" >/dev/null 2>&1 || true
+        wayle icons sync >/dev/null 2>&1 || true
     fi
 
     if [ "$WAYLE_RELOADED" = false ] && printf '%s\n' "$CHANGED_FILES" | grep -qE "^(config/wayle/|config/systemd/user/wayle\.service\.d/)"; then

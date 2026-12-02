@@ -735,7 +735,7 @@ sed -i "s|/home/[^/]*/\.local/bin|${HOME}/.local/bin|g" "${DOTFILES_DIR}/config/
 
 # 10.2 Precompiled Binaries Architecture Compatibility Check
 info "Verificando compatibilidade dos binários compilados na CPU..."
-for bin_name in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-overview-rs; do
+for bin_name in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-overview-rs soberano-soundd-rs; do
     bin_path="$DOTFILES_DIR/scripts/$bin_name"
     if [ -x "$bin_path" ]; then
         rc=0
@@ -768,6 +768,14 @@ if [ -f "$WAYLE_CFG" ]; then
     fi
 fi
 
+# 11c. Sincronizar ícones customizados e referenciados do Wayle (incl. Beastie)
+if [ "$DRY_RUN" != true ] && command -v wayle >/dev/null 2>&1; then
+    info "Sincronizando ícones do painel Wayle..."
+    wayle icons setup >/dev/null 2>&1 || true
+    [ -d "$DOTFILES_DIR/config/wayle/icons" ] && wayle icons import "$DOTFILES_DIR/config/wayle/icons" >/dev/null 2>&1 || true
+    wayle icons sync >/dev/null 2>&1 || true
+fi
+
 # 12. User Services
 info "Configurando serviços systemd do usuário..."
 systemctl --user daemon-reload >/dev/null 2>&1 || true
@@ -798,9 +806,11 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
 
 \ZbPrincipais Atalhos:\Zn
  • \ZbSuper + Enter:\Zn     Abrir Terminal Kitty
- • \ZbSuper + Espaço:\Zn    Lançador de Aplicativos (Fuzzel)
+ • \ZbSuper + D:\Zn         Lançador de Aplicativos (Fuzzel)
+ • \ZbSuper + A:\Zn         Overview Nativo de Workspaces
  • \ZbSuper + W:\Zn         Galeria de Wallpapers GTK4 (Cinema Studio)
- • \ZbSuper + Ctrl + B:\Zn  Seletor de Presets da Barra Wayle
+ • \ZbSuper + Ctrl + B:\Zn  Seletor de Temas Soberano (15 Bundles)
+ • \ZbSuper + Alt + B:\Zn   Esquema de Cores Matugen
  • \ZbSuper + Alt + S:\Zn   Alternar Shaders GLSL de Tela
  • \ZbSuper + M:\Zn         Gerenciador de Monitores & Hz (Display Picker)
  • \ZbSuper + K:\Zn         Cheat-Sheet de Teclas e Comandos
