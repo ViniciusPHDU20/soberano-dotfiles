@@ -312,6 +312,9 @@ LOCAL_BINARIES=(
     "scripts/soberano-cockpit-bar-rs"
     "scripts/soberano-overview-rs"
     "scripts/soberano-soundd-rs"
+    "scripts/soberano-keybinds-rs"
+    "scripts/soberano-hardware-menu-rs"
+    "scripts/soberano-wallpaper-watcher-rs"
 )
 
 BACKED_UP_RUNTIME=()
@@ -372,6 +375,26 @@ restore_runtime_backups() {
                 ;;
             scripts/soberano-overview-rs)
                 if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-overview-rs/"; then
+                    continue
+                fi
+                ;;
+            scripts/soberano-soundd-rs)
+                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-soundd-rs/"; then
+                    continue
+                fi
+                ;;
+            scripts/soberano-keybinds-rs)
+                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-keybinds-rs/"; then
+                    continue
+                fi
+                ;;
+            scripts/soberano-hardware-menu-rs)
+                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-hardware-menu-rs/"; then
+                    continue
+                fi
+                ;;
+            scripts/soberano-wallpaper-watcher-rs)
+                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-wallpaper-watcher-rs/"; then
                     continue
                 fi
                 ;;
@@ -443,12 +466,15 @@ sync_symlinks_and_units() {
     ln -sfn "$DOTFILES_DIR/scripts/display-picker-rs" "$HOME/.local/bin/monitor-select" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/wallpaper-picker-rs" "$HOME/.local/bin/wallpaper-picker-rs" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-cockpit-bar-rs" "$HOME/.local/bin/soberano-cockpit-bar-rs" 2>/dev/null || true
+    ln -sfn "$DOTFILES_DIR/scripts/soberano-keybinds-rs" "$HOME/.local/bin/soberano-keybinds-rs" 2>/dev/null || true
+    ln -sfn "$DOTFILES_DIR/scripts/soberano-hardware-menu-rs" "$HOME/.local/bin/soberano-hardware-menu-rs" 2>/dev/null || true
+    ln -sfn "$DOTFILES_DIR/scripts/soberano-wallpaper-watcher-rs" "$HOME/.local/bin/soberano-wallpaper-watcher-rs" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-overview.sh" "$HOME/.local/bin/soberano-overview" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-cleanup-quickshell.sh" "$HOME/.local/bin/soberano-cleanup-quickshell" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-migrate.sh" "$HOME/.local/bin/soberano-migrate" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-livewallpaper.sh" "$HOME/.local/bin/soberano-livewallpaper" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-livewallpaper.sh" "$HOME/.local/bin/livewallpaper" 2>/dev/null || true
-    ln -sfn "$DOTFILES_DIR/scripts/soberano-hardware-menu.py" "$HOME/.local/bin/soberano-hardware-menu" 2>/dev/null || true
+    ln -sfn "$DOTFILES_DIR/scripts/soberano-hardware-menu-rs" "$HOME/.local/bin/soberano-hardware-menu" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/ScreenShot.sh" "$HOME/.local/bin/soberano-screenshot" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/ScreenShot.sh" "$HOME/.local/bin/screenshot" 2>/dev/null || true
 
@@ -499,7 +525,7 @@ post_pull() {
 
     # Selectively compile ONLY Rust crates whose source changed (or broken/missing binaries)
     CRATES_TO_BUILD=()
-    for crate in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-overview-rs soberano-soundd-rs; do
+    for crate in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-overview-rs soberano-soundd-rs soberano-keybinds-rs soberano-hardware-menu-rs soberano-wallpaper-watcher-rs; do
         bin_path="$DOTFILES_DIR/scripts/$crate"
         rc=0
         if [ -x "$bin_path" ]; then

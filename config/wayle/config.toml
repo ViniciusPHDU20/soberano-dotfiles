@@ -148,7 +148,7 @@ icon-name = "ld-cpu-symbolic"
 icon-color = "auto"
 icon-bg-color = "accent"
 label-color = "accent"
-left-click = "bash -c 'python3 $HOME/dotfiles/scripts/soberano-hardware-menu.py'"
+left-click = "bash -c '$HOME/dotfiles/scripts/soberano-hardware-menu-rs'"
 right-click = "kitty --class float_monitor -e btop"
 
 [modules.ram]
@@ -158,7 +158,7 @@ icon-name = "ld-memory-stick-symbolic"
 icon-color = "auto"
 icon-bg-color = "accent"
 label-color = "accent"
-left-click = "bash -c 'python3 $HOME/dotfiles/scripts/soberano-hardware-menu.py'"
+left-click = "bash -c '$HOME/dotfiles/scripts/soberano-hardware-menu-rs'"
 right-click = "kitty --class float_monitor -e btop"
 
 [modules.storage]
@@ -169,7 +169,7 @@ icon-name = "ld-hard-drive-symbolic"
 icon-color = "auto"
 icon-bg-color = "accent"
 label-color = "accent"
-left-click = "bash -c 'python3 $HOME/dotfiles/scripts/soberano-hardware-menu.py'"
+left-click = "bash -c '$HOME/dotfiles/scripts/soberano-hardware-menu-rs'"
 right-click = "kitty --class float_monitor -e btop"
 
 [modules.weather]

@@ -26,7 +26,7 @@ log_success() { printf "${C_GREEN}✓${C_RESET} ${C_BOLD}%s${C_RESET}\n" "$1"; }
 log_warn()    { printf "${C_YELLOW}!${C_RESET} ${C_BOLD}%s${C_RESET}\n" "$1"; }
 log_err()     { printf "${C_RED}✗${C_RESET} ${C_BOLD}%s${C_RESET}\n" "$1" >&2; }
 
-ALL_CRATES=("wallpaper-picker-rs" "display-picker-rs" "soberano-cockpit-bar-rs" "soberano-overview-rs" "soberano-soundd-rs")
+ALL_CRATES=("wallpaper-picker-rs" "display-picker-rs" "soberano-cockpit-bar-rs" "soberano-overview-rs" "soberano-soundd-rs" "soberano-keybinds-rs" "soberano-hardware-menu-rs" "soberano-wallpaper-watcher-rs")
 FORCE=false
 IF_STALE=false
 NO_SUDO=false
@@ -124,6 +124,8 @@ link_crate_binaries() {
     if [ "$crate" = "display-picker-rs" ]; then
         ln -sf "$bin_path" "$HOME/.local/bin/soberano-monitors"
         ln -sf "$bin_path" "$HOME/.local/bin/monitor-select"
+    elif [ "$crate" = "soberano-hardware-menu-rs" ]; then
+        ln -sf "$bin_path" "$HOME/.local/bin/soberano-hardware-menu"
     fi
 }
 

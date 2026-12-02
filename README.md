@@ -75,7 +75,7 @@ No login, o bundle ativo toca a própria assinatura (`theme.opus`) uma vez, depo
   <img src="assets/screenshots/ferramenta-atalhos.webp" alt="HUD de atalhos do sistema" width="100%">
 </p>
 
-As três telas acima são o mesmo motor nativo: `soberano-theme.sh` (fuzzel), `wallpaper-picker-rs` (GTK4, com preview e filtro por categoria) e o HUD `KeyBinds.sh` (PyQt6 + WebEngine), todos lendo a paleta do Matugen no momento em que abrem.
+As três telas acima são nativas em GTK4/Fuzzel: `soberano-theme.sh` (fuzzel), `wallpaper-picker-rs` (GTK4) e `soberano-keybinds-rs` (GTK4 + `gtk4-layer-shell`, acionado por `KeyBinds.sh`), todos lendo a paleta do Matugen no momento em que abrem.
 
 ---
 
@@ -121,8 +121,11 @@ O Wayle é um projeto upstream — [`wayle-rs/wayle`](https://github.com/wayle-r
 - **`display-picker-rs` (Super + M)**: Gerenciador gráfico de monitores, resoluções, taxas de atualização (Hz) e escala HiDPI. Utiliza `gtk4::WindowHandle` integrado à GPU do Hyprland, eliminando qualquer atraso de arrasto do cursor (movimentação 1:1 com latência zero).
 - **`soberano-cockpit-bar-rs` (Preset 18)**: Barra inferior GTK4 `layer-shell` do bundle Cockpit Split Dual-Surface — relógio com calendário, notificações, volume e rede em ilhas. Sobe e desce junto com o preset 18 e herda a paleta do Matugen via `~/.config/gtk-4.0/gtk.css`, sem extração de cor própria.
 - **`soberano-soundd-rs` (Daemon de Som)**: Daemon residente em Rust puro (`0,6 MB` privados / `2,6 MB` RSS) que monitora `.socket.sock` do Hyprland e notificações D-Bus em thread dedicada, com debounce e guarda de tela cheia em memória.
+- **`soberano-keybinds-rs` (Super + K / H / ?)**: HUD interativo de atalhos em Rust + GTK4 + `gtk4-layer-shell`, substituindo a antiga camada PyQt6 + Chromium WebEngine com busca instantânea, abas por categoria e fechamento por `Esc` ou clique fora.
+- **`soberano-hardware-menu-rs` (Popover CPU/RAM/Disco)**: Popover de telemetria em Rust + GTK4 que lê `/proc` e `statvfs` diretamente sem forks de subprocesso, com toggle via socket Unix e paleta do Matugen.
+- **`soberano-wallpaper-watcher-rs` (Auto-Mute Live Wallpaper)**: Daemon enxuto em Rust que monitora o foco/fullscreen do Hyprland via `.socket.sock` e `.socket2.sock` sem polling de `hyprctl`.
 - **Compilação Otimizada no Cliente (`target-cpu=native` + `mold`/`lld`)**: Durante a instalação via `install.sh`, as ferramentas são compiladas especificamente para a microarquitetura da CPU do usuário (Zen 4/5, Raptor Lake, Arrow Lake) usando `lto=true`, `panic=abort` e o linker mais rápido disponível (`mold` → `lld` → `ld`).
-- **Organização Modular da Suíte Nativa**: Todo o código-fonte das 5 ferramentas em Rust (`display-picker-rs`, `wallpaper-picker-rs`, `soberano-cockpit-bar-rs`, `soberano-overview-rs` e `soberano-soundd-rs`) é mantido unificado em `tools/`, com um `build.sh` único e um README por crate — o índice com build, disparo e política de artefato está em [`tools/README.md`](tools/README.md).
+- **Organização Modular da Suíte Nativa**: Todo o código-fonte das 8 ferramentas em Rust (`display-picker-rs`, `wallpaper-picker-rs`, `soberano-cockpit-bar-rs`, `soberano-overview-rs`, `soberano-soundd-rs`, `soberano-keybinds-rs`, `soberano-hardware-menu-rs` e `soberano-wallpaper-watcher-rs`) é mantido unificado em `tools/`, com um `build.sh` único e um README por crate — o índice com build, disparo e política de artefato está em [`tools/README.md`](tools/README.md).
 - **Benchmarks Locais Reprodutíveis**: Rode `./bench/run.sh` (ou `./bench/run.sh --markdown`) para medir em tempo real Privado/PSS/RSS via `smaps_rollup`, CPU%, latência IPC do socket do Hyprland e tamanho dos binários na própria máquina.
 
 | Métrica | Tecnologias Obsoletas (Noctalia / AGS / Electron) | Arquitetura Soberano (Wayle + Rust Nativo) |

@@ -70,6 +70,9 @@ COMPONENTS=(
     "soberano-soundd-rs:soberano-soundd"
     "soberano-cockpit-bar-rs:soberano-cockpit"
     "soberano-overview-rs:soberano-overvi"
+    "soberano-keybinds-rs:soberano-keybin"
+    "soberano-hardware-menu-rs:soberano-hardwa"
+    "soberano-wallpaper-watcher-rs:soberano-wallpa"
 )
 
 BINARIES=(
@@ -78,6 +81,9 @@ BINARIES=(
     "soberano-overview-rs"
     "soberano-cockpit-bar-rs"
     "soberano-soundd-rs"
+    "soberano-keybinds-rs"
+    "soberano-hardware-menu-rs"
+    "soberano-wallpaper-watcher-rs"
 )
 
 IPC_RESULT=$(measure_ipc)

@@ -688,7 +688,7 @@ ln -sfn "$DOTFILES_DIR/scripts/wallpaper-picker-rs" "$HOME/.local/bin/wallpaper-
 ln -sfn "$DOTFILES_DIR/scripts/soberano-cockpit-bar-rs" "$HOME/.local/bin/soberano-cockpit-bar-rs" 2>/dev/null || true
 ln -sfn "$DOTFILES_DIR/scripts/soberano-livewallpaper.sh" "$HOME/.local/bin/soberano-livewallpaper" 2>/dev/null || true
 ln -sfn "$DOTFILES_DIR/scripts/soberano-livewallpaper.sh" "$HOME/.local/bin/livewallpaper" 2>/dev/null || true
-ln -sfn "$DOTFILES_DIR/scripts/soberano-hardware-menu.py" "$HOME/.local/bin/soberano-hardware-menu" 2>/dev/null || true
+ln -sfn "$DOTFILES_DIR/scripts/soberano-hardware-menu-rs" "$HOME/.local/bin/soberano-hardware-menu" 2>/dev/null || true
 ln -sfn "$DOTFILES_DIR/scripts/ScreenShot.sh" "$HOME/.local/bin/soberano-screenshot" 2>/dev/null || true
 ln -sfn "$DOTFILES_DIR/scripts/ScreenShot.sh" "$HOME/.local/bin/screenshot" 2>/dev/null || true
 ln -sfn "$DOTFILES_DIR/scripts/soberano-overview.sh" "$HOME/.local/bin/soberano-overview" 2>/dev/null || true
@@ -735,7 +735,7 @@ sed -i "s|/home/[^/]*/\.local/bin|${HOME}/.local/bin|g" "${DOTFILES_DIR}/config/
 
 # 10.2 Precompiled Binaries Architecture Compatibility Check
 info "Verificando compatibilidade dos binários compilados na CPU..."
-for bin_name in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-overview-rs soberano-soundd-rs; do
+for bin_name in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-overview-rs soberano-soundd-rs soberano-keybinds-rs soberano-hardware-menu-rs soberano-wallpaper-watcher-rs; do
     bin_path="$DOTFILES_DIR/scripts/$bin_name"
     if [ -x "$bin_path" ]; then
         rc=0

@@ -115,7 +115,7 @@ launch_wallpaper_animator_studio() {
 stop_live() {
     systemctl --user stop soberano-wallpaper-watcher 2>/dev/null || true
     systemctl --user reset-failed soberano-wallpaper-watcher 2>/dev/null || true
-    pkill -f soberano-wallpaper-watcher.py 2>/dev/null || true
+    pkill -f soberano-wallpaper-watcher 2>/dev/null || true
     systemctl --user stop soberano-livewallpaper 2>/dev/null || true
     systemctl --user reset-failed soberano-livewallpaper 2>/dev/null || true
     killall -9 linux-wallpaperengine 2>/dev/null || true
@@ -170,7 +170,7 @@ apply_live() {
     # 1. Cleanly terminate any running live wallpaper and suspend awww-daemon to allow video layer
     systemctl --user stop soberano-wallpaper-watcher 2>/dev/null || true
     systemctl --user reset-failed soberano-wallpaper-watcher 2>/dev/null || true
-    pkill -f soberano-wallpaper-watcher.py 2>/dev/null || true
+    pkill -f soberano-wallpaper-watcher 2>/dev/null || true
     systemctl --user stop soberano-livewallpaper 2>/dev/null || true
     systemctl --user reset-failed soberano-livewallpaper 2>/dev/null || true
     killall -9 linux-wallpaperengine 2>/dev/null || true
@@ -276,7 +276,7 @@ apply_live() {
     fi
 
     # Crucial: pass --noautomute so Discord / browser / CAVA doesn't silently mute wallpaper audio.
-    # Dynamic workspace & focus auto-mute is handled natively by soberano-wallpaper-watcher.py
+    # Dynamic workspace & focus auto-mute is handled natively by soberano-wallpaper-watcher-rs
     cmd_args+=(--noautomute)
 
     if [ "$AUDIO_PROCESSING" = "false" ]; then
@@ -328,7 +328,11 @@ apply_live() {
     systemd-run --user --unit=soberano-livewallpaper linux-wallpaperengine "${cmd_args[@]}" >/dev/null 2>&1
 
     # Spawn dynamic focus & workspace audio watcher as a systemd user unit
-    systemd-run --user --unit=soberano-wallpaper-watcher python3 "$HOME/dotfiles/scripts/soberano-wallpaper-watcher.py" >/dev/null 2>&1
+    if [ -x "$HOME/dotfiles/scripts/soberano-wallpaper-watcher-rs" ]; then
+        systemd-run --user --unit=soberano-wallpaper-watcher "$HOME/dotfiles/scripts/soberano-wallpaper-watcher-rs" >/dev/null 2>&1
+    else
+        systemd-run --user --unit=soberano-wallpaper-watcher python3 "$HOME/dotfiles/scripts/soberano-wallpaper-watcher.py" >/dev/null 2>&1
+    fi
 
     echo "$target" > "$STATE_FILE"
     notify-send -u normal -a "Soberano Wallpapers" "󰸉 Live Wallpaper Ativo" "${title} (${mon} • ${FPS} FPS • Vol: ${VOLUME}%)" 2>/dev/null || true
