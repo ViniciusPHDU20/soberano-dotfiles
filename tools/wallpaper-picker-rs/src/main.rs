@@ -1912,10 +1912,11 @@ fn build_ui(app: &Application) {
     wa_view.append(&wa_chips_bar);
     wa_view.append(&wa_scroll);
 
-    // Miniaturas sob demanda: o FlowBox realiza os 193 cards de uma vez, e
-    // manter todas as texturas 500x281 decodificadas custa ~108 MB privados.
-    // Só os cards perto da viewport mantêm imagem carregada; o resto solta.
-    let wire_lazy_thumbs = |scroll: &ScrolledWindow, registry: Rc<RefCell<Vec<CardMeta>>>| {
+    // Miniaturas sob demanda: o FlowBox realiza os cards de uma vez, e manter
+    // todas as texturas 500x281 decodificadas custa ~108 MB privados.
+    // compute_point(..., &scroll) já devolve Y relativo à viewport visível
+    // (sem somar vadjustment.value()), mantendo carregado só o entorno da tela.
+    let wire_lazy_thumbs = |scroll: &ScrolledWindow, registry: Rc<RefCell<Vec<CardMeta>>>| -> Rc<dyn Fn()> {
         let sync: Rc<dyn Fn()> = {
             let scroll = scroll.clone();
             Rc::new(move || {
@@ -1926,27 +1927,32 @@ fn build_ui(app: &Application) {
                 if viewport <= 1.0 {
                     return;
                 }
-                let adjustment = scroll.vadjustment();
-                let top = adjustment.value();
-                let margin = viewport * 0.5;
-                let low = top - margin;
-                let high = top + viewport + margin;
-                let Some(flowbox) = scroll.child() else {
-                    return;
-                };
+                let margin = viewport * 0.75;
+                let low = -margin;
+                let high = viewport + margin;
                 for meta in registry.borrow().iter() {
                     let Some(point) = meta
                         .child
-                        .compute_point(&flowbox, &gtk4::graphene::Point::new(0.0, 0.0))
+                        .compute_point(&scroll, &gtk4::graphene::Point::new(0.0, 0.0))
                     else {
                         continue;
                     };
                     let y = point.y() as f64;
-                    let bottom = y + meta.child.height() as f64;
+                    let mut h = meta.child.height() as f64;
+                    if h <= 1.0 {
+                        h = (THUMB_H + 34) as f64;
+                    }
+                    let bottom = y + h;
                     let near = meta.child.is_visible() && bottom >= low && y <= high;
                     let loaded = meta.pic.paintable().is_some();
                     if near && !loaded {
-                        meta.pic.set_filename(Some(&meta.thumb));
+                        if let Ok(pb) = Pixbuf::from_file(&meta.thumb) {
+                            #[allow(deprecated)]
+                            let tex = gdk::Texture::for_pixbuf(&pb);
+                            meta.pic.set_paintable(Some(&tex));
+                        } else {
+                            meta.pic.set_filename(Some(&meta.thumb));
+                        }
                     } else if !near && loaded {
                         meta.pic.set_paintable(None::<&gdk::Paintable>);
                     }
@@ -1961,14 +1967,18 @@ fn build_ui(app: &Application) {
             let sync = Rc::clone(&sync);
             scroll.connect_map(move |_| sync());
         }
-        glib::timeout_add_local(std::time::Duration::from_millis(300), move || {
-            sync();
-            glib::ControlFlow::Continue
-        });
+        {
+            let sync = Rc::clone(&sync);
+            glib::timeout_add_local(std::time::Duration::from_millis(200), move || {
+                sync();
+                glib::ControlFlow::Continue
+            });
+        }
+        sync
     };
-    wire_lazy_thumbs(&static_scroll, Rc::clone(&static_registry));
-    wire_lazy_thumbs(&live_scroll, Rc::clone(&live_registry));
-    wire_lazy_thumbs(&wa_scroll, Rc::clone(&wa_registry));
+    let sync_static = wire_lazy_thumbs(&static_scroll, Rc::clone(&static_registry));
+    let sync_live = wire_lazy_thumbs(&live_scroll, Rc::clone(&live_registry));
+    let sync_wa = wire_lazy_thumbs(&wa_scroll, Rc::clone(&wa_registry));
 
     let static_reg_filter = Rc::clone(&static_registry);
     let live_reg_filter = Rc::clone(&live_registry);
@@ -1990,6 +2000,7 @@ fn build_ui(app: &Application) {
                 let matches_c = cat == "Todos" || meta.category == cat;
                 meta.child.set_visible(matches_q && matches_c);
             }
+            sync_static();
         } else if tab == "live" {
             let cat = live_cat_rc.borrow().clone();
             for meta in live_reg_filter.borrow().iter() {
@@ -2002,6 +2013,7 @@ fn build_ui(app: &Application) {
                 };
                 meta.child.set_visible(matches_q && matches_c);
             }
+            sync_live();
         } else if tab == "wa" {
             let filter = wa_filter_rc.borrow().clone();
             for meta in wa_reg_filter.borrow().iter() {
@@ -2013,6 +2025,7 @@ fn build_ui(app: &Application) {
                 };
                 meta.child.set_visible(matches_q && matches_f);
             }
+            sync_wa();
         }
     });
 
