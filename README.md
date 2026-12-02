@@ -323,6 +323,14 @@ soberano-dotfiles/
 
 ---
 
+## Licença
+
+O código deste repositório está sob a **MIT** — use, modifique e redistribua, inclusive comercialmente, mantendo o aviso de copyright. O texto completo está em [`LICENSE`](LICENSE).
+
+As imagens em `wallpapers/` são de terceiros e não fazem parte da licença: continuam pertencendo a quem as criou.
+
+---
+
 <p align="center">
   <b>Soberano Dotfiles</b> • Arquitetura de Elite para Arch Linux & CachyOS
 </p>
