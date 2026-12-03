@@ -10,4 +10,9 @@ SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
 if [ -x "${SCRIPT_DIR}/soberano-keybinds-rs" ]; then
     exec "${SCRIPT_DIR}/soberano-keybinds-rs"
 fi
-exec python3 "${SCRIPT_DIR}/HyprKeybindsHUD.py"
+if [ -x "${SCRIPT_DIR}/../tools/build.sh" ]; then
+    bash "${SCRIPT_DIR}/../tools/build.sh" --only soberano-keybinds-rs --no-sudo >/dev/null 2>&1 || true
+    [ -x "${SCRIPT_DIR}/soberano-keybinds-rs" ] && exec "${SCRIPT_DIR}/soberano-keybinds-rs"
+fi
+notify-send -u critical -a "Soberano Keybinds" "Binário ausente" "Execute tools/build.sh --only soberano-keybinds-rs" 2>/dev/null || true
+exit 1

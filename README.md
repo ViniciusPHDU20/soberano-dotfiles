@@ -43,7 +43,7 @@ Cada bundle traz um conjunto próprio de 10 sons sintetizados — não é o mesm
 | `shot` | screenshot |
 | `lock` | lock de sessão |
 
-O daemon nativo em Rust (`scripts/soberano-soundd-rs`, com fallback automático para `soberano-soundd.py`) lê o estado direto do socket de comando do Hyprland a 10 Hz — **0,0% CPU em idle**, **0,6 MB privados (2,6 MB RSS)** — sem `hyprctl` por tick, sem Python residente e sem `fork/exec` de shell por evento. Eventos ambientes se calam sobre janela em fullscreen (jogo ou vídeo); ações explícitas (volume, mute, screenshot, lock) sempre respondem. A reprodução tenta `pw-play` → `paplay` → `ffplay`, então sobrevive a um `libsndfile` sem Opus. Ajustes: `SOBERANO_SOUND_VOLUME` (0–1, padrão `0.55`) e `SOBERANO_SOUND_DEBOUNCE` (ms, padrão `110`). O pack é regerado e normalizado (EBU R128 `loudnorm`) por `scripts/soberano-sounds-gen.sh`.
+O daemon nativo em Rust (`scripts/soberano-soundd-rs`) lê o estado direto do socket de comando do Hyprland a 10 Hz — **0,0% CPU em idle**, **0,6 MB privados (2,6 MB RSS)** — sem `hyprctl` por tick, sem Python residente e sem `fork/exec` de shell por evento. Eventos ambientes se calam sobre janela em fullscreen (jogo ou vídeo); ações explícitas (volume, mute, screenshot, lock) sempre respondem. A reprodução tenta `pw-play` → `paplay` → `ffplay`, então sobrevive a um `libsndfile` sem Opus. Ajustes: `SOBERANO_SOUND_VOLUME` (0–1, padrão `0.55`) e `SOBERANO_SOUND_DEBOUNCE` (ms, padrão `110`). O pack é regerado e normalizado (EBU R128 `loudnorm`) por `scripts/soberano-sounds-gen.sh`.
 
 Controle: `Super + Alt + M` abre o menu, ou `soberano-sounds` no terminal — `volume <0-100>`, `on`, `off`, `toggle`, `test`, `reset`. As preferências ficam em `~/.config/soberano/sound.conf` (volume e `enabled`), sobrevivem a reboot e não dependem de variável de ambiente; `SOBERANO_SOUND_VOLUME` continua tendo precedência para testes pontuais.
 
@@ -254,7 +254,7 @@ O instalador configura opcionalmente o **Soberano Auto-Updater**, mantendo a má
 - **Overrides à prova de atualização (`config/hypr/config/user_binds.lua`, `user_variables.lua`, `user_rules.lua`)**: arquivos opcionais ignorados pelo Git e carregados pelo `hyprland.lua` após os padrões. Ideal para clientes personalizarem atalhos ou apps sem risco de conflito no `soberano-update`.
 - **`config/hypr/config/variables.lua`**: define os programas padrão abertos pelos atalhos (`TERMINAL`, `FILE_MANAGER`, `BROWSER`, `EDITOR`, `CALCULATOR`, `LAUNCHER`) e `NUM_WPM`.
 - **`config/hypr/config/inputs.lua`**: layout do teclado (`kb_layout`), perfil de mouse (`accel_profile`) e gestos de touchpad (`hl.gesture`).
-- **`config/hypr/hud/index.html`**: o HUD visual (`Super + H` / `Super + K`) usa cards HTML estáticos; ao alterar combinações em `binds.lua`, atualize também esse arquivo (e a tabela acima) para manter o guia sincronizado.
+- **`tools/soberano-keybinds-rs`**: o HUD visual (`Super + H` / `Super + K`) é um binário nativo em Rust + GTK4 (`gtk4-layer-shell`); ao alterar combinações em `binds.lua`, atualize também o catálogo em `tools/soberano-keybinds-rs/src/main.rs` (e a tabela acima).
 
 ---
 
@@ -317,7 +317,6 @@ soberano-dotfiles/
 │   ├── soberano-sounds-gen.sh    # Gerador do pack de 150 sons (sox + loudnorm + Opus 32 kbps mono)
 │   ├── soberano-sound.sh         # Reprodutor de um evento do tema ativo (debounce + guarda fullscreen)
 │   ├── soberano-soundd-rs        # Daemon nativo em Rust (socket .socket.sock + D-Bus)
-│   ├── soberano-soundd.py        # Fallback em Python do daemon de sons
 │   ├── soberano-boot-sound.sh    # Chime de login do tema ativo (espera o PipeWire responder)
 │   ├── soberano-sound-ctl.sh     # volume / on / off / teste (comando soberano-sounds)
 │   ├── soberano-sound-menu.sh    # Menu Fuzzel do controle de sons
@@ -327,7 +326,7 @@ soberano-dotfiles/
 │   ├── HyprAnimationsSelector.sh # Perfis de física e animações
 │   ├── GameMode.sh               # Modo de baixa latência para jogos
 │   └── KeyBinds.sh               # HUD de atalhos interativo
-├── tools/                  # 5 crates Rust, um README por crate + índice em tools/README.md
+├── tools/                  # 10 crates Rust, um README por crate + índice em tools/README.md
 ├── migrations/             # Migrações versionadas, idempotentes, com estado por máquina (0001–0003)
 ├── sounds/
 │   └── themes/             # 15 packs × 10 eventos (.opus 48 kHz mono, loudnorm, 664 KB)

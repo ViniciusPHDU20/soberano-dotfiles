@@ -1,0 +1,6 @@
+# Mark generated/upstream schemas and shell completions so GitHub Linguist
+# reflects the real codebase (Rust, Shell, Lua, GLSL).
+config/wayle/schema.json linguist-generated=true
+config/wayle/themes/schema.json linguist-generated=true
+config/fish/completions/*.fish linguist-generated=true
+tools/**/Cargo.lock linguist-generated=true

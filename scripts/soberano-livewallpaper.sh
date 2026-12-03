@@ -330,8 +330,6 @@ apply_live() {
     # Spawn dynamic focus & workspace audio watcher as a systemd user unit
     if [ -x "$HOME/dotfiles/scripts/soberano-wallpaper-watcher-rs" ]; then
         systemd-run --user --unit=soberano-wallpaper-watcher "$HOME/dotfiles/scripts/soberano-wallpaper-watcher-rs" >/dev/null 2>&1
-    else
-        systemd-run --user --unit=soberano-wallpaper-watcher python3 "$HOME/dotfiles/scripts/soberano-wallpaper-watcher.py" >/dev/null 2>&1
     fi
 
     echo "$target" > "$STATE_FILE"
