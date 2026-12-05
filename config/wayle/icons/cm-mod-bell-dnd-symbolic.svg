@@ -1,0 +1,5 @@
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- Notifications DND: Muted bell crossed cleanly by diagonal silence bar -->
+  <path fill="currentColor" d="M5.4 12.4V10.2C5.4 6.6 7.3 3.9 10.4 3.2C10.6 2.5 11.2 2.0 12.0 2.0C12.8 2.0 13.4 2.5 13.6 3.2C14.8 3.5 15.8 4.1 16.6 4.9L15.1 6.4C14.3 5.4 13.3 4.8 12.0 4.8C8.9 4.8 7.3 7.0 7.3 10.3V13.8L5.4 12.4ZM18.6 8.2V14.8L20.8 17.4V18.6H8.6L10.4 16.8H17.8L16.7 15.5V10.1L18.6 8.2ZM9.4 19.6H14.6A2.6 2.6 0 0 1 9.4 19.6Z"/>
+  <path fill="currentColor" d="M3.0 19.6L19.6 3.0L21.0 4.4L4.4 21.0L3.0 19.6Z"/>
+</svg>

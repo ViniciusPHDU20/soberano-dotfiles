@@ -1,3 +1,6 @@
-<svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
-  <path d="M9.5 1L3 9H7.6L6.3 15L13 7H8.4L9.5 1ZM1.5 4.5H4.2V6H1.5V4.5ZM11.8 10H14.5V11.5H11.8V10Z" fill="currentColor"/>
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- Cyberpunk Glow: Chamfered octagon cage + split cyber-bolt + neural PCB trace nodes -->
+  <path fill="currentColor" d="M6.8 2.2H17.2L21.8 6.8V10.2H20.2V7.45L16.55 3.8H7.45L3.8 7.45V10.2H2.2V6.8L6.8 2.2ZM2.2 13.8H3.8V16.55L7.45 20.2H16.55L20.2 16.55V13.8H21.8V17.2L17.2 21.8H6.8L2.2 17.2V13.8Z"/>
+  <path fill="currentColor" d="M13.6 4.8L6.6 13.1H11.4L9.7 19.2L17.4 10.7H12.4L13.6 4.8Z"/>
+  <path fill="currentColor" fill-rule="evenodd" d="M1.5 11.4H5.4A1.4 1.4 0 1 1 5.4 12.6H1.5V11.4ZM18.6 11.4H22.5V12.6H18.6A1.4 1.4 0 1 1 18.6 11.4ZM6.6 12A0.7 0.7 0 1 0 8 12A0.7 0.7 0 1 0 6.6 12Z"/>
 </svg>

@@ -1,0 +1,6 @@
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- CPU: Chamfered processor die with recessed core cavity and edge pin buses -->
+  <path fill="currentColor" fill-rule="evenodd" d="M6.4 4.5H17.6L19.5 6.4V17.6L17.6 19.5H6.4L4.5 17.6V6.4L6.4 4.5ZM7.6 7.0L7.0 7.6V16.4L7.6 17.0H16.4L17.0 16.4V7.6L16.4 7.0H7.6Z"/>
+  <path fill="currentColor" fill-rule="evenodd" d="M9.0 9.0H15.0V15.0H9.0V9.0ZM12.0 10.3L10.3 12.0L12.0 13.7L13.7 12.0L12.0 10.3Z"/>
+  <path fill="currentColor" d="M8.0 1.4H9.6V3.8H8.0V1.4ZM11.2 1.4H12.8V3.8H11.2V1.4ZM14.4 1.4H16.0V3.8H14.4V1.4ZM8.0 20.2H9.6V22.6H8.0V20.2ZM11.2 20.2H12.8V22.6H11.2V20.2ZM14.4 20.2H16.0V22.6H14.4V20.2ZM1.4 8.0H3.8V9.6H1.4V8.0ZM1.4 11.2H3.8V12.8H1.4V11.2ZM1.4 14.4H3.8V16.0H1.4V14.4ZM20.2 8.0H22.6V9.6H20.2V8.0ZM20.2 11.2H22.6V12.8H20.2V11.2ZM20.2 14.4H22.6V16.0H20.2V14.4Z"/>
+</svg>

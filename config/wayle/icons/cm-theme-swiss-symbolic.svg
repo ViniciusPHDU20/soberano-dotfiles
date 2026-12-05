@@ -1,3 +1,8 @@
-<svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
-  <path d="M2 2H7V7H2V2ZM9 2H14V7H9V2ZM2 9H7V14H2V9ZM10.8 9H12.2V10.8H14V12.2H12.2V14H10.8V12.2H9V10.8H10.8V9Z" fill="currentColor"/>
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- Swiss Editorial: Print crop marks + Bauhaus asymmetric block, hollow precision circle, cross & baseline rule -->
+  <path fill="currentColor" d="M1.5 1.5H4.8V2.6H2.6V4.8H1.5V1.5ZM19.2 1.5H22.5V4.8H21.4V2.6H19.2V1.5ZM1.5 19.2H2.6V21.4H4.8V22.5H1.5V19.2ZM21.4 19.2H22.5V22.5H19.2V21.4H21.4V19.2Z"/>
+  <path fill="currentColor" d="M4.2 4.2H11.2V11.2H4.2V4.2Z"/>
+  <path fill="currentColor" fill-rule="evenodd" d="M16.3 4.2A3.5 3.5 0 1 0 19.8 7.7A3.5 3.5 0 0 0 16.3 4.2ZM16.3 5.7A2.0 2.0 0 1 1 14.3 7.7A2.0 2.0 0 0 1 16.3 5.7Z"/>
+  <path fill="currentColor" d="M15.2 12.8H17.4V15.2H19.8V17.4H17.4V19.8H15.2V17.4H12.8V15.2H15.2V12.8Z"/>
+  <path fill="currentColor" d="M4.2 12.8H11.2V14.2H4.2V12.8ZM4.2 15.6H9.4V17.0H4.2V15.6ZM4.2 18.4H11.2V19.8H4.2V18.4Z"/>
 </svg>

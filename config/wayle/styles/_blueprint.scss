@@ -1,0 +1,186 @@
+// ==============================================================================
+// Soberano Blueprint Cyanotype — Custom Wayle CAD Carimbo Override (Preset 19)
+// Dynamically imported into index.scss only while Preset 19 is active.
+// ==============================================================================
+
+.bar.bottom {
+  background-color: color-mix(in srgb, #071b38 56%, transparent);
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      color-mix(in srgb, var(--accent) 56%, transparent) 0px,
+      color-mix(in srgb, var(--accent) 56%, transparent) 1px,
+      transparent 1px,
+      transparent 40px
+    ),
+    repeating-linear-gradient(
+      to right,
+      color-mix(in srgb, var(--accent) 24%, transparent) 0px,
+      color-mix(in srgb, var(--accent) 24%, transparent) 1px,
+      transparent 1px,
+      transparent 8px
+    );
+  background-size: 100% 6px, 100% 3px;
+  background-position: top left, top left;
+  background-repeat: no-repeat;
+  border: 1px solid color-mix(in srgb, var(--accent) 58%, transparent);
+  border-radius: 0px;
+  outline: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+  outline-offset: 2px;
+  font-family: var(--font-mono);
+}
+
+.bar.bottom .bar-section {
+  margin-top: 7px;
+  margin-bottom: 3px;
+}
+
+.bar.bottom .bar-section.bar-left {
+  margin-left: 4px;
+}
+
+.bar.bottom .bar-section.bar-right {
+  margin-right: 4px;
+}
+
+.bar.bottom .bar-group {
+  background-color: color-mix(in srgb, #0b2448 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
+  border-radius: 0px;
+  padding: 0px 2px;
+}
+
+.bar.bottom menubutton.bar-button > button.toggle {
+  border-radius: 0px;
+  padding: 2px 6px;
+  transition: background-color 120ms ease;
+}
+
+.bar.bottom menubutton.bar-button:hover > button.toggle {
+  background-color: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.bar.bottom menubutton.bar-button .bar-button-label {
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.bar.bottom menubutton.bar-button > button.toggle image {
+  color: var(--accent);
+}
+
+// ----------------------------------------------------------------- Index -----
+.bar.bottom menubutton.bp-compass > button.toggle {
+  background-color: color-mix(in srgb, var(--accent) 14%, transparent);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--accent) 18%, transparent) 0px,
+    color-mix(in srgb, var(--accent) 18%, transparent) 1px,
+    transparent 1px,
+    transparent 6px
+  );
+  border-right: 1px solid color-mix(in srgb, var(--accent) 52%, transparent);
+  padding: 2px 8px;
+}
+
+.bar.bottom #bp-index .workspaces {
+  background-color: transparent;
+  padding: 0px 2px;
+}
+
+.bar.bottom #bp-index .workspace {
+  border-radius: 0px;
+  border-right: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
+  padding: 0px 3px;
+}
+
+.bar.bottom #bp-index .workspace:last-child {
+  border-right: none;
+}
+
+.bar.bottom #bp-index .workspace .workspace-label {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.bar.bottom #bp-index .workspace.empty {
+  opacity: 0.34;
+}
+
+.bar.bottom #bp-index .workspace.occupied:not(.active) {
+  box-shadow: inset 0 2px 0 0 color-mix(in srgb, var(--accent) 44%, transparent);
+}
+
+.bar.bottom #bp-index .workspace.active {
+  background-color: color-mix(in srgb, var(--accent) 18%, transparent);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--accent) 16%, transparent) 0px,
+    color-mix(in srgb, var(--accent) 16%, transparent) 1px,
+    transparent 1px,
+    transparent 5px
+  );
+  box-shadow: inset 0 -2px 0 0 var(--accent);
+}
+
+// ------------------------------------------------------------- Viewport CAD ---
+.bar.bottom #bp-viewport {
+  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+}
+
+.bar.bottom menubutton.bp-cadgeo > button.toggle {
+  border-right: 1px dashed color-mix(in srgb, var(--accent) 42%, transparent);
+  background-color: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.bar.bottom menubutton.bp-cadgeo .bar-button-label {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.bar.bottom menubutton.bp-title .bar-button-label {
+  color: var(--fg-default);
+  font-weight: 600;
+}
+
+// ------------------------------------------------------------ Oscillograph ---
+.bar.bottom #bp-scope {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  padding: 0px 8px;
+}
+
+// --------------------------------------------------------------- Carimbo -----
+.bar.bottom #bp-carimbo > .module + .module,
+.bar.bottom #bp-carimbo > .bar-item + .bar-item {
+  border-left: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+.bar.bottom #bp-carimbo .bar-container {
+  background-color: transparent;
+  border-radius: 0px;
+}
+
+.bar.bottom #bp-stamp {
+  background-color: color-mix(in srgb, var(--accent) 14%, transparent);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--accent) 14%, transparent) 0px,
+    color-mix(in srgb, var(--accent) 14%, transparent) 1px,
+    transparent 1px,
+    transparent 6px
+  );
+  border-color: color-mix(in srgb, var(--accent) 68%, transparent);
+  border-left-width: 2px;
+  box-shadow: inset 3px 0 0 0 color-mix(in srgb, var(--accent) 28%, transparent);
+  padding-left: 4px;
+}
+
+.bar.bottom #bp-stamp > .module + .module {
+  border-left: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.bar.bottom #bp-stamp .bp-clock .bar-button-label {
+  font-weight: 800;
+  color: var(--fg-default);
+}

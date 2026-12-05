@@ -25,7 +25,7 @@ O Soberano Dotfiles foi desenvolvido com um motor de temas responsivo integrado 
 | <img src="assets/screenshots/tema-archipelago-float.webp" width="100%"> | <img src="assets/screenshots/tema-macos-dock.webp" width="100%"> |
 
 > [!TIP]
-> **São 15 bundles completos; as seis capturas acima são da sessão real, sem mockup.**
+> **São 16 bundles completos; as seis capturas acima são da sessão real, sem mockup.**
 > Alterne com **`Super + Ctrl + B`** ou **`soberano-theme`** no terminal. Cada bundle aplica o wallpaper correspondente de `wallpapers/`, a geometria da barra do Wayle, o esquema do Matugen, os shaders GLSL, o perfil de animação e o pack de sons — de uma vez, em menos de um segundo.
 
 ### Som interativo por tema
@@ -67,7 +67,7 @@ No login, o bundle ativo toca a própria assinatura (`theme.opus`) uma vez, depo
 
 ## Ferramentas Nativas
 
-| Seletor de temas (15 bundles) | Seletor de wallpapers (193 itens) |
+| Seletor de temas (16 bundles) | Seletor de wallpapers (193 itens) |
 | :---: | :---: |
 | <img src="assets/screenshots/ferramenta-temas.webp" width="100%"> | <img src="assets/screenshots/ferramenta-wallpapers.webp" width="100%"> |
 
@@ -92,8 +92,8 @@ As três telas acima são nativas em GTK4/Fuzzel: `soberano-theme.sh` (fuzzel), 
   - Notificações de desktop nativas (`notify-send`) informando novas revisões aplicadas.
   - Comando direto `soberano-update` no terminal.
 - **Wayle Desktop Shell (Rust)**:
-  - 15 bundles visuais completos alternáveis instantaneamente via `Super + Ctrl + B` (Floating Pill, Cyber Blade, Dynamic Island, macOS Dock, Audiophile Soundstage, etc.).
-  - 18 presets de geometria da barra via `WayleBarPresetSelect.sh`, do Floating Pill ao Cockpit Split Dual-Surface; o preset 18 sobe a barra inferior nativa `soberano-cockpit-bar-rs`.
+  - 16 bundles visuais completos alternáveis instantaneamente via `Super + Ctrl + B` (Floating Pill, Cyber Blade, Dynamic Island, Blueprint Cyanotype, etc.).
+  - 19 presets de geometria da barra via `WayleBarPresetSelect.sh`, do Floating Pill ao Cockpit Split Dual-Surface e Drafting Title-Block; o preset 18 sobe a barra inferior nativa `soberano-cockpit-bar-rs`.
 - **Overview Nativo de Workspaces**:
   - `Super + A` abre um grid GTK4 + layer-shell com miniaturas ao vivo (`ext-image-copy-capture`), arrasto de janelas entre workspaces e navegação por teclado — código próprio em `tools/soberano-overview-rs`.
 - **Material You Engine (Matugen)**:
@@ -120,14 +120,16 @@ O Wayle é um projeto upstream — [`wayle-rs/wayle`](https://github.com/wayle-r
 - **`wallpaper-picker-rs` (Super + W)**: Seletor de papéis de parede ultrarrápido com renderização assíncrona de miniaturas na GPU e extração instantânea via Matugen.
 - **`display-picker-rs` (Super + M)**: Gerenciador gráfico de monitores, resoluções, taxas de atualização (Hz) e escala HiDPI. Utiliza `gtk4::WindowHandle` integrado à GPU do Hyprland, eliminando qualquer atraso de arrasto do cursor (movimentação 1:1 com latência zero).
 - **`soberano-cockpit-bar-rs` (Preset 18)**: Barra inferior GTK4 `layer-shell` do bundle Cockpit Split Dual-Surface — relógio com calendário, notificações, volume e rede em ilhas. Sobe e desce junto com o preset 18 e herda a paleta do Matugen via `~/.config/gtk-4.0/gtk.css`, sem extração de cor própria.
+- **`soberano-draft-ruler-rs` (Preset 19 — Blueprint Cyanotype)**: Régua vetorial em GTK4 `layer-shell` + Cairo no topo da tela (com pass-through de ponteiro e stream `--watch-geo`) que desenha escala calibrada em pixels e cotas CAD vivas para a janela em foco via `.socket.sock`/`.socket2.sock`.
+- **`soberano-theme-hud-rs` (Motor Cairo por Tema)**: Binário unificado `--hud <modo>` / `--watch <modo>` para os decks vetoriais, selo *Hanko* flutuante, linha TTY mainframe, cabeçalho editorial suíço e asas corona dos demais bundles.
 - **`soberano-soundd-rs` (Daemon de Som)**: Daemon residente em Rust puro (`0,6 MB` privados / `2,6 MB` RSS) que monitora `.socket.sock` do Hyprland e notificações D-Bus em thread dedicada, com debounce e guarda de tela cheia em memória.
 - **`soberano-keybinds-rs` (Super + K / H / ?)**: HUD interativo de atalhos em Rust + GTK4 + `gtk4-layer-shell`, substituindo a antiga camada PyQt6 + Chromium WebEngine com busca instantânea, abas por categoria e fechamento por `Esc` ou clique fora.
 - **`soberano-hardware-menu-rs` (Popover CPU/RAM/Disco)**: Popover de telemetria em Rust + GTK4 que lê `/proc` e `statvfs` diretamente sem forks de subprocesso, com toggle via socket Unix e paleta do Matugen.
 - **`soberano-wallpaper-watcher-rs` (Auto-Mute Live Wallpaper)**: Daemon enxuto em Rust que monitora o foco/fullscreen do Hyprland via `.socket.sock` e `.socket2.sock` sem polling de `hyprctl`.
-- **`soberano-dashboard-rs` (Dashboard Adaptativo)**: Menu interno do dashboard em Rust + GTK4 que muda o emblema da barra, o arquétipo visual interno (Cyber HUD, Apple Control Center, Glass Crystal, Zen Editorial, Retro Mainframe), sliders de volume/player e atalhos conforme o tema ativo.
+- **`soberano-dashboard-rs` (Dashboard Adaptativo)**: Menu interno do dashboard em Rust + GTK4 que muda o emblema da barra, o arquétipo visual interno (Cyber HUD, Apple Control Center, Glass Crystal, Zen Editorial, Retro Mainframe, Drafting Sheet), sliders de volume/player e atalhos conforme o tema ativo.
 - **`soberano-sysup-rs` (Atualização & Compilação Nativa)**: Seletor gráfico (e `--cli`) que permite escolher em toda atualização entre modo rápido (`pacman`), recompilação AUR+Rust ou compilação máxima do código-fonte via `pkgctl`/`makepkg -march=native` (estilo Gentoo).
 - **Compilação Otimizada no Cliente (`target-cpu=native` + `mold`/`lld` + Anti-OOM)**: Durante a instalação via `install.sh` (perfis **Completo** ou **`--minimal`**, modo binário ou **`--source`**), os pacotes e as ferramentas são calibrados para a arquitetura/CPU real do usuário (`x86_64`, Zen 1–5, Intel, VMs ou `aarch64`) com limite seguro de threads por RAM.
-- **Organização Modular da Suíte Nativa**: Todo o código-fonte das 10 ferramentas em Rust (`display-picker-rs`, `wallpaper-picker-rs`, `soberano-cockpit-bar-rs`, `soberano-overview-rs`, `soberano-soundd-rs`, `soberano-keybinds-rs`, `soberano-hardware-menu-rs`, `soberano-wallpaper-watcher-rs`, `soberano-dashboard-rs` e `soberano-sysup-rs`) é mantido unificado em `tools/`, com um `build.sh` único e um README por crate — o índice com build, disparo e política de artefato está em [`tools/README.md`](tools/README.md).
+- **Organização Modular da Suíte Nativa**: Todo o código-fonte das 12 ferramentas em Rust (`display-picker-rs`, `wallpaper-picker-rs`, `soberano-cockpit-bar-rs`, `soberano-draft-ruler-rs`, `soberano-theme-hud-rs`, `soberano-overview-rs`, `soberano-soundd-rs`, `soberano-keybinds-rs`, `soberano-hardware-menu-rs`, `soberano-wallpaper-watcher-rs`, `soberano-dashboard-rs` e `soberano-sysup-rs`) é mantido unificado em `tools/`, com um `build.sh` único e um README por crate — o índice com build, disparo e política de artefato está em [`tools/README.md`](tools/README.md).
 - **Benchmarks Locais Reprodutíveis**: Rode `./bench/run.sh` (ou `./bench/run.sh --markdown`) para medir em tempo real Privado/PSS/RSS via `smaps_rollup`, CPU%, latência IPC do socket do Hyprland e tamanho dos binários na própria máquina.
 
 | Métrica | Tecnologias Obsoletas (Noctalia / AGS / Electron) | Arquitetura Soberano (Wayle + Rust Nativo) |
@@ -226,7 +228,7 @@ O instalador configura opcionalmente o **Soberano Auto-Updater**, mantendo a má
 | `Super + W` | Galeria de Wallpapers GTK4 (Cinema Studio / Wallpaper Animator IA) |
 | `Super + Shift + W` | Seletor de Wallpapers Animados (Steam Wallpaper Engine + Matugen) |
 | `Super + Alt + W` | Wallpaper Aleatório com Transição + Matugen |
-| `Super + Ctrl + B` | Seletor de Temas Oficiais (15 bundles: Nordic, Cyberpunk, Catppuccin, Zen...) |
+| `Super + Ctrl + B` | Seletor de Temas Oficiais (16 bundles: Nordic, Cyberpunk, Catppuccin, Blueprint...) |
 | `Super + Alt + M` | Controle dos Sons do Sistema (volume, mudo, desligar, testar) |
 | `Super + Alt + B` | Seletor de Esquemas de Cores Material You |
 | `Super + Alt + S` | Alternar Shaders GLSL de Tela (Cyberpunk, CRT, etc.) |
@@ -314,7 +316,7 @@ soberano-dotfiles/
 │   ├── soberano-livewallpaper.sh # Motor de Live Wallpapers (Steam Wallpaper Engine + Matugen)
 │   ├── soberano-hw-lib.sh        # Camada de hardware compartilhada (governor, EPP, tetos por núcleo, GPU)
 │   ├── soberano-power-profile.sh # Perfis de energia eco / balanced / compute / game
-│   ├── soberano-sounds-gen.sh    # Gerador do pack de 150 sons (sox + loudnorm + Opus 32 kbps mono)
+│   ├── soberano-sounds-gen.sh    # Gerador do pack de 160 sons (sox + loudnorm + Opus 32 kbps mono)
 │   ├── soberano-sound.sh         # Reprodutor de um evento do tema ativo (debounce + guarda fullscreen)
 │   ├── soberano-soundd-rs        # Daemon nativo em Rust (socket .socket.sock + D-Bus)
 │   ├── soberano-boot-sound.sh    # Chime de login do tema ativo (espera o PipeWire responder)
@@ -322,14 +324,14 @@ soberano-dotfiles/
 │   ├── soberano-sound-menu.sh    # Menu Fuzzel do controle de sons
 │   ├── WallpaperSelect.sh        # Seletor de Wallpaper Estático + Matugen
 │   ├── MatugenSchemeSelect.sh    # Seletor de Esquemas de Cores
-│   ├── WayleBarPresetSelect.sh   # Seletor dos 18 presets da barra (Cockpit no 18)
+│   ├── WayleBarPresetSelect.sh   # Seletor dos 19 presets da barra (Cockpit 18, Title-Block 19)
 │   ├── HyprAnimationsSelector.sh # Perfis de física e animações
 │   ├── GameMode.sh               # Modo de baixa latência para jogos
 │   └── KeyBinds.sh               # HUD de atalhos interativo
-├── tools/                  # 10 crates Rust, um README por crate + índice em tools/README.md
+├── tools/                  # 12 crates Rust, um README por crate + índice em tools/README.md
 ├── migrations/             # Migrações versionadas, idempotentes, com estado por máquina (0001–0003)
 ├── sounds/
-│   └── themes/             # 15 packs × 10 eventos (.opus 48 kHz mono, loudnorm, 664 KB)
+│   └── themes/             # 16 packs × 10 eventos (.opus 48 kHz mono, loudnorm, 708 KB)
 ├── wallpapers/             # Biblioteca curada de papéis de parede dinâmicos (.webp)
 └── install.sh              # Instalador TUI Gentoo-Style com autoprobing
 ```

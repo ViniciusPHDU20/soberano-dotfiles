@@ -1,0 +1,41 @@
+// Theme 12 / Preset 15 — Retro Terminal: CRT scanline matrix & mainframe phosphor frame
+.bar.top {
+  background-color: color-mix(in srgb, #050a06 94%, transparent);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--accent) 10%, transparent) 0px,
+    color-mix(in srgb, var(--accent) 10%, transparent) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  border: 2px solid var(--accent);
+  outline: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  outline-offset: -4px;
+  font-family: var(--font-mono);
+}
+
+.bar.top menubutton.bar-button > button.toggle {
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
+}
+.bar.top menubutton.bar-button > button.toggle image {
+  color: var(--accent);
+}
+.bar.top menubutton.bar-button:hover > button.toggle {
+  background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.bar.top .workspaces {
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+}
+.bar.top .workspace.active {
+  background-color: var(--accent);
+}
+.bar.top .workspace.active .workspace-label {
+  color: #050a06;
+  font-weight: 800;
+}
+
+.bar.top menubutton.retro-tty .bar-button-label {
+  color: var(--accent);
+  font-weight: 800;
+}

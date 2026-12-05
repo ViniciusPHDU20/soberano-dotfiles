@@ -1,0 +1,6 @@
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- Updates: Dual chamfered orbital arrows around an Arch/package core prism -->
+  <path fill="currentColor" d="M12.0 2.2A9.8 9.8 0 0 1 20.6 7.4L22.2 5.8V11.2H16.8L18.8 9.2A7.5 7.5 0 0 0 5.4 8.2L3.5 6.8A9.8 9.8 0 0 1 12.0 2.2Z"/>
+  <path fill="currentColor" d="M12.0 21.8A9.8 9.8 0 0 1 3.4 16.6L1.8 18.2V12.8H7.2L5.2 14.8A7.5 7.5 0 0 0 18.6 15.8L20.5 17.2A9.8 9.8 0 0 1 12.0 21.8Z"/>
+  <path fill="currentColor" fill-rule="evenodd" d="M12.0 7.6L15.8 9.8V14.2L12.0 16.4L8.2 14.2V9.8L12.0 7.6ZM12.0 9.6L10.0 10.8V13.2L12.0 14.4L14.0 13.2V10.8L12.0 9.6Z"/>
+</svg>

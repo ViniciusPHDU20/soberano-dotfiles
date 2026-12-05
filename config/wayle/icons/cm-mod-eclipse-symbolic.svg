@@ -1,0 +1,6 @@
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- Eclipse HUD: Outer orbital sight ring with cardinal ticks and solar crescent -->
+  <path fill="currentColor" fill-rule="evenodd" d="M12.0 4.0A8.0 8.0 0 1 1 4.0 12.0A8.0 8.0 0 0 1 12.0 4.0ZM12.0 5.8A6.2 6.2 0 1 0 18.2 12.0A6.2 6.2 0 0 0 12.0 5.8Z"/>
+  <path fill="currentColor" d="M12.2 7.2A4.8 4.8 0 0 0 8.0 9.6A4.1 4.1 0 1 1 13.4 16.6A4.8 4.8 0 0 0 12.2 7.2Z"/>
+  <path fill="currentColor" d="M11.2 1.2H12.8V3.2H11.2V1.2ZM11.2 20.8H12.8V22.8H11.2V20.8ZM1.2 11.2H3.2V12.8H1.2V11.2ZM20.8 11.2H22.8V12.8H20.8V11.2Z"/>
+</svg>

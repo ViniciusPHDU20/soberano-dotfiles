@@ -1,0 +1,50 @@
+// Theme 2 / Preset 3 — Cyberpunk Glow: full-width carbon cyber blade & neon rails
+.bar.top {
+  background-color: color-mix(in srgb, #080914 90%, transparent);
+  background-image: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--accent) 6%, transparent) 0px,
+    color-mix(in srgb, var(--accent) 6%, transparent) 1px,
+    transparent 1px,
+    transparent 8px
+  );
+  border-bottom: 2px solid var(--accent);
+  box-shadow: 0 2px 14px color-mix(in srgb, var(--accent) 32%, transparent);
+  font-family: var(--font-mono);
+}
+
+.bar.top menubutton.bar-button > button.toggle {
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  border-left: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.bar.top menubutton.bar-button > button.toggle image {
+  color: var(--accent);
+}
+.bar.top menubutton.bar-button:hover > button.toggle {
+  background-color: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: var(--accent);
+}
+
+.bar.top .workspaces {
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.bar.top .workspace {
+  border-right: 1px solid color-mix(in srgb, var(--accent) 14%, transparent);
+  padding: 0 4px;
+}
+.bar.top .workspace:last-child {
+  border-right: none;
+}
+.bar.top .workspace.active {
+  background-color: color-mix(in srgb, var(--accent) 26%, transparent);
+  box-shadow: inset 0 -2px 0 0 var(--accent), inset 0 1px 0 0 color-mix(in srgb, white 25%, transparent);
+}
+
+.bar.top menubutton.cyber-tag > button.toggle {
+  background-color: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.bar.top menubutton.cyber-tag .bar-button-label {
+  color: var(--accent);
+  font-weight: 800;
+}

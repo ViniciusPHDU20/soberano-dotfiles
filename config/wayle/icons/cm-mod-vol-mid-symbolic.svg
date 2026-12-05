@@ -1,0 +1,6 @@
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- Volume Medium: Sculpted horn enclosure + dual radiating pressure waves -->
+  <path fill="currentColor" fill-rule="evenodd" d="M2.6 8.6H7.0L12.4 4.2V19.8L7.0 15.4H2.6V8.6ZM4.4 10.4V13.6H7.6L10.5 16.0V8.0L7.6 10.4H4.4Z"/>
+  <path fill="currentColor" d="M14.8 9.0A4.5 4.5 0 0 1 14.8 15.0L13.4 13.6A2.5 2.5 0 0 0 13.4 10.4L14.8 9.0Z"/>
+  <path fill="currentColor" d="M17.8 6.4A8.0 8.0 0 0 1 17.8 17.6L16.3 16.1A5.9 5.9 0 0 0 16.3 7.9L17.8 6.4Z"/>
+</svg>

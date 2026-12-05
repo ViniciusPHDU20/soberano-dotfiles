@@ -1,0 +1,42 @@
+// Theme 11 / Preset 14 — Swiss Editorial: International Typographic Print Grid
+.bar.bottom {
+  background-color: color-mix(in srgb, var(--bg-surface) 96%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--fg-default) 45%, transparent);
+  font-family: var(--font-mono);
+}
+
+.bar.bottom .bar-item + .bar-item {
+  border-left: 1px solid color-mix(in srgb, var(--fg-default) 22%, transparent);
+}
+
+.bar.bottom menubutton.bar-button > button.toggle {
+  padding: 2px 8px;
+}
+.bar.bottom menubutton.bar-button > button.toggle image {
+  color: var(--fg-default);
+}
+
+// Iconic Swiss solid vermilion/accent square around the index emblem
+.bar.bottom menubutton.swiss-mark > button.toggle {
+  background-color: var(--accent);
+}
+.bar.bottom menubutton.swiss-mark > button.toggle image {
+  color: var(--bg-surface);
+}
+
+.bar.bottom .workspaces {
+  background-color: transparent;
+}
+.bar.bottom .workspace {
+  border-right: 1px solid color-mix(in srgb, var(--fg-default) 16%, transparent);
+  padding: 0 4px;
+}
+.bar.bottom .workspace:last-child {
+  border-right: none;
+}
+.bar.bottom .workspace.active {
+  background-color: var(--accent);
+}
+.bar.bottom .workspace.active .workspace-label {
+  color: var(--bg-surface);
+}

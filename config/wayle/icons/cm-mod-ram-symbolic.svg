@@ -1,0 +1,5 @@
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- RAM: Chamfered DIMM PCB with 3 cutout DRAM packages and edge connector bus -->
+  <path fill="currentColor" fill-rule="evenodd" d="M3.2 5.4H20.8L22.2 6.8V16.6H13.4V14.8H10.6V16.6H1.8V6.8L3.2 5.4ZM4.2 8.0V12.6H7.8V8.0H4.2ZM10.2 8.0V12.6H13.8V8.0H10.2ZM16.2 8.0V12.6H19.8V8.0H16.2Z"/>
+  <path fill="currentColor" d="M3.4 17.6H5.2V20.2H3.4V17.6ZM6.6 17.6H8.4V20.2H6.6V17.6ZM15.6 17.6H17.4V20.2H15.6V17.6ZM18.8 17.6H20.6V20.2H18.8V17.6ZM2.0 3.2H7.2V4.3H2.0V3.2ZM16.8 3.2H22.0V4.3H16.8V3.2Z"/>
+</svg>

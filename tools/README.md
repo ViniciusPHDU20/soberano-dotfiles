@@ -1,6 +1,6 @@
 # Suíte Nativa Soberano (`tools/`)
 
-Dez crates em Rust que substituem shell web, Electron, Qt WebEngine e daemons/scripts Python em runtime. Nenhum deles carrega runtime JavaScript ou Python: são binários nativos falando direto com Wayland, Hyprland, PipeWire, D-Bus e `/proc`.
+Doze crates em Rust que substituem shell web, Electron, Qt WebEngine e daemons/scripts Python em runtime. Nenhum deles carrega runtime JavaScript ou Python: são binários nativos falando direto com Wayland, Hyprland, PipeWire, D-Bus e `/proc`.
 
 | Crate | O que faz | Como é disparado | Binário publicado |
 | :--- | :--- | :--- | :--- |
@@ -8,6 +8,8 @@ Dez crates em Rust que substituem shell web, Electron, Qt WebEngine e daemons/sc
 | [`wallpaper-picker-rs`](wallpaper-picker-rs/README.md) | Cofre de wallpapers com preview, categorias e Matugen na aplicação | `Super + W` → `scripts/WallpaperSelect.sh` | `scripts/wallpaper-picker-rs` |
 | [`display-picker-rs`](display-picker-rs/README.md) | Resolução, Hz, VRR, escala e posição por monitor, com arrasto 1:1 | `Super + M` | `scripts/display-picker-rs` |
 | [`soberano-cockpit-bar-rs`](soberano-cockpit-bar-rs/README.md) | Barra inferior do preset 18 (Cockpit Split Dual-Surface) | `WayleBarPresetSelect.sh` no preset 18 | `scripts/soberano-cockpit-bar-rs` |
+| [`soberano-draft-ruler-rs`](soberano-draft-ruler-rs/README.md) | Régua CAD Cairo no topo + stream de cotas da janela (Preset 19 Blueprint) | `WayleBarPresetSelect.sh` no preset 19 | `scripts/soberano-draft-ruler-rs` |
+| [`soberano-theme-hud-rs`](soberano-theme-hud-rs/README.md) | Motor Cairo de borda/selos vetoriais e telemetry streams por tema (`--hud`/`--watch`) | `WayleBarPresetSelect.sh` + Wayle custom modules | `scripts/soberano-theme-hud-rs` |
 | [`soberano-soundd-rs`](soberano-soundd-rs/README.md) | Daemon de sons interativos (socket `.socket.sock` a 10 Hz + D-Bus) | `autostart.lua` no início da sessão | `scripts/soberano-soundd-rs` |
 | [`soberano-keybinds-rs`](soberano-keybinds-rs/README.md) | HUD interativo de atalhos em GTK4 + layer-shell com busca e abas | `Super + K` / `H` / `?` → `scripts/KeyBinds.sh` | `scripts/soberano-keybinds-rs` |
 | [`soberano-hardware-menu-rs`](soberano-hardware-menu-rs/README.md) | Popover CPU/RAM/Disco/Top Processos via `/proc` e `statvfs` | Clique CPU/RAM/Disco na barra Wayle | `scripts/soberano-hardware-menu-rs` |

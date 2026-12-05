@@ -1,0 +1,5 @@
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- Volume Muted: Sculpted horn enclosure + crisp angled cross glyph -->
+  <path fill="currentColor" fill-rule="evenodd" d="M2.2 8.6H6.6L11.8 4.2V19.8L6.6 15.4H2.2V8.6ZM4.0 10.4V13.6H7.2L10.0 16.0V8.0L7.2 10.4H4.0Z"/>
+  <path fill="currentColor" d="M15.2 8.4L17.8 11.0L20.4 8.4L21.9 9.9L19.3 12.5L21.9 15.1L20.4 16.6L17.8 14.0L15.2 16.6L13.7 15.1L16.3 12.5L13.7 9.9L15.2 8.4Z"/>
+</svg>

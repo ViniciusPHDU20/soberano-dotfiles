@@ -1,3 +1,7 @@
-<svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
-  <path d="M8 1.5A6.5 6.5 0 1 0 14.5 8A6.5 6.5 0 0 0 8 1.5ZM8 3.3A4.7 4.7 0 0 1 11.5 11.1A4.3 4.3 0 0 1 4.9 4.5A4.6 4.6 0 0 1 8 3.3Z" fill="currentColor"/>
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- Crimson Eclipse: Tactical cardinal reticle + segmented outer corona ring + eccentric lunar occultation -->
+  <path fill="currentColor" d="M11.3 1.4H12.7V4.4H11.3V1.4ZM11.3 19.6H12.7V22.6H11.3V19.6ZM1.4 11.3H4.4V12.7H1.4V11.3ZM19.6 11.3H22.6V12.7H19.6V11.3Z"/>
+  <path fill="currentColor" fill-rule="evenodd" d="M12 4.9A7.1 7.1 0 1 0 19.1 12A7.1 7.1 0 0 0 12 4.9ZM12 6.5A5.5 5.5 0 1 1 6.5 12A5.5 5.5 0 0 1 12 6.5Z"/>
+  <path fill="currentColor" d="M12 7.5A4.5 4.5 0 0 0 7.7 10.7A3.9 3.9 0 0 1 14.3 16.3A4.5 4.5 0 0 0 12 7.5Z"/>
+  <path fill="currentColor" d="M4.2 4.2L6.1 6.1L5.2 7.0L3.3 5.1L4.2 4.2ZM19.8 4.2L17.9 6.1L18.8 7.0L20.7 5.1L19.8 4.2ZM4.2 19.8L6.1 17.9L5.2 17.0L3.3 18.9L4.2 19.8ZM19.8 19.8L17.9 17.9L18.8 17.0L20.7 18.9L19.8 19.8Z"/>
 </svg>

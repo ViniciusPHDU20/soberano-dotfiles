@@ -96,17 +96,17 @@ if [ -z "$theme" ]; then
     fallback_slugs=(nordic-slate cyberpunk-glow catppuccin-velvet japanese-minimalist
                     everforest-mist crimson-eclipse aurora-soundstage tokyo-sakura
                     glassmorphism-frost rog-cyber-hud swiss-editorial retro-terminal
-                    archipelago-float macos-dock stealth-dark)
+                    archipelago-float macos-dock stealth-dark blueprint-cyanotype)
     id="$(cat "${CACHE_DIR}/soberano_active_theme.txt" 2>/dev/null || echo 1)"
     case "$id" in ''|*[!0-9]*) id=1 ;; esac
-    if [ "$id" -lt 1 ] || [ "$id" -gt 15 ]; then id=1; fi
+    if [ "$id" -lt 1 ] || [ "$id" -gt "${#fallback_slugs[@]}" ]; then id=1; fi
     theme="${fallback_slugs[$((id - 1))]}"
 fi
 [ -n "$theme" ] || theme="nordic-slate"
 
 sound="${SOUNDS_DIR}/${theme}/${event}.opus"
 # O chime de boot é a própria assinatura do bundle: um arquivo por tema já
-# existe, então não há 15 assets novos só para o login.
+# existe, então não há assets extras só para o login.
 if [ ! -f "$sound" ] && [ "$event" = "boot" ]; then
     sound="${SOUNDS_DIR}/${theme}/theme.opus"
 fi

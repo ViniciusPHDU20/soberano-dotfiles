@@ -1,0 +1,25 @@
+// Theme 15 / Preset 5 (and 10) — Stealth Dark: zero-blur obsidian spec-ops wings
+.bar.top .bar-group {
+  background-color: color-mix(in srgb, #060709 94%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fg-default) 24%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--fg-default) 48%, transparent);
+  font-family: var(--font-mono);
+}
+
+.bar.top menubutton.bar-button > button.toggle image {
+  color: var(--fg-muted);
+}
+.bar.top menubutton.bar-button:hover > button.toggle {
+  background-color: color-mix(in srgb, var(--fg-default) 10%, transparent);
+}
+
+.bar.top .workspace {
+  border-right: 1px solid color-mix(in srgb, var(--fg-default) 10%, transparent);
+}
+.bar.top .workspace:last-child {
+  border-right: none;
+}
+.bar.top .workspace.active {
+  background-color: color-mix(in srgb, var(--fg-default) 14%, transparent);
+  box-shadow: inset 0 2px 0 0 var(--fg-default);
+}

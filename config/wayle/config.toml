@@ -2,61 +2,69 @@
 tearing-mode = false
 
 [bar]
-scale = 0.88
+scale = 0.95
 location = "top"
 exclusive = true
-inset-edge = 0.2
-inset-ends = 0.8
-padding = 0.22
-padding-ends = 0.45
-module-gap = 0.35
-bg = "bg-surface"
-background-opacity = 92
-border-location = "all"
-border-width = 1
-border-color = "border-subtle"
-rounding = "full"
-button-variant = "basic"
+inset-edge = 0.4
+inset-ends = 0.5
+padding = 0.2
+padding-ends = 0.3
+module-gap = 0.65
+bg = "transparent"
+background-opacity = 0
+border-location = "none"
+border-width = 0
+border-color = "border-accent"
+rounding = "none"
+button-variant = "block-prefix"
 button-opacity = 100
 button-bg-opacity = 90
 button-icon-size = 1.0
-button-icon-padding = 0.6
+button-icon-padding = 0.55
 button-label-size = 0.95
 button-label-weight = "semibold"
-button-label-padding = 0.8
+button-label-padding = 0.75
 button-rounding = "full"
 button-gap = 0.75
 button-border-location = "none"
 button-border-width = 0
-button-group-padding = 0.22
-button-group-module-gap = 0.35
-button-group-background = "bg-surface"
-button-group-opacity = 95
+button-group-padding = 0.2
+button-group-module-gap = 0.3
+button-group-background = "bg-elevated"
+button-group-opacity = 90
 button-group-rounding = "full"
-button-group-border-location = "none"
+button-group-border-location = "all"
 dropdown-shadow = true
 dropdown-opacity = 96
 dropdown-autohide = true
 
 shadow = "none"
-button-group-border-color = "border-accent"
+button-group-border-color = "border-subtle"
 button-group-border-width = 1
 [[bar.layout]]
 monitor = "*"
 show = true
-left = []
-center = ["hyprland-workspaces", "window-title", "custom-updates", "systray", "clock"]
-right = []
+left = ["dashboard", "hyprland-workspaces", "window-title"]
+center = ["clock", "media", "cava"]
+right = [
+    { name = "hardware", modules = ["cpu", "ram", "storage"] },
+    "weather",
+    "volume",
+    "microphone",
+    "network",
+    "custom-updates",
+    "systray",
+    "notifications"
+]
 [styling]
 scale = 1.0
-rounding = "md"
+rounding = "lg"
 theme-provider = "matugen"
 theming-monitor = "DP-2"
-matugen-scheme = "fidelity"
-matugen-contrast = 0.0
+matugen-scheme = "content"
+matugen-contrast = 0.05
 matugen-source-color = 0
 matugen-light = false
-
 [styling.palette]
 bg = "#111318"
 surface = "#1d2026"
@@ -81,7 +89,7 @@ cycling-interval-mins = 30
 
 [[wallpaper.monitors]]
 name = "*"
-wallpaper = "/home/viniciusphdu/dotfiles/wallpapers/japan-street-Dark.dynamic.webp"
+wallpaper = "/home/viniciusphdu/dotfiles/wallpapers/Fog-Forest-Everforest.webp"
 fit-mode = "fill"
 
 [osd]
@@ -93,16 +101,17 @@ margin = 120.0
 border = true
 
 [modules.dashboard]
-icon-override = "cm-beastie-symbolic"
+icon-override = "cm-theme-everforest-symbolic"
 border-show = false
 icon-color = "auto"
 icon-bg-color = "accent"
-dropdown-lock-command = "loginctl lock-session"
-dropdown-logout-command = "hyprctl dispatch exit"
+dropdown-lock-command = "bash -c '(command -v hyprlock && (pidof hyprlock || hyprlock)) || loginctl lock-session'"
+dropdown-logout-command = "hyprctl eval 'if hl.dsp and hl.dsp.exit then hl.dispatch(hl.dsp.exit()) else os.execute(\"loginctl terminate-session \" .. (os.getenv(\"XDG_SESSION_ID\") or \"\")) end'"
 dropdown-reboot-command = "systemctl reboot"
 dropdown-poweroff-command = "systemctl poweroff"
 left-click = "bash -c '$HOME/dotfiles/scripts/soberano-dashboard-rs'"
-right-click = "dropdown:dashboard"
+right-click = "bash -c '$HOME/dotfiles/scripts/soberano-dashboard-rs'"
+middle-click = "bash -c '$HOME/dotfiles/scripts/soberano-overview.sh'"
 [modules.hyprland-workspaces]
 min-workspace-count = 9
 monitor-specific = false
@@ -111,6 +120,8 @@ numbering = "absolute"
 display-mode = "label"
 urgent-show = true
 app-icons-show = true
+active-indicator = "background"
+workspace-map = {}
 [modules.window-title]
 format = "{{ title }}"
 label-max-length = 40
@@ -118,6 +129,7 @@ icon-show = true
 
 [modules.clock]
 format = "%H:%M  •  %a %d %b"
+icon-name = "cm-mod-clock-symbolic"
 icon-show = true
 icon-color = "auto"
 icon-bg-color = "accent"
@@ -131,7 +143,7 @@ icon-show = true
 icon-color = "auto"
 icon-bg-color = "accent"
 label-color = "fg-default"
-
+icon-type = "application-mapped"
 [modules.cava]
 bars = 12
 framerate = 30
@@ -141,11 +153,10 @@ bar-gap = 2
 low-cutoff = 50
 high-cutoff = 10000
 color = "accent"
-
 [modules.cpu]
 format = "{{ percent }}%"
 poll-interval-ms = 3000
-icon-name = "ld-cpu-symbolic"
+icon-name = "cm-mod-cpu-symbolic"
 icon-color = "auto"
 icon-bg-color = "accent"
 label-color = "accent"
@@ -155,7 +166,7 @@ right-click = "kitty --class float_monitor -e btop"
 [modules.ram]
 format = "{{ percent }}%"
 poll-interval-ms = 5000
-icon-name = "ld-memory-stick-symbolic"
+icon-name = "cm-mod-ram-symbolic"
 icon-color = "auto"
 icon-bg-color = "accent"
 label-color = "accent"
@@ -166,7 +177,7 @@ right-click = "kitty --class float_monitor -e btop"
 mount-point = "/"
 format = "{{ percent }}%"
 poll-interval-ms = 30000
-icon-name = "ld-hard-drive-symbolic"
+icon-name = "cm-mod-disk-symbolic"
 icon-color = "auto"
 icon-bg-color = "accent"
 label-color = "accent"
@@ -186,11 +197,15 @@ label-color = "accent"
 
 [modules.volume]
 format = "{{ percent }}%"
+level-icons = ["cm-mod-vol-low-symbolic", "cm-mod-vol-mid-symbolic", "cm-mod-vol-high-symbolic"]
+icon-muted = "cm-mod-vol-muted-symbolic"
 icon-color = "auto"
 icon-bg-color = "accent"
 label-color = "accent"
 label-show = true
 [modules.microphone]
+icon-active = "cm-mod-mic-symbolic"
+icon-muted = "cm-mod-mic-muted-symbolic"
 icon-show = true
 label-show = false
 icon-color = "auto"
@@ -198,12 +213,37 @@ icon-bg-color = "accent"
 label-color = "accent"
 
 [modules.network]
+wifi-disabled-icon = "cm-mod-wifi-off-symbolic"
+wifi-acquiring-icon = "cm-mod-wifi-acquiring-symbolic"
+wifi-offline-icon = "cm-mod-wifi-off-symbolic"
+wifi-connected-icon = "cm-mod-wifi-3-symbolic"
+wifi-signal-icons = ["cm-mod-wifi-0-symbolic", "cm-mod-wifi-1-symbolic", "cm-mod-wifi-2-symbolic", "cm-mod-wifi-3-symbolic"]
+wired-connected-icon = "cm-mod-wired-symbolic"
+wired-acquiring-icon = "cm-mod-wired-acquiring-symbolic"
+wired-disconnected-icon = "cm-mod-wired-disconnected-symbolic"
 icon-show = true
 label-show = true
 icon-color = "auto"
 icon-bg-color = "accent"
 label-color = "accent"
+[modules.netstat]
+poll-interval-ms = 2000
+interface = "auto"
+format = "↓{{ down_auto }} ↑{{ up_auto }}"
+icon-name = "cm-mod-netstat-symbolic"
+icon-color = "auto"
+icon-bg-color = "accent"
+label-color = "accent"
+label-show = true
+
+[modules.separator]
+size = 1
+length = 1.4
+color = "border-accent"
 [modules.notifications]
+icon-name = "cm-mod-bell-symbolic"
+icon-unread = "cm-mod-bell-unread-symbolic"
+icon-dnd = "cm-mod-bell-dnd-symbolic"
 icon-show = true
 label-show = true
 icon-color = "auto"
@@ -222,12 +262,65 @@ border-show = false
 id = "updates"
 command = "bash -c '$HOME/dotfiles/scripts/soberano-check-updates.sh'"
 interval-ms = 300000
-icon-name = "ld-refresh-cw-symbolic"
+icon-name = "cm-mod-updates-symbolic"
 icon-color = "auto"
 icon-bg-color = "accent"
 label-color = "accent"
 tooltip-format = "{{ tooltip }}"
-left-click = "bash -c '$HOME/dotfiles/scripts/soberano-sysup-rs'"
-right-click = "bash -c '$HOME/dotfiles/scripts/soberano-update.sh'"
+left-click = "bash -c '$HOME/dotfiles/scripts/soberano-update.sh'"
+right-click = "bash -c '$HOME/dotfiles/scripts/soberano-sysup-rs'"
+
+[[modules.custom]]
+id = "cadgeo"
+command = "$HOME/dotfiles/scripts/soberano-draft-ruler-rs --watch-geo"
+mode = "watch"
+restart-policy = "on-failure"
+format = "{{ text }}"
+tooltip-format = "{{ tooltip }}"
+icon-name = "cm-mod-cadgeo-symbolic"
+icon-color = "accent"
+icon-bg-color = "transparent"
+label-color = "accent"
+left-click = "hyprctl dispatch togglefloating"
+right-click = "bash -c '$HOME/dotfiles/scripts/soberano-overview.sh'"
+
+[[modules.custom]]
+id = "cyber"
+command = "$HOME/dotfiles/scripts/soberano-theme-hud-rs --watch cyber"
+mode = "watch"
+restart-policy = "on-failure"
+format = "{{ text }}"
+tooltip-format = "{{ tooltip }}"
+icon-name = "cm-mod-cyber-symbolic"
+icon-color = "accent"
+icon-bg-color = "transparent"
+label-color = "accent"
+left-click = "bash -c '$HOME/dotfiles/scripts/soberano-overview.sh'"
+
+[[modules.custom]]
+id = "retro"
+command = "$HOME/dotfiles/scripts/soberano-theme-hud-rs --watch retro"
+mode = "watch"
+restart-policy = "on-failure"
+format = "{{ text }}"
+tooltip-format = "{{ tooltip }}"
+icon-name = "cm-mod-retro-symbolic"
+icon-color = "accent"
+icon-bg-color = "transparent"
+label-color = "accent"
+left-click = "kitty --class float_monitor -e btop"
+
+[[modules.custom]]
+id = "eclipse"
+command = "$HOME/dotfiles/scripts/soberano-theme-hud-rs --watch eclipse"
+mode = "watch"
+restart-policy = "on-failure"
+format = "{{ text }}"
+tooltip-format = "{{ tooltip }}"
+icon-name = "cm-mod-eclipse-symbolic"
+icon-color = "accent"
+icon-bg-color = "transparent"
+label-color = "accent"
+left-click = "bash -c '$HOME/dotfiles/scripts/soberano-hardware-menu-rs'"
 
 

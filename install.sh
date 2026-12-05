@@ -471,6 +471,7 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
         "16" "Floating Archipelago (Trio de Ilhas Flutuantes • 3 Barras)" "off"
         "17" "Tactical Cyber-Blocks (4 Ilhas Quadradas • 0px Sharp)" "off"
         "18" "Cockpit Split Dual-Surface (Topo e Base • 4 Blocos)" "off"
+        "19" "Drafting Title-Block (Carimbo Técnico Inferior • 0px CAD)" "off"
     )
 
     CHOSEN_PRESET=$(dialog --colors \
@@ -1014,6 +1015,8 @@ ln -sfn "$DOTFILES_DIR/scripts/display-picker-rs" "$HOME/.local/bin/soberano-mon
 ln -sfn "$DOTFILES_DIR/scripts/display-picker-rs" "$HOME/.local/bin/monitor-select" 2>/dev/null || true
 ln -sfn "$DOTFILES_DIR/scripts/wallpaper-picker-rs" "$HOME/.local/bin/wallpaper-picker-rs" 2>/dev/null || true
 ln -sfn "$DOTFILES_DIR/scripts/soberano-cockpit-bar-rs" "$HOME/.local/bin/soberano-cockpit-bar-rs" 2>/dev/null || true
+ln -sfn "$DOTFILES_DIR/scripts/soberano-draft-ruler-rs" "$HOME/.local/bin/soberano-draft-ruler-rs" 2>/dev/null || true
+ln -sfn "$DOTFILES_DIR/scripts/soberano-theme-hud-rs" "$HOME/.local/bin/soberano-theme-hud-rs" 2>/dev/null || true
 ln -sfn "$DOTFILES_DIR/scripts/soberano-livewallpaper.sh" "$HOME/.local/bin/soberano-livewallpaper" 2>/dev/null || true
 ln -sfn "$DOTFILES_DIR/scripts/soberano-livewallpaper.sh" "$HOME/.local/bin/livewallpaper" 2>/dev/null || true
 ln -sfn "$DOTFILES_DIR/scripts/soberano-hardware-menu-rs" "$HOME/.local/bin/soberano-hardware-menu" 2>/dev/null || true
@@ -1075,7 +1078,7 @@ fi
 
 # 10.2 Precompiled Binaries Architecture Compatibility Check
 info "Verificando compatibilidade dos binários compilados na CPU..."
-for bin_name in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-overview-rs soberano-soundd-rs soberano-keybinds-rs soberano-hardware-menu-rs soberano-wallpaper-watcher-rs soberano-dashboard-rs soberano-sysup-rs; do
+for bin_name in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-draft-ruler-rs soberano-theme-hud-rs soberano-overview-rs soberano-soundd-rs soberano-keybinds-rs soberano-hardware-menu-rs soberano-wallpaper-watcher-rs soberano-dashboard-rs soberano-sysup-rs; do
     bin_path="$DOTFILES_DIR/scripts/$bin_name"
     if [ -x "$bin_path" ]; then
         rc=0
@@ -1154,7 +1157,7 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
  • \ZbSuper + D:\Zn         Lançador de Aplicativos (Fuzzel)
  • \ZbSuper + A:\Zn         Overview Nativo de Workspaces
  • \ZbSuper + W:\Zn         Galeria de Wallpapers GTK4 (Cinema Studio)
- • \ZbSuper + Ctrl + B:\Zn  Seletor de Temas Soberano (15 Bundles)
+ • \ZbSuper + Ctrl + B:\Zn  Seletor de Temas Soberano (16 Bundles)
  • \ZbSuper + Alt + B:\Zn   Esquema de Cores Matugen
  • \ZbSuper + Alt + S:\Zn   Alternar Shaders GLSL de Tela
  • \ZbSuper + M:\Zn         Gerenciador de Monitores & Hz (Display Picker)

@@ -1,0 +1,5 @@
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- CAD Geometry: Precision drafting set-square triangle + inner vernier ticks -->
+  <path fill="currentColor" fill-rule="evenodd" d="M3.0 3.0H5.4L21.0 18.6V21.0H3.0V3.0ZM5.6 7.4V18.4H16.6L5.6 7.4Z"/>
+  <path fill="currentColor" d="M8.0 2.6H12.0V4.4H8.0V2.6ZM14.4 2.6H21.4V9.6H19.6V4.4H14.4V2.6ZM19.6 12.0H21.4V15.6H19.6V12.0Z"/>
+</svg>

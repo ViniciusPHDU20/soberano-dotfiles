@@ -297,6 +297,7 @@ RUNTIME_FILES=(
     "config/btop/themes/matugen.theme"
     "config/fish/fish_variables"
     "config/fuzzel/colors.ini"
+    "config/fuzzel/fuzzel.ini"
     "config/hypr/config/animations.lua"
     "config/hypr/config/colors_dynamic.lua"
     "config/hypr/config/gaps_dynamic.lua"
@@ -305,11 +306,14 @@ RUNTIME_FILES=(
     "config/kitty/kitty.conf"
     "config/kitty/themes/matugen.conf"
     "config/wayle/config.toml"
+    "config/wayle/styles/index.scss"
 )
 LOCAL_BINARIES=(
     "scripts/display-picker-rs"
     "scripts/wallpaper-picker-rs"
     "scripts/soberano-cockpit-bar-rs"
+    "scripts/soberano-draft-ruler-rs"
+    "scripts/soberano-theme-hud-rs"
     "scripts/soberano-overview-rs"
     "scripts/soberano-soundd-rs"
     "scripts/soberano-keybinds-rs"
@@ -375,6 +379,16 @@ restore_runtime_backups() {
                     continue
                 fi
                 ;;
+            scripts/soberano-draft-ruler-rs)
+                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-draft-ruler-rs/"; then
+                    continue
+                fi
+                ;;
+            scripts/soberano-theme-hud-rs)
+                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-theme-hud-rs/"; then
+                    continue
+                fi
+                ;;
             scripts/soberano-overview-rs)
                 if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-overview-rs/"; then
                     continue
@@ -423,16 +437,32 @@ with open(old_path, "r", encoding="utf-8", errors="ignore") as f:
 with open(new_path, "r", encoding="utf-8", errors="ignore") as f:
     new_txt = f.read()
 
-new_txt = re.sub(r"/home/[^/\"]*/dotfiles", dotfiles_dir, new_txt)
-
-for key in ("wallpaper", "cycling-directory", "matugen-scheme", "theming-monitor", "location"):
+for key in ("wallpaper", "cycling-directory", "matugen-scheme", "theming-monitor", "location", "icon-override"):
     m = re.search(rf'^({re.escape(key)}\s*=\s*"[^"]*")', old_txt, flags=re.MULTILINE)
     if m:
         new_txt = re.sub(rf'^{re.escape(key)}\s*=\s*"[^"]*"', lambda _: m.group(1), new_txt, count=1, flags=re.MULTILINE)
 
+m_contrast = re.search(r'^(matugen-contrast\s*=\s*-?[0-9.]+)', old_txt, flags=re.MULTILINE)
+if m_contrast:
+    new_txt = re.sub(r'^matugen-contrast\s*=\s*-?[0-9.]+', lambda _: m_contrast.group(1), new_txt, count=1, flags=re.MULTILINE)
+
+new_txt = re.sub(r"/home/[^/\"]*/dotfiles", dotfiles_dir, new_txt)
+
 with open(new_path, "w", encoding="utf-8") as f:
     f.write(new_txt)
 PY
+            continue
+        fi
+
+        if [ "$rel" = "config/fuzzel/fuzzel.ini" ] && printf '%s\n' "$changed_files" | grep -qx "config/fuzzel/fuzzel.ini" && [ -f "$DOTFILES_DIR/config/fuzzel/fuzzel.ini" ]; then
+            _old_ico=$(sed -n 's/^icon-theme=\(.*\)$/\1/p' "$BACKUP_DIR/config/fuzzel/fuzzel.ini" | head -1)
+            if [ -n "$_old_ico" ]; then
+                sed -i "s/^icon-theme=.*/icon-theme=${_old_ico}/" "$DOTFILES_DIR/config/fuzzel/fuzzel.ini" 2>/dev/null || true
+            fi
+            continue
+        fi
+
+        if [ "$rel" = "config/wayle/styles/index.scss" ] && printf '%s\n' "$changed_files" | grep -qE "^(config/wayle/|scripts/WayleBarPresetSelect\.sh$)"; then
             continue
         fi
 
@@ -458,14 +488,17 @@ sync_symlinks_and_units() {
         fi
     done
 
-    # Solta links que apontavam para diretórios removidos do repo
-    # (ex.: ~/.config/quickshell depois da aposentadoria do overview QML).
-    for link in "$CONFIG_DIR"/*; do
-        [ -L "$link" ] || continue
-        [ -e "$link" ] && continue
-        case "$(readlink "$link" 2>/dev/null || true)" in
-            "$DOTFILES_DIR"/*) rm -f "$link" ;;
-        esac
+    # Solta links que apontavam para diretórios ou scripts removidos do repo
+    # (ex.: ~/.config/quickshell ou scripts antigos em ~/.local/bin).
+    for dir in "$CONFIG_DIR" "$HOME/.local/bin"; do
+        [ -d "$dir" ] || continue
+        for link in "$dir"/*; do
+            [ -L "$link" ] || continue
+            [ -e "$link" ] && continue
+            case "$(readlink "$link" 2>/dev/null || true)" in
+                "$DOTFILES_DIR"/*) rm -f "$link" ;;
+            esac
+        done
     done
 
     # Ensure CLI & binary symlinks in ~/.local/bin stay current
@@ -478,6 +511,8 @@ sync_symlinks_and_units() {
     ln -sfn "$DOTFILES_DIR/scripts/display-picker-rs" "$HOME/.local/bin/monitor-select" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/wallpaper-picker-rs" "$HOME/.local/bin/wallpaper-picker-rs" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-cockpit-bar-rs" "$HOME/.local/bin/soberano-cockpit-bar-rs" 2>/dev/null || true
+    ln -sfn "$DOTFILES_DIR/scripts/soberano-draft-ruler-rs" "$HOME/.local/bin/soberano-draft-ruler-rs" 2>/dev/null || true
+    ln -sfn "$DOTFILES_DIR/scripts/soberano-theme-hud-rs" "$HOME/.local/bin/soberano-theme-hud-rs" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-keybinds-rs" "$HOME/.local/bin/soberano-keybinds-rs" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-hardware-menu-rs" "$HOME/.local/bin/soberano-hardware-menu-rs" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-wallpaper-watcher-rs" "$HOME/.local/bin/soberano-wallpaper-watcher-rs" 2>/dev/null || true
@@ -522,27 +557,12 @@ sync_symlinks_and_units() {
 
 post_pull() {
     # Fix permissions
-    chmod +x "$DOTFILES_DIR"/scripts/*.sh "$DOTFILES_DIR"/scripts/*-rs "$DOTFILES_DIR/tools/build.sh" 2>/dev/null || true
+    chmod +x "$DOTFILES_DIR"/scripts/*.sh "$DOTFILES_DIR"/scripts/*.py "$DOTFILES_DIR"/scripts/*-rs "$DOTFILES_DIR/tools/build.sh" 2>/dev/null || true
 
-    # Sync config symlinks, ~/.local/bin links, and systemd user units
-    sync_symlinks_and_units
-
-    # Re-apply user's saved Wayle bar preset if upstream changed Wayle config or preset script
-    PRESET_STATE="${XDG_CACHE_HOME:-$HOME/.cache}/soberano_wayle_preset.txt"
-    WAYLE_RELOADED=false
-    if printf '%s\n' "$CHANGED_FILES" | grep -qE "^(config/wayle/config\.toml|scripts/WayleBarPresetSelect\.sh)$"; then
-        if [ -f "$PRESET_STATE" ]; then
-            SAVED_PRESET=$(tr -d '[:space:]' < "$PRESET_STATE" 2>/dev/null || true)
-            if [[ "$SAVED_PRESET" =~ ^[0-9]+$ ]] && [ -x "$DOTFILES_DIR/scripts/WayleBarPresetSelect.sh" ]; then
-                "$DOTFILES_DIR/scripts/WayleBarPresetSelect.sh" "$SAVED_PRESET" >/dev/null 2>&1 || true
-                WAYLE_RELOADED=true
-            fi
-        fi
-    fi
-
-    # Selectively compile ONLY Rust crates whose source changed (or broken/missing binaries)
+    # 1. Selectively compile changed/missing/broken Rust crates FIRST so newly linked
+    # tools and preset HUD daemons already run native code before restarting desktop UI.
     CRATES_TO_BUILD=()
-    for crate in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-overview-rs soberano-soundd-rs soberano-keybinds-rs soberano-hardware-menu-rs soberano-wallpaper-watcher-rs soberano-dashboard-rs soberano-sysup-rs; do
+    for crate in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-draft-ruler-rs soberano-theme-hud-rs soberano-overview-rs soberano-soundd-rs soberano-keybinds-rs soberano-hardware-menu-rs soberano-wallpaper-watcher-rs soberano-dashboard-rs soberano-sysup-rs; do
         bin_path="$DOTFILES_DIR/scripts/$crate"
         rc=0
         if [ -x "$bin_path" ]; then
@@ -558,6 +578,31 @@ post_pull() {
     if [ ${#CRATES_TO_BUILD[@]} -gt 0 ] && [ -f "$DOTFILES_DIR/tools/build.sh" ]; then
         ONLY_ARG=$(IFS=','; echo "${CRATES_TO_BUILD[*]}")
         bash "$DOTFILES_DIR/tools/build.sh" --only "$ONLY_ARG" --no-sudo >/dev/null 2>&1 || true
+    fi
+
+    # 2. Sync config symlinks, ~/.local/bin links, and systemd user units
+    sync_symlinks_and_units
+
+    # 3. Re-import Wayle SVG icons BEFORE restarting Wayle or applying a bar preset
+    if printf '%s\n' "$CHANGED_FILES" | grep -qE "^config/wayle/" && command -v wayle >/dev/null 2>&1; then
+        wayle icons setup >/dev/null 2>&1 || true
+        [ -d "$DOTFILES_DIR/config/wayle/icons" ] && wayle icons import "$DOTFILES_DIR/config/wayle/icons" >/dev/null 2>&1 || true
+        wayle icons sync >/dev/null 2>&1 || true
+        mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}" 2>/dev/null || true
+        touch "${XDG_CACHE_HOME:-$HOME/.cache}/soberano_wayle_icons.stamp" 2>/dev/null || true
+    fi
+
+    # 4. Re-apply user's saved Wayle bar preset if Wayle config/styles or preset script changed
+    PRESET_STATE="${XDG_CACHE_HOME:-$HOME/.cache}/soberano_wayle_preset.txt"
+    WAYLE_RELOADED=false
+    if printf '%s\n' "$CHANGED_FILES" | grep -qE "^(config/wayle/config\.toml|config/wayle/styles/|scripts/WayleBarPresetSelect\.sh)$"; then
+        if [ -f "$PRESET_STATE" ]; then
+            SAVED_PRESET=$(tr -d '[:space:]' < "$PRESET_STATE" 2>/dev/null || true)
+            if [[ "$SAVED_PRESET" =~ ^[0-9]+$ ]] && [ -x "$DOTFILES_DIR/scripts/WayleBarPresetSelect.sh" ]; then
+                "$DOTFILES_DIR/scripts/WayleBarPresetSelect.sh" "$SAVED_PRESET" >/dev/null 2>&1 || true
+                WAYLE_RELOADED=true
+            fi
+        fi
     fi
 
     # O daemon do overview segura o inode antigo depois de o binário ser
@@ -578,11 +623,6 @@ post_pull() {
     # A carcaça Quickshell não tem mais config no repo; encerra se ainda roda.
     if printf '%s\n' "$CHANGED_FILES" | grep -q "^config/quickshell/"; then
         pkill -x qs 2>/dev/null || true
-    fi
-
-    if printf '%s\n' "$CHANGED_FILES" | grep -qE "^config/wayle/" && command -v wayle >/dev/null 2>&1; then
-        [ -d "$DOTFILES_DIR/config/wayle/icons" ] && wayle icons import "$DOTFILES_DIR/config/wayle/icons" >/dev/null 2>&1 || true
-        wayle icons sync >/dev/null 2>&1 || true
     fi
 
     if [ "$WAYLE_RELOADED" = false ] && printf '%s\n' "$CHANGED_FILES" | grep -qE "^(config/wayle/|config/systemd/user/wayle\.service\.d/)"; then
@@ -618,6 +658,23 @@ post_pull() {
             systemctl --user stop soberano-cockpit-bar 2>/dev/null || true
             systemctl --user reset-failed soberano-cockpit-bar 2>/dev/null || true
             systemd-run --user --unit=soberano-cockpit-bar "$HOME/.local/bin/soberano-cockpit-bar-rs" >/dev/null 2>&1 || true
+        fi
+    fi
+
+    if printf '%s\n' "$CHANGED_FILES" | grep -q "^tools/soberano-draft-ruler-rs/"; then
+        if command -v systemctl >/dev/null 2>&1 && systemctl --user is-active --quiet soberano-draft-ruler 2>/dev/null; then
+            systemctl --user stop soberano-draft-ruler 2>/dev/null || true
+            systemctl --user reset-failed soberano-draft-ruler 2>/dev/null || true
+            systemd-run --user --collect --unit=soberano-draft-ruler "$DOTFILES_DIR/scripts/soberano-draft-ruler-rs" >/dev/null 2>&1 || true
+        fi
+    fi
+
+    if printf '%s\n' "$CHANGED_FILES" | grep -q "^tools/soberano-theme-hud-rs/"; then
+        if command -v systemctl >/dev/null 2>&1 && systemctl --user is-active --quiet soberano-theme-hud 2>/dev/null; then
+            if [ -x "$DOTFILES_DIR/scripts/WayleBarPresetSelect.sh" ]; then
+                SAVED_P=$(tr -d '[:space:]' < "${XDG_CACHE_HOME:-$HOME/.cache}/soberano_wayle_preset.txt" 2>/dev/null || true)
+                [ -n "$SAVED_P" ] && "$DOTFILES_DIR/scripts/WayleBarPresetSelect.sh" "$SAVED_P" >/dev/null 2>&1 || true
+            fi
         fi
     fi
 

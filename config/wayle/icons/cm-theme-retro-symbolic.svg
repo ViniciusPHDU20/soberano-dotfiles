@@ -1,3 +1,7 @@
-<svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
-  <path d="M1.5 2.5H14.5V13.5H1.5V2.5ZM3 4V12H13V4H3ZM4.4 5.5L7.6 8L4.4 10.5L3.6 9.5L5.6 8L3.6 6.5L4.4 5.5ZM8.2 9.5H11.8V10.8H8.2V9.5Z" fill="currentColor"/>
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- Retro Terminal: CRT Monitor chassis, screen cutout, crisp >_ prompt, status LED & vented stand -->
+  <path fill="currentColor" fill-rule="evenodd" d="M2.2 3.2H21.8V17.2H2.2V3.2ZM4.0 5.0V14.4H20.0V5.0H4.0Z"/>
+  <path fill="currentColor" d="M6.0 6.8L10.2 9.6L6.0 12.4L5.0 11.1L7.4 9.6L5.0 8.1L6.0 6.8ZM11.2 11.2H15.6V12.6H11.2V11.2Z"/>
+  <path fill="currentColor" d="M17.2 15.2H19.2V16.4H17.2V15.2ZM4.5 15.4H12.5V16.2H4.5V15.4Z"/>
+  <path fill="currentColor" d="M10.2 17.2H13.8V19.6H17.4V21.2H6.6V19.6H10.2V17.2Z"/>
 </svg>

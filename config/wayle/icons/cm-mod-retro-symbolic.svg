@@ -1,0 +1,5 @@
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- Retro Telemetry: Recessed CRT phosphor console with >_ prompt -->
+  <path fill="currentColor" fill-rule="evenodd" d="M2.2 3.4H21.8V18.6H2.2V3.4ZM4.2 5.4V15.2H19.8V5.4H4.2ZM16.8 16.3V17.6H19.2V16.3H16.8Z"/>
+  <path fill="currentColor" d="M6.0 7.4L10.2 10.2L6.0 13.0L4.9 11.6L7.3 10.2L4.9 8.8L6.0 7.4ZM11.2 11.6H15.6V13.2H11.2V11.6ZM7.6 19.6H16.4V21.4H7.6V19.6Z"/>
+</svg>

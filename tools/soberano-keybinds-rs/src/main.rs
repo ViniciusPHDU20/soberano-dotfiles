@@ -64,7 +64,7 @@ const SHORTCUTS: &[ShortcutDef] = &[
     ShortcutDef {
         category: CategoryId::Rice,
         name: "Temas Soberano",
-        desc: "Alterna entre 15 bundles completos (barra, cores, ícones, som e shader)",
+        desc: "Alterna entre 16 bundles completos (barra, cores, ícones, som e shader)",
         keys: &[("SUPER", "+"), ("CTRL", "+"), ("B", "")],
         search_tags: "temas bundles completos soberano barra layout cores wallpaper sons",
         requires_live_wallpaper: false,
@@ -80,17 +80,17 @@ const SHORTCUTS: &[ShortcutDef] = &[
     ShortcutDef {
         category: CategoryId::Rice,
         name: "Perfis de Animação",
-        desc: "Fast, Smooth, Bouncy Spring, Cozy e Instant Zero",
+        desc: "Fast, Smooth, Bouncy Spring, Cozy, Instant e Plotter Draft",
         keys: &[("SUPER", "+"), ("ALT", "+"), ("A", "")],
-        search_tags: "animacoes fisica molas bounce fast smooth snappy zero",
+        search_tags: "animacoes fisica molas bounce fast smooth snappy zero plotter",
         requires_live_wallpaper: false,
     },
     ShortcutDef {
         category: CategoryId::Rice,
         name: "Shaders GLSL de Tela",
-        desc: "Pós-processamento visual em tempo real (Night, Vibrance, Bloom)",
+        desc: "Pós-processamento visual em tempo real (Night, Vibrance, Blueprint)",
         keys: &[("SUPER", "+"), ("ALT", "+"), ("S", "")],
-        search_tags: "shaders glsl tela noturno vibrance cyberpunk bloom",
+        search_tags: "shaders glsl tela noturno vibrance cyberpunk bloom blueprint",
         requires_live_wallpaper: false,
     },
     ShortcutDef {

@@ -1,0 +1,5 @@
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- Wired Offline: Severed modular plug with diagonal disconnect bar -->
+  <path fill="currentColor" fill-rule="evenodd" d="M5.4 2.6H17.2L15.4 4.4H7.2V7.8H8.8V4.4H10.2V7.8H11.8V4.4H13.6L5.0 13.0V5.0H5.4V2.6ZM20.6 7.0V14.2L17.6 17.2H9.8L11.6 15.4H16.4L17.8 14.0V9.8L20.6 7.0Z"/>
+  <path fill="currentColor" d="M2.6 19.6L19.6 2.6L21.4 4.4L4.4 21.4L2.6 19.6ZM9.6 18.8H14.4V22.2H9.6V18.8Z"/>
+</svg>

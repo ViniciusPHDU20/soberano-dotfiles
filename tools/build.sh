@@ -5,7 +5,7 @@
 # Flags: -C target-cpu=native (Cargo.toml release: opt-level=3, lto, strip)
 #
 # Usage:
-#   build.sh [--force|-f] [--if-stale] [--no-sudo] [--clean] [--only crate1[,crate2...]]
+#   build.sh [--force|-f] [--if-stale] [--no-sudo] [--clean] [--portable] [--only crate1[,crate2...]]
 # ==============================================================================
 set -euo pipefail
 
@@ -26,11 +26,12 @@ log_success() { printf "${C_GREEN}✓${C_RESET} ${C_BOLD}%s${C_RESET}\n" "$1"; }
 log_warn()    { printf "${C_YELLOW}!${C_RESET} ${C_BOLD}%s${C_RESET}\n" "$1"; }
 log_err()     { printf "${C_RED}✗${C_RESET} ${C_BOLD}%s${C_RESET}\n" "$1" >&2; }
 
-ALL_CRATES=("wallpaper-picker-rs" "display-picker-rs" "soberano-cockpit-bar-rs" "soberano-overview-rs" "soberano-soundd-rs" "soberano-keybinds-rs" "soberano-hardware-menu-rs" "soberano-wallpaper-watcher-rs" "soberano-dashboard-rs" "soberano-sysup-rs")
+ALL_CRATES=("wallpaper-picker-rs" "display-picker-rs" "soberano-cockpit-bar-rs" "soberano-draft-ruler-rs" "soberano-theme-hud-rs" "soberano-overview-rs" "soberano-soundd-rs" "soberano-keybinds-rs" "soberano-hardware-menu-rs" "soberano-wallpaper-watcher-rs" "soberano-dashboard-rs" "soberano-sysup-rs")
 FORCE=false
 IF_STALE=false
 NO_SUDO=false
 CLEAN_AFTER=false
+PORTABLE=false
 SELECTED_CRATES=()
 
 while [ $# -gt 0 ]; do
@@ -46,6 +47,10 @@ while [ $# -gt 0 ]; do
             ;;
         --clean)
             CLEAN_AFTER=true
+            ;;
+        --portable)
+            PORTABLE=true
+            FORCE=true
             ;;
         --only)
             shift
@@ -150,7 +155,21 @@ if [ ${#TO_BUILD[@]} -eq 0 ]; then
 fi
 
 # 1. Detect Host Microarchitecture & Anti-OOM Safe Jobs
-if [ -f "$DOTFILES_DIR/scripts/soberano-cpu-env.sh" ]; then
+if [ "$PORTABLE" = true ]; then
+    HOST_ARCH="$(uname -m)"
+    CPU_MODEL="Portable x86-64 Baseline (Distribuição Git)"
+    CPU_ARCH="x86-64"
+    CPU_CORES=$(nproc 2>/dev/null || echo 4)
+    SAFE_JOBS="$CPU_CORES"
+    CPU_SIMD="SSE2 (Universal x86-64)"
+    if command -v ld.lld >/dev/null 2>&1; then
+        FAST_LINKER="lld"
+        OPTIMIZED_RUSTFLAGS="-C target-cpu=x86-64 -C link-arg=-fuse-ld=lld"
+    else
+        FAST_LINKER="ld (padrão)"
+        OPTIMIZED_RUSTFLAGS="-C target-cpu=x86-64"
+    fi
+elif [ -f "$DOTFILES_DIR/scripts/soberano-cpu-env.sh" ]; then
     # shellcheck disable=SC1091
     source "$DOTFILES_DIR/scripts/soberano-cpu-env.sh"
     soberano_detect_env

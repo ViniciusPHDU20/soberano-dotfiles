@@ -35,6 +35,7 @@ declare -a presets=(
     "16  — Floating Archipelago (Trio de Ilhas Flutuantes • 3 Barras Independentes • Gaps 10px)"
     "17  — Tactical Cyber-Blocks (4 Ilhas Quadradas • 0px Sharp • Apps & Systray • Gaps 10px)"
     "18  — Cockpit Split Dual-Surface (Topo: WS+Apps • Base: Relógio+Status • 4 Blocos)"
+    "19  — Drafting Title-Block (Régua Cairo + Carimbo CAD • Gaps 10px • Wireframe)"
 )
 
 options=()
@@ -50,7 +51,7 @@ done
 if [[ $# -ge 1 && -n "$1" ]]; then
     chosen="$1"
 else
-    chosen=$(printf '%s\n' "${options[@]}" | fuzzel --dmenu -p "󰕮 Wayle & Hyprland Layout ❯ " -w 90 -l 18 || true)
+    chosen=$(printf '%s\n' "${options[@]}" | fuzzel --dmenu -p "󰕮 Wayle & Hyprland Layout ❯ " -w 90 -l 19 || true)
 fi
 [ -z "$chosen" ] && exit 0
 
@@ -119,9 +120,23 @@ right = []"""
 L_AUDIOPHILE = """[[bar.layout]]
 monitor = "*"
 show = true
-left = ["dashboard", "hyprland-workspaces"]
-center = ["media", "cava"]
-right = ["volume", "custom-updates", "systray", "clock", "notifications"]"""
+left = ["dashboard", "hyprland-workspaces", "window-title"]
+center = [{ name = "aurora-stage", modules = ["media", "cava"] }]
+right = ["volume", "network", "custom-updates", "systray", "clock", "notifications"]"""
+
+L_CYBER = """[[bar.layout]]
+monitor = "*"
+show = true
+left = ["dashboard", "hyprland-workspaces", { module = "window-title", class = "bp-title" }]
+center = [{ module = "custom-cyber", class = "cyber-tag" }, "clock"]
+right = [
+    { name = "hardware", modules = ["cpu", "ram", "netstat"] },
+    "volume",
+    "network",
+    "custom-updates",
+    "systray",
+    "notifications"
+]"""
 
 L_ZEN = """[[bar.layout]]
 monitor = "*"
@@ -154,16 +169,16 @@ right = []"""
 L_SWISS = """[[bar.layout]]
 monitor = "*"
 show = true
-left = ["dashboard", "window-title"]
-center = ["hyprland-workspaces"]
-right = ["weather", "volume", "custom-updates", "systray", "clock", "notifications"]"""
+left = [{ module = "dashboard", class = "swiss-mark" }, "hyprland-workspaces", "window-title"]
+center = []
+right = ["cpu", "ram", "weather", "volume", "custom-updates", "systray", "clock", "notifications"]"""
 
 L_RETRO = """[[bar.layout]]
 monitor = "*"
 show = true
 left = ["dashboard", "hyprland-workspaces", "window-title"]
-center = ["clock", "cava"]
-right = [{ name = "sys", modules = ["cpu", "ram"] }, "volume", "network", "custom-updates", "systray", "notifications"]"""
+center = [{ module = "custom-retro", class = "retro-tty" }, "cava"]
+right = [{ name = "sys", modules = ["cpu", "ram"] }, "volume", "network", "custom-updates", "systray", "clock", "notifications"]"""
 
 L_ARCHIPELAGO = """[[bar.layout]]
 monitor = "*"
@@ -183,7 +198,7 @@ center = [
     { name = "block-clock", modules = ["clock"] }
 ]
 right = [
-    { name = "block-status", modules = ["volume", "network", "custom-updates", "notifications"] }
+    { name = "block-status", modules = ["volume", { module = "custom-eclipse", class = "eclipse-core" }, "network", "custom-updates", "notifications"] }
 ]"""
 
 L_COCKPIT_TOP = """[[bar.layout]]
@@ -197,44 +212,116 @@ right = [
     { name = "block-apps", modules = ["window-title", "systray"] }
 ]"""
 
+L_TITLE_BLOCK = """[[bar.layout]]
+monitor = "*"
+show = true
+left = [
+    { name = "bp-index", modules = [{ module = "dashboard", class = "bp-compass" }, "hyprland-workspaces"] },
+    { name = "bp-viewport", modules = [{ module = "custom-cadgeo", class = "bp-cadgeo" }, { module = "window-title", class = "bp-title" }] }
+]
+center = [
+    { name = "bp-scope", modules = ["cava"] }
+]
+right = [
+    { name = "bp-carimbo", modules = ["cpu", "ram", "netstat", "volume", "network", "custom-updates", "systray"] },
+    { name = "bp-stamp", modules = [{ module = "clock", class = "bp-clock" }, "notifications"] }
+]"""
+
+WS_KANJI = '{ 1 = { label = "一" }, 2 = { label = "二" }, 3 = { label = "三" }, 4 = { label = "四" }, 5 = { label = "五" }, 6 = { label = "六" }, 7 = { label = "七" }, 8 = { label = "八" }, 9 = { label = "九" } }'
+WS_ZERO_PAD = '{ 1 = { label = "01" }, 2 = { label = "02" }, 3 = { label = "03" }, 4 = { label = "04" }, 5 = { label = "05" }, 6 = { label = "06" }, 7 = { label = "07" }, 8 = { label = "08" }, 9 = { label = "09" } }'
+
 M_STANDARD = {
-    "hyprland-workspaces": {"app-icons-show": "true"},
+    "hyprland-workspaces": {"app-icons-show": "true", "active-indicator": '"background"', "workspace-map": "{}"},
     "clock": {"format": '"%H:%M  •  %a %d %b"', "icon-show": "true", "label-show": "true"},
+    "media": {"icon-type": '"application-mapped"'},
+    "cava": {"bars": "12", "style": '"bars"', "bar-width": "3", "bar-gap": "2"},
     "volume": {"label-show": "true"},
     "network": {"label-show": "true"},
     "notifications": {"label-show": "true"},
 }
 
 M_SLIM_VERTICAL = {
-    "hyprland-workspaces": {"app-icons-show": "false"},
+    "hyprland-workspaces": {"app-icons-show": "false", "active-indicator": '"underline"', "workspace-map": WS_KANJI},
     "clock": {"format": '"%H:%M"', "icon-show": "false", "label-show": "true"},
+    "media": {"icon-type": '"application-mapped"'},
     "volume": {"label-show": "false"},
     "network": {"label-show": "false"},
     "notifications": {"label-show": "false"},
 }
 
 M_ARCHIPELAGO = {
-    "hyprland-workspaces": {"app-icons-show": "false"},
+    "hyprland-workspaces": {"app-icons-show": "false", "active-indicator": '"background"', "workspace-map": "{}"},
     "clock": {"format": '"%H:%M  •  %a %d"', "icon-show": "true", "label-show": "true"},
+    "media": {"icon-type": '"application-mapped"'},
     "volume": {"label-show": "true"},
     "network": {"label-show": "false"},
     "notifications": {"label-show": "true"},
 }
 
 M_TACTICAL_BLOCKS = {
-    "hyprland-workspaces": {"app-icons-show": "true"},
+    "hyprland-workspaces": {"app-icons-show": "true", "active-indicator": '"underline"', "workspace-map": "{}"},
     "clock": {"format": '"%H:%M:%S  •  %d/%m"', "icon-show": "true", "label-show": "true"},
+    "media": {"icon-type": '"application-mapped"'},
     "volume": {"label-show": "true"},
     "network": {"label-show": "true"},
     "notifications": {"label-show": "true"},
 }
 
 M_DOCK = {
-    "hyprland-workspaces": {"app-icons-show": "true"},
+    "hyprland-workspaces": {"app-icons-show": "true", "active-indicator": '"background"', "workspace-map": "{}"},
     "clock": {"format": '"%H:%M"', "icon-show": "false", "label-show": "true"},
+    "media": {"icon-type": '"application-mapped"'},
     "volume": {"label-show": "false"},
     "network": {"label-show": "false"},
     "notifications": {"label-show": "false"},
+}
+
+M_CYBER = {
+    "hyprland-workspaces": {"app-icons-show": "true", "active-indicator": '"underline"', "workspace-map": WS_ZERO_PAD},
+    "clock": {"format": '"%H:%M:%S  //  %d.%m"', "icon-show": "true", "label-show": "true"},
+    "media": {"icon-type": '"application-mapped"'},
+    "volume": {"label-show": "true"},
+    "network": {"label-show": "true"},
+    "notifications": {"label-show": "true"},
+}
+
+M_AURORA = {
+    "hyprland-workspaces": {"app-icons-show": "false", "active-indicator": '"underline"', "workspace-map": "{}"},
+    "clock": {"format": '"%H:%M  •  %a %d"', "icon-show": "true", "label-show": "true"},
+    "media": {"icon-type": '"spinning-disc"'},
+    "cava": {"bars": "22", "style": '"bars"', "bar-width": "3", "bar-gap": "2"},
+    "volume": {"label-show": "true"},
+    "network": {"label-show": "false"},
+    "notifications": {"label-show": "true"},
+}
+
+M_SWISS = {
+    "hyprland-workspaces": {"app-icons-show": "false", "active-indicator": '"background"', "workspace-map": WS_ZERO_PAD},
+    "clock": {"format": '"%H:%M:%S · %a %d.%m"', "icon-show": "true", "label-show": "true"},
+    "media": {"icon-type": '"application-mapped"'},
+    "volume": {"label-show": "true"},
+    "network": {"label-show": "false"},
+    "notifications": {"label-show": "true"},
+}
+
+M_RETRO = {
+    "hyprland-workspaces": {"app-icons-show": "false", "active-indicator": '"background"', "workspace-map": WS_ZERO_PAD},
+    "clock": {"format": '"%H:%M:%S :: %Y-%m-%d"', "icon-show": "true", "label-show": "true"},
+    "media": {"icon-type": '"application-mapped"'},
+    "cava": {"bars": "14", "style": '"peaks"', "bar-width": "3", "bar-gap": "2"},
+    "volume": {"label-show": "true"},
+    "network": {"label-show": "true"},
+    "notifications": {"label-show": "true"},
+}
+
+M_TITLE_BLOCK = {
+    "hyprland-workspaces": {"app-icons-show": "false", "active-indicator": '"underline"', "workspace-map": "{}"},
+    "clock": {"format": '"%H:%M:%S · %d.%m"', "icon-show": "true", "label-show": "true"},
+    "media": {"icon-type": '"application-mapped"'},
+    "cava": {"bars": "16", "style": '"bars"', "bar-width": "2", "bar-gap": "2"},
+    "volume": {"label-show": "true"},
+    "network": {"label-show": "false"},
+    "notifications": {"label-show": "true"},
 }
 
 def update_toml_table(toml_text, table_name, key_values):
@@ -360,17 +447,18 @@ presets = {
             "border-width": "2",
             "border-color": '"border-accent"',
             "shadow": '"none"',
-            "button-variant": '"icon-square"',
+            "button-variant": '"basic"',
             "button-rounding": '"none"',
             "button-border-location": '"all"',
             "button-border-width": "1",
             "button-group-border-location": '"none"',
             "button-group-rounding": '"none"',
         },
-        "layout": L_STANDARD,
+        "layout": L_CYBER,
+        "modules": M_CYBER,
         "hypr": {
-            "gaps_in": 2,
-            "gaps_out": "{ top = 2, right = 2, bottom = 2, left = 2 }",
+            "gaps_in": 3,
+            "gaps_out": "{ top = 8, right = 12, bottom = 10, left = 12 }",
             "rounding": 0,
             "border_size": 3,
             "border_angle": 90,
@@ -574,6 +662,7 @@ presets = {
             "button-group-rounding": '"lg"',
         },
         "layout": L_AUDIOPHILE,
+        "modules": M_AURORA,
         "hypr": {
             "gaps_in": 4,
             "gaps_out": "{ top = 10, right = 8, bottom = 8, left = 8 }",
@@ -591,12 +680,12 @@ presets = {
     "9": {
         "bar": {
             "location": '"top"',
-            "scale": "0.95",
+            "scale": "0.88",
             "inset-edge": "0.38",
             "inset-ends": "0.45",
-            "padding": "0.3",
-            "padding-ends": "0.5",
-            "module-gap": "0.4",
+            "padding": "0.24",
+            "padding-ends": "0.35",
+            "module-gap": "0.28",
             "bg": '"bg-surface"',
             "background-opacity": "38",
             "dropdown-opacity": "74",
@@ -803,9 +892,10 @@ presets = {
             "button-group-rounding": '"none"',
         },
         "layout": L_SWISS,
+        "modules": M_SWISS,
         "hypr": {
             "gaps_in": 6,
-            "gaps_out": "{ top = 10, right = 10, bottom = 8, left = 10 }",
+            "gaps_out": "{ top = 12, right = 14, bottom = 10, left = 14 }",
             "rounding": 2,
             "border_size": 1,
             "border_angle": 0,
@@ -833,7 +923,7 @@ presets = {
             "border-width": "2",
             "border-color": '"border-accent"',
             "shadow": '"none"',
-            "button-variant": '"block-prefix"',
+            "button-variant": '"basic"',
             "button-rounding": '"none"',
             "button-border-location": '"all"',
             "button-border-width": "1",
@@ -842,9 +932,10 @@ presets = {
             "button-group-rounding": '"none"',
         },
         "layout": L_RETRO,
+        "modules": M_RETRO,
         "hypr": {
-            "gaps_in": 2,
-            "gaps_out": "{ top = 6, right = 6, bottom = 6, left = 6 }",
+            "gaps_in": 3,
+            "gaps_out": "{ top = 8, right = 10, bottom = 10, left = 10 }",
             "rounding": 0,
             "border_size": 2,
             "border_angle": 0,
@@ -999,6 +1090,56 @@ presets = {
             "blur_xray": False,
         },
     },
+    # 19. Drafting Title-Block (Régua Cairo no Topo + Carimbo Técnico CAD Wireframe na Base)
+    "19": {
+        "bar": {
+            "location": '"bottom"',
+            "scale": "0.90",
+            "inset-edge": "0.80",
+            "inset-ends": "1.15",
+            "padding": "0.22",
+            "padding-ends": "0.28",
+            "module-gap": "0.45",
+            "bg": '"bg-surface"',
+            "background-opacity": "64",
+            "rounding": '"none"',
+            "border-location": '"all"',
+            "border-width": "1",
+            "border-color": '"border-accent"',
+            "shadow": '"none"',
+            "button-variant": '"basic"',
+            "button-rounding": '"none"',
+            "button-border-location": '"none"',
+            "button-border-width": "0",
+            "button-bg-opacity": "0",
+            "button-group-background": '"transparent"',
+            "button-group-opacity": "0",
+            "button-group-border-location": '"none"',
+            "button-group-border-width": "0",
+            "button-group-border-color": '"border-subtle"',
+            "button-group-rounding": '"none"',
+            "button-group-padding": "0.0",
+            "button-group-module-gap": "0.0",
+            "button-icon-size": "0.95",
+            "button-icon-padding": "0.35",
+            "button-label-size": "0.88",
+            "button-label-padding": "0.38",
+        },
+        "layout": L_TITLE_BLOCK,
+        "modules": M_TITLE_BLOCK,
+        "hypr": {
+            "gaps_in": 4,
+            "gaps_out": "{ top = 10, right = 18, bottom = 10, left = 18 }",
+            "rounding": 0,
+            "border_size": 1,
+            "border_angle": 0,
+            "inactive_opacity": 0.96,
+            "blur_enabled": True,
+            "blur_size": 5,
+            "blur_passes": 2,
+            "blur_xray": False,
+        },
+    },
 }
 
 BAR_DEFAULTS = {
@@ -1062,10 +1203,11 @@ p_modules = p.get("modules", M_STANDARD)
 for mod_name, mod_kv in p_modules.items():
     new_cfg = update_module_table(new_cfg, mod_name, mod_kv)
 
-# Ensure dashboard module invokes adaptive native Rust menu on left-click & keeps Wayle dropdown on right-click
+# Replace the built-in Wayle dashboard menu completely with the adaptive native Rust dashboard on both primary and secondary clicks
 new_cfg = update_module_table(new_cfg, "dashboard", {
     "left-click": "\"bash -c '$HOME/dotfiles/scripts/soberano-dashboard-rs'\"",
-    "right-click": '"dropdown:dashboard"',
+    "right-click": "\"bash -c '$HOME/dotfiles/scripts/soberano-dashboard-rs'\"",
+    "middle-click": "\"bash -c '$HOME/dotfiles/scripts/soberano-overview.sh'\"",
 })
 
 # Sync Wayle internal dropdown/popover corner rounding with theme geometry
@@ -1121,17 +1263,90 @@ eval_str = (
 subprocess.run(["hyprctl", "eval", eval_str], capture_output=True)
 PY
 
-# Manage secondary bottom cockpit bar (Preset 18)
-systemctl --user stop soberano-cockpit-bar 2>/dev/null || true
-systemctl --user reset-failed soberano-cockpit-bar 2>/dev/null || true
-pkill -x soberano-cockpit-bar-rs 2>/dev/null || true
+# Sync Wayle custom SCSS partial per preset
+WAYLE_INDEX_SCSS="$DOTFILES_DIR/config/wayle/styles/index.scss"
+SCSS_PARTIAL=""
+case "$id" in
+    1)  SCSS_PARTIAL="velvet" ;;
+    2)  SCSS_PARTIAL="nordic" ;;
+    3)  SCSS_PARTIAL="cyberpunk" ;;
+    4)  SCSS_PARTIAL="macos" ;;
+    5)  SCSS_PARTIAL="stealth" ;;
+    6)  SCSS_PARTIAL="velvet" ;;
+    7)  SCSS_PARTIAL="everforest" ;;
+    8)  SCSS_PARTIAL="aurora" ;;
+    9)  SCSS_PARTIAL="frost" ;;
+    10) SCSS_PARTIAL="stealth" ;;
+    11) SCSS_PARTIAL="zen" ;;
+    12) SCSS_PARTIAL="rog" ;;
+    13) SCSS_PARTIAL="sakura" ;;
+    14) SCSS_PARTIAL="swiss" ;;
+    15) SCSS_PARTIAL="retro" ;;
+    16) SCSS_PARTIAL="archipelago" ;;
+    17) SCSS_PARTIAL="crimson" ;;
+    18) SCSS_PARTIAL="rog" ;;
+    19) SCSS_PARTIAL="blueprint" ;;
+esac
+if [ -d "$(dirname "$WAYLE_INDEX_SCSS")" ]; then
+    if [ -n "$SCSS_PARTIAL" ] && [ -f "$DOTFILES_DIR/config/wayle/styles/_${SCSS_PARTIAL}.scss" ]; then
+        cat > "$WAYLE_INDEX_SCSS" <<SCSS
+// Custom Wayle styles. Anything here overrides the built-in styling.
+// Managed automatically by WayleBarPresetSelect.sh for Preset ${id}.
+@import "icons_depth";
+@import "${SCSS_PARTIAL}";
+SCSS
+    else
+        cat > "$WAYLE_INDEX_SCSS" <<'SCSS'
+// Custom Wayle styles. Anything here overrides the built-in styling.
+// Use @import "name" to bring in _name.scss from this folder.
+@import "icons_depth";
+SCSS
+    fi
+fi
+
+# Manage secondary Cairo/GTK4 edge HUD companions per preset
+systemctl --user stop soberano-cockpit-bar soberano-draft-ruler soberano-theme-hud 2>/dev/null || true
+for _p in $(ps -eo pid,comm,args | awk '($2 ~ /^soberano-draft-/ && $0 !~ /--watch/) || ($2 ~ /^soberano-theme-/ && $0 ~ /--hud/) || $2 ~ /^soberano-cockpi/ {print $1}'); do
+    kill "$_p" 2>/dev/null || true
+done
+for _i in $(seq 1 30); do
+    _busy=0
+    for _u in soberano-cockpit-bar soberano-draft-ruler soberano-theme-hud; do
+        _st=$(systemctl --user show -p ActiveState --value "$_u" 2>/dev/null || echo "inactive")
+        _ld=$(systemctl --user show -p LoadState --value "$_u" 2>/dev/null || echo "not-found")
+        if [ "$_st" != "inactive" ] && [ "$_st" != "failed" ]; then
+            _busy=1
+        elif [ "$_ld" != "not-found" ]; then
+            _busy=1
+        fi
+    done
+    [ "$_busy" -eq 0 ] && break
+    sleep 0.05
+done
+systemctl --user reset-failed soberano-cockpit-bar soberano-draft-ruler soberano-theme-hud 2>/dev/null || true
+
+HUD_MODE=""
+case "$id" in
+    3)  HUD_MODE="cyberpunk" ;;
+    5)  HUD_MODE="stealth" ;;
+    8)  HUD_MODE="aurora" ;;
+    11) HUD_MODE="zen" ;;
+    14) HUD_MODE="swiss" ;;
+    15) HUD_MODE="retro" ;;
+    17) HUD_MODE="crimson" ;;
+esac
 
 if [[ "$id" == "18" ]] && [ -n "${WAYLAND_DISPLAY:-}" ]; then
-    systemd-run --user --unit=soberano-cockpit-bar "$HOME/.local/bin/soberano-cockpit-bar-rs" >/dev/null 2>&1 || true
+    systemd-run --user --collect --property=StartLimitIntervalSec=0 --unit=soberano-cockpit-bar "$DOTFILES_DIR/scripts/soberano-cockpit-bar-rs" >/dev/null 2>&1 || true
+elif [[ "$id" == "19" ]] && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    systemd-run --user --collect --property=StartLimitIntervalSec=0 --unit=soberano-draft-ruler "$DOTFILES_DIR/scripts/soberano-draft-ruler-rs" >/dev/null 2>&1 || true
+elif [ -n "$HUD_MODE" ] && [ -n "${WAYLAND_DISPLAY:-}" ] && [ -x "$DOTFILES_DIR/scripts/soberano-theme-hud-rs" ]; then
+    systemd-run --user --collect --property=StartLimitIntervalSec=0 --unit=soberano-theme-hud "$DOTFILES_DIR/scripts/soberano-theme-hud-rs" --hud "$HUD_MODE" >/dev/null 2>&1 || true
 fi
 
 # Instant reload of Wayle service when active or inside an active Wayland session
 if systemctl --user is-active --quiet wayle.service 2>/dev/null || [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    systemctl --user reset-failed wayle.service >/dev/null 2>&1 || true
     systemctl --user restart wayle.service >/dev/null 2>&1 || true
 fi
 

@@ -1,3 +1,6 @@
-<svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
-  <rect x="1.5" y="4" width="5" height="4" rx="2" fill="currentColor"/><rect x="8.5" y="2.5" width="6" height="4" rx="2" fill="currentColor"/><rect x="4.5" y="9.5" width="7" height="4" rx="2" fill="currentColor"/>
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- Archipelago Float: Open porthole horizon framing 3 layered topographic islands & tide ripples -->
+  <path fill="currentColor" d="M12 2.2A9.8 9.8 0 0 0 2.5 9.8H4.1A8.2 8.2 0 0 1 19.9 9.8H21.5A9.8 9.8 0 0 0 12 2.2Z"/>
+  <path fill="currentColor" fill-rule="evenodd" d="M2.2 14.5C3.5 10.8 6.4 9.2 8.8 11.6L10.8 13.6L12.6 10.6C14.1 8.2 16.8 8.4 18.2 11.4L19.6 14.5H2.2ZM6.4 13.3L7.5 11.7L8.6 13.3H6.4ZM14.6 13.3L15.6 11.2L16.8 13.3H14.6Z"/>
+  <path fill="currentColor" d="M3.0 16.2H21.0V17.4H3.0V16.2ZM5.0 18.6H11.2V19.8H5.0V18.6ZM12.8 18.6H19.0V19.8H12.8V18.6ZM7.6 21.0H16.4V22.1H7.6V21.0Z"/>
 </svg>

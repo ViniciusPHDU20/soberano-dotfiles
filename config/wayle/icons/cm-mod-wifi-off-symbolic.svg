@@ -1,0 +1,7 @@
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- Wi-Fi Disabled: Interrupted signal arcs sliced by clean diagonal slash -->
+  <path fill="currentColor" d="M1.4 7.1A15.0 15.0 0 0 1 13.6 3.0L11.7 4.9A12.6 12.6 0 0 0 3.1 8.8L1.4 7.1ZM18.0 5.4A15.0 15.0 0 0 1 22.6 7.1L20.9 8.8A12.6 12.6 0 0 0 16.1 7.3L18.0 5.4Z"/>
+  <path fill="currentColor" d="M4.4 10.4A10.8 10.8 0 0 1 9.0 8.0L7.1 9.9L6.0 12.0L4.4 10.4ZM14.4 8.2A10.8 10.8 0 0 1 19.6 10.4L18.0 12.0A8.5 8.5 0 0 0 12.6 10.0L14.4 8.2Z"/>
+  <path fill="currentColor" d="M12.0 16.5A2.2 2.2 0 1 1 9.8 18.7A2.2 2.2 0 0 1 12.0 16.5Z"/>
+  <path fill="currentColor" d="M3.0 19.4L19.4 3.0L21.0 4.6L4.6 21.0L3.0 19.4Z"/>
+</svg>

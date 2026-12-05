@@ -1,0 +1,24 @@
+// Theme 10 / Preset 18 (and 12) — ROG Cyber-HUD: armored tactical telemetry & hazard pods
+.bar.top .bar-group {
+  background-color: color-mix(in srgb, #0a090d 92%, transparent);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--accent) 6%, transparent) 0px,
+    color-mix(in srgb, var(--accent) 6%, transparent) 1px,
+    transparent 1px,
+    transparent 7px
+  );
+  border: 1px solid color-mix(in srgb, var(--accent) 72%, transparent);
+  border-top: 2px solid var(--accent);
+  outline: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  outline-offset: 2px;
+  font-family: var(--font-mono);
+}
+
+.bar.top menubutton.bar-button > button.toggle image {
+  color: var(--accent);
+}
+.bar.top .workspace.active {
+  background-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  box-shadow: inset 0 -2px 0 0 var(--accent);
+}

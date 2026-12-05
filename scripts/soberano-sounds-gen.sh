@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Soberano Interactive Sound Pack Generator
-# Builds a 10-event sound set for each of the 15 theme bundles.
+# Builds a 10-event sound set for each of the 16 theme bundles.
 #
 # Identity comes from the instrument, not from a filter. Each theme declares its
 # own harmonic ratios, envelope and tone — a temple bell and a marimba differ
@@ -28,8 +28,14 @@ DOTFILES_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 OUT="${DOTFILES_DIR}/sounds/themes"
 FORCE="${1:-}"
 
-command -v sox >/dev/null 2>&1 || { echo "sox ausente" >&2; exit 1; }
 command -v ffmpeg >/dev/null 2>&1 || { echo "ffmpeg ausente" >&2; exit 1; }
+DSP_PY="${SCRIPT_DIR}/soberano-sounds-dsp.py"
+HAS_PY_DSP=0
+if [ -f "$DSP_PY" ] && python3 -c "import numpy" >/dev/null 2>&1; then
+    HAS_PY_DSP=1
+else
+    command -v sox >/dev/null 2>&1 || { echo "sox ausente e numpy indisponível" >&2; exit 1; }
+fi
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -58,6 +64,7 @@ THEMES=(
 "archipelago-float|sine|1.20|1.80|0.060|1.35|1.35|8000|260|0|38|415"
 "macos-dock|sine|2.00|1.50|0.004|0.70|1.60|6000|220|0|8|494"
 "stealth-dark|sine|1.00|2.00|0.006|1.20|1.80|1800|50|8|28|147"
+"blueprint-cyanotype|triangle|2.76|4.14|0.001|0.62|1.85|11000|420|0|4|587"
 )
 
 hz() { awk -v b="$1" -v r="$2" 'BEGIN{printf "%d", b*r}'; }
@@ -168,17 +175,21 @@ for row in "${THEMES[@]}"; do
             continue
         fi
 
-        build_raw "$ev" "$wave" "$r2" "$r3" "$atk" "$spd" "$drop" "$base" "$TMP/raw.wav"
+        if [ "$HAS_PY_DSP" -eq 1 ]; then
+            python3 "$DSP_PY" "$slug" "$ev" "$TMP/proc.wav"
+        else
+            build_raw "$ev" "$wave" "$r2" "$r3" "$atk" "$spd" "$drop" "$base" "$TMP/raw.wav"
 
-        # Headroom before each stage: filters and drive clip on their own, and
-        # norm after the fact cannot undo clipping.
-        chain=(gain -9 lowpass "$lp")
-        [ "$hp" -gt 0 ] && chain+=(highpass "$hp")
-        [ "$drive" -gt 0 ] && chain+=(overdrive "$drive")
-        [ "$tail" -gt 0 ] && chain+=(gain -4 reverb "$tail" 50)
-        chain+=(norm -9)
+            # Headroom before each stage: filters and drive clip on their own, and
+            # norm after the fact cannot undo clipping.
+            chain=(gain -9 lowpass "$lp")
+            [ "$hp" -gt 0 ] && chain+=(highpass "$hp")
+            [ "$drive" -gt 0 ] && chain+=(overdrive "$drive")
+            [ "$tail" -gt 0 ] && chain+=(gain -4 reverb "$tail" 50)
+            chain+=(norm -9)
 
-        sox "$TMP/raw.wav" -r "$RATE" -c 1 "$TMP/proc.wav" "${chain[@]}"
+            sox "$TMP/raw.wav" -r "$RATE" -c 1 "$TMP/proc.wav" "${chain[@]}"
+        fi
         ffmpeg -hide_banner -loglevel error -y -i "$TMP/proc.wav" \
             -af "loudnorm=I=-16:TP=-1.5:LRA=11" \
             -c:a libopus -b:a "$BITRATE" -ac 1 -application audio "$dst"

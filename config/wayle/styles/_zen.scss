@@ -1,0 +1,44 @@
+// Theme 4 / Preset 11 — Japanese Minimalist: vertical Shoji lattice rail
+.bar.left {
+  background-color: color-mix(in srgb, #10100e 86%, transparent);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--fg-default) 8%, transparent) 0px,
+    color-mix(in srgb, var(--fg-default) 8%, transparent) 1px,
+    transparent 1px,
+    transparent 38px
+  );
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  border-right-width: 2px;
+  border-right-color: color-mix(in srgb, var(--accent) 52%, transparent);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+}
+
+.bar.left .bar-item + .bar-item {
+  padding-top: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--fg-default) 10%, transparent);
+}
+
+.bar.left menubutton.bar-button > button.toggle {
+  border-radius: 2px;
+}
+.bar.left menubutton.bar-button > button.toggle image {
+  color: var(--accent);
+}
+
+.bar.left .workspaces {
+  background-color: transparent;
+}
+.bar.left .workspace {
+  border-radius: 2px;
+  margin: 1px 0;
+}
+.bar.left .workspace .workspace-label {
+  font-size: 13px;
+  font-weight: 700;
+}
+.bar.left .workspace.active {
+  background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: inset 2px 0 0 0 var(--accent);
+}

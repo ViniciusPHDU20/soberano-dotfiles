@@ -1,0 +1,21 @@
+// Theme 5 / Preset 7 — Everforest Mist: organic woodland moss & mist clusters
+.bar.top .bar-group {
+  background-color: color-mix(in srgb, var(--bg-surface) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--green) 36%, transparent);
+  box-shadow: inset 0 1px 0 0 color-mix(in srgb, var(--green) 20%, transparent);
+}
+
+.bar.top menubutton.bar-button.block-prefix .icon-container {
+  background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+}
+.bar.top menubutton.bar-button.block-prefix .icon-container image {
+  color: var(--accent);
+}
+.bar.top .workspaces {
+  border-radius: 999px;
+}
+.bar.top .workspace.active {
+  background-color: color-mix(in srgb, var(--accent) 24%, transparent);
+  box-shadow: inset 0 -2px 0 0 var(--accent);
+}

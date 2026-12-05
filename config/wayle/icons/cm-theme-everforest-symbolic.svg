@@ -1,3 +1,6 @@
-<svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
-  <path d="M8 1.2L4.2 6.2H6.4L3 10.5H5.8L2.6 13.5H7.2V15H8.8V13.5H13.4L10.2 10.5H13L9.6 6.2H11.8L8 1.2Z" fill="currentColor"/>
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- Everforest Mist: Botanical ring, dual-depth pine grove with negative cutout ridge, and mist layers -->
+  <path fill="currentColor" d="M12 2L7.3 8.1H9.8L6 13.0H9.2L5.2 17.6H11.1V19.2H12.9V17.6H18.8L14.8 13.0H18.0L14.2 8.1H16.7L12 2Z"/>
+  <path fill="currentColor" d="M2.2 14.5L5.3 10.4L6.7 12.2L4.2 15.8H2.2V14.5ZM21.8 14.5L18.7 10.4L17.3 12.2L19.8 15.8H21.8V14.5Z"/>
+  <path fill="currentColor" d="M2.5 19.8H9.5V21.0H2.5V19.8ZM14.5 19.8H21.5V21.0H14.5V19.8ZM5.5 21.8H18.5V22.8H5.5V21.8Z"/>
 </svg>

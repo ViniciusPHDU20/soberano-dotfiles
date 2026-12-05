@@ -1,0 +1,1165 @@
+use gtk4::cairo;
+use gtk4::glib;
+use gtk4::prelude::*;
+use gtk4::{gdk, Application, CssProvider, DrawingArea, Window};
+use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
+use serde_json::Value;
+use std::cell::RefCell;
+use std::env;
+use std::fs;
+use std::io::{self, BufRead, BufReader, Read, Write};
+use std::os::unix::net::UnixStream;
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
+use std::rc::Rc;
+
+const APP_PREFIX: &str = "org.soberano.theme_hud";
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum HudMode {
+    Cyberpunk,
+    Swiss,
+    Retro,
+    Crimson,
+    Stealth,
+    Zen,
+    Aurora,
+}
+
+impl HudMode {
+    fn from_str(s: &str) -> Option<Self> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "cyberpunk" | "cyber" => Some(Self::Cyberpunk),
+            "swiss" | "editorial" => Some(Self::Swiss),
+            "retro" | "terminal" => Some(Self::Retro),
+            "crimson" | "eclipse" => Some(Self::Crimson),
+            "stealth" | "noir" => Some(Self::Stealth),
+            "zen" | "japanese" => Some(Self::Zen),
+            "aurora" | "soundstage" => Some(Self::Aurora),
+            _ => None,
+        }
+    }
+
+    fn slug(&self) -> &'static str {
+        match self {
+            Self::Cyberpunk => "cyberpunk",
+            Self::Swiss => "swiss",
+            Self::Retro => "retro",
+            Self::Crimson => "crimson",
+            Self::Stealth => "stealth",
+            Self::Zen => "zen",
+            Self::Aurora => "aurora",
+        }
+    }
+}
+
+#[derive(Clone, PartialEq)]
+struct HudState {
+    mon_w: f64,
+    mon_h: f64,
+    mon_hz: i64,
+    active_ws: i64,
+    has_win: bool,
+    win_x: i64,
+    win_y: i64,
+    win_w: i64,
+    win_h: i64,
+    floating: bool,
+    fullscreen: bool,
+    win_class: String,
+    cpu_pct: f64,
+    ram_used_g: f64,
+    ram_total_g: f64,
+    temp_c: Option<f64>,
+    load_1m: String,
+    uptime: String,
+    media_text: String,
+    accent: (f64, f64, f64),
+    fg: (f64, f64, f64),
+    err: (f64, f64, f64),
+    audio_bands: [f64; 14],
+    audio_peak: f64,
+}
+
+impl Default for HudState {
+    fn default() -> Self {
+        Self {
+            mon_w: 1920.0,
+            mon_h: 1080.0,
+            mon_hz: 60,
+            active_ws: 1,
+            has_win: false,
+            win_x: 0,
+            win_y: 0,
+            win_w: 0,
+            win_h: 0,
+            floating: false,
+            fullscreen: false,
+            win_class: String::new(),
+            cpu_pct: 0.0,
+            ram_used_g: 0.0,
+            ram_total_g: 16.0,
+            temp_c: None,
+            load_1m: "0.00".to_string(),
+            uptime: "0m".to_string(),
+            media_text: String::new(),
+            accent: (0.655, 0.784, 1.0),
+            fg: (0.89, 0.90, 0.93),
+            err: (1.0, 0.35, 0.35),
+            audio_bands: [0.0; 14],
+            audio_peak: 0.0,
+        }
+    }
+}
+
+thread_local! {
+    static HUD_SLOT: RefCell<Option<(Rc<RefCell<HudState>>, DrawingArea)>> = const { RefCell::new(None) };
+}
+
+fn hypr_dir() -> Option<PathBuf> {
+    let runtime = env::var("XDG_RUNTIME_DIR").ok()?;
+    let sig = env::var("HYPRLAND_INSTANCE_SIGNATURE").ok()?;
+    Some(PathBuf::from(runtime).join("hypr").join(sig))
+}
+
+fn query_hypr_json(dir: &PathBuf, cmd: &[u8]) -> Option<Value> {
+    let mut stream = UnixStream::connect(dir.join(".socket.sock")).ok()?;
+    stream.write_all(cmd).ok()?;
+    let mut raw = String::new();
+    stream.read_to_string(&mut raw).ok()?;
+    serde_json::from_str(&raw).ok()
+}
+
+fn parse_hex_rgb(hex: &str) -> Option<(f64, f64, f64)> {
+    let s = hex.trim().trim_start_matches('#');
+    if s.len() < 6 {
+        return None;
+    }
+    let r = u8::from_str_radix(&s[0..2], 16).ok()? as f64 / 255.0;
+    let g = u8::from_str_radix(&s[2..4], 16).ok()? as f64 / 255.0;
+    let b = u8::from_str_radix(&s[4..6], 16).ok()? as f64 / 255.0;
+    Some((r, g, b))
+}
+
+fn load_palette() -> ((f64, f64, f64), (f64, f64, f64), (f64, f64, f64)) {
+    let mut accent = (0.655, 0.784, 1.0);
+    let mut fg = (0.89, 0.90, 0.93);
+    let mut err = (1.0, 0.35, 0.35);
+    let home = env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
+    let gtk_colors = PathBuf::from(&home).join(".config/gtk-4.0/colors.css");
+    if let Ok(txt) = fs::read_to_string(gtk_colors) {
+        for line in txt.lines() {
+            if let Some(rest) = line.strip_prefix("@define-color accent_color ") {
+                if let Some(c) = parse_hex_rgb(rest.trim_end_matches(';')) {
+                    accent = c;
+                }
+            } else if let Some(rest) = line.strip_prefix("@define-color window_fg_color ") {
+                if let Some(c) = parse_hex_rgb(rest.trim_end_matches(';')) {
+                    fg = c;
+                }
+            } else if let Some(rest) = line.strip_prefix("@define-color destructive_color ") {
+                if let Some(c) = parse_hex_rgb(rest.trim_end_matches(';')) {
+                    err = c;
+                }
+            }
+        }
+    }
+    (accent, fg, err)
+}
+
+fn read_cpu_pair() -> (u64, u64) {
+    if let Ok(stat) = fs::read_to_string("/proc/stat") {
+        if let Some(line) = stat.lines().next() {
+            let nums: Vec<u64> = line
+                .split_whitespace()
+                .skip(1)
+                .filter_map(|s| s.parse::<u64>().ok())
+                .collect();
+            if nums.len() >= 4 {
+                let total: u64 = nums.iter().sum();
+                let idle = nums[3] + nums.get(4).copied().unwrap_or(0);
+                return (total, idle);
+            }
+        }
+    }
+    (0, 0)
+}
+
+fn read_ram_gib() -> (f64, f64) {
+    if let Ok(info) = fs::read_to_string("/proc/meminfo") {
+        let mut total_kb = 0.0_f64;
+        let mut avail_kb = 0.0_f64;
+        for line in info.lines() {
+            if let Some(v) = line.strip_prefix("MemTotal:") {
+                total_kb = v.split_whitespace().next().and_then(|n| n.parse().ok()).unwrap_or(0.0);
+            } else if let Some(v) = line.strip_prefix("MemAvailable:") {
+                avail_kb = v.split_whitespace().next().and_then(|n| n.parse().ok()).unwrap_or(0.0);
+            }
+        }
+        let used = (total_kb - avail_kb).max(0.0) / 1_048_576.0;
+        let total = (total_kb / 1_048_576.0).max(1.0);
+        return (used, total);
+    }
+    (0.0, 16.0)
+}
+
+fn read_temp_c() -> Option<f64> {
+    let entries = fs::read_dir("/sys/class/hwmon").ok()?;
+    for entry in entries.flatten() {
+        let p = entry.path();
+        let name = fs::read_to_string(p.join("name")).unwrap_or_default();
+        if matches!(name.trim(), "k10temp" | "coretemp" | "zenpower" | "cpu_thermal") {
+            if let Ok(raw) = fs::read_to_string(p.join("temp1_input")) {
+                if let Ok(milli) = raw.trim().parse::<f64>() {
+                    return Some(milli / 1000.0);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn read_load_and_uptime() -> (String, String) {
+    let load = fs::read_to_string("/proc/loadavg")
+        .ok()
+        .and_then(|s| s.split_whitespace().next().map(|v| v.to_string()))
+        .unwrap_or_else(|| "0.00".to_string());
+    let up = fs::read_to_string("/proc/uptime")
+        .ok()
+        .and_then(|s| s.split_whitespace().next()?.parse::<f64>().ok())
+        .map(|secs| {
+            let mins = (secs / 60.0) as u64;
+            let hrs = mins / 60;
+            let rem = mins % 60;
+            if hrs > 0 {
+                format!("{hrs}h{rem:02}m")
+            } else {
+                format!("{mins}m")
+            }
+        })
+        .unwrap_or_else(|| "0m".to_string());
+    (load, up)
+}
+
+fn query_hypr_into(dir: &PathBuf, st: &mut HudState) {
+    let (accent, fg, err) = load_palette();
+    st.accent = accent;
+    st.fg = fg;
+    st.err = err;
+
+    if let Some(Value::Array(arr)) = query_hypr_json(dir, b"j/monitors") {
+        let mon = arr
+            .iter()
+            .find(|m| m["focused"].as_bool() == Some(true))
+            .or_else(|| arr.first());
+        if let Some(m) = mon {
+            let pw = m["width"].as_f64().unwrap_or(1920.0);
+            let ph = m["height"].as_f64().unwrap_or(1080.0);
+            let scale = m["scale"].as_f64().unwrap_or(1.0).max(0.25);
+            let rot = m["transform"].as_i64().unwrap_or(0);
+            let (lw, lh) = if rot % 2 == 1 {
+                (ph / scale, pw / scale)
+            } else {
+                (pw / scale, ph / scale)
+            };
+            st.mon_w = lw;
+            st.mon_h = lh;
+            st.mon_hz = m["refreshRate"].as_f64().unwrap_or(60.0).round() as i64;
+            st.active_ws = m["activeWorkspace"]["id"].as_i64().unwrap_or(1);
+        }
+    }
+
+    st.has_win = false;
+    if let Some(w) = query_hypr_json(dir, b"j/activewindow") {
+        if let (Some(at), Some(size)) = (w["at"].as_array(), w["size"].as_array()) {
+            if at.len() >= 2 && size.len() >= 2 {
+                let sw = size[0].as_i64().unwrap_or(0);
+                let sh = size[1].as_i64().unwrap_or(0);
+                if sw > 0 && sh > 0 {
+                    st.has_win = true;
+                    st.win_x = at[0].as_i64().unwrap_or(0);
+                    st.win_y = at[1].as_i64().unwrap_or(0);
+                    st.win_w = sw;
+                    st.win_h = sh;
+                    st.floating = w["floating"].as_bool().unwrap_or(false);
+                    st.fullscreen = w["fullscreen"].as_i64().unwrap_or(0) != 0;
+                    st.win_class = w["class"].as_str().unwrap_or("app").to_string();
+                }
+            }
+        }
+    }
+}
+
+fn update_sys_metrics(st: &mut HudState, prev_cpu: &mut (u64, u64)) {
+    let cur = read_cpu_pair();
+    let dt = cur.0.saturating_sub(prev_cpu.0);
+    let di = cur.1.saturating_sub(prev_cpu.1);
+    if dt > 0 {
+        st.cpu_pct = ((dt.saturating_sub(di)) as f64 / dt as f64) * 100.0;
+    }
+    *prev_cpu = cur;
+    let (used, total) = read_ram_gib();
+    st.ram_used_g = used;
+    st.ram_total_g = total;
+    st.temp_c = read_temp_c();
+    let (l, u) = read_load_and_uptime();
+    st.load_1m = l;
+    st.uptime = u;
+}
+
+fn should_refresh_event(line: &str) -> bool {
+    let kind = line.split(">>").next().unwrap_or("");
+    matches!(
+        kind,
+        "activewindow"
+            | "activewindowv2"
+            | "openwindow"
+            | "closewindow"
+            | "movewindow"
+            | "movewindowv2"
+            | "resizewindow"
+            | "workspace"
+            | "workspacev2"
+            | "focusedmon"
+            | "focusedmonv2"
+            | "fullscreen"
+            | "changefloatingmode"
+            | "openlayer"
+            | "closelayer"
+            | "configreloaded"
+    )
+}
+
+fn kanji_ws(id: i64) -> &'static str {
+    match id {
+        1 => "一",
+        2 => "二",
+        3 => "三",
+        4 => "四",
+        5 => "五",
+        6 => "六",
+        7 => "七",
+        8 => "八",
+        9 => "九",
+        10 => "十",
+        _ => "禅",
+    }
+}
+
+fn draw_text_face(
+    cr: &cairo::Context,
+    x: f64,
+    y: f64,
+    s: &str,
+    r: f64,
+    g: f64,
+    b: f64,
+    a: f64,
+    size: f64,
+    bold: bool,
+    family: &str,
+) {
+    cr.select_font_face(
+        family,
+        cairo::FontSlant::Normal,
+        if bold { cairo::FontWeight::Bold } else { cairo::FontWeight::Normal },
+    );
+    cr.set_font_size(size);
+    cr.set_source_rgba(r, g, b, a);
+    cr.move_to(x, y);
+    let _ = cr.show_text(s);
+    cr.new_path();
+}
+
+fn draw_text(cr: &cairo::Context, x: f64, y: f64, s: &str, r: f64, g: f64, b: f64, a: f64, size: f64, bold: bool, mono: bool) {
+    let family = if mono { "JetBrainsMono Nerd Font" } else { "Noto Sans" };
+    draw_text_face(cr, x, y, s, r, g, b, a, size, bold, family);
+}
+
+fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &HudState) {
+    let w = width as f64;
+    let h = height as f64;
+    let (ar, ag, ab) = st.accent;
+    let (fr, fg_c, fb) = st.fg;
+    let (er, eg, eb) = st.err;
+
+    if st.fullscreen {
+        return;
+    }
+
+    match mode {
+        HudMode::Cyberpunk => {
+            // Slanted Night-City bottom telemetry deck
+            let ch = 10.0;
+            cr.set_source_rgba(0.03, 0.03, 0.07, 0.78);
+            cr.move_to(ch, 1.0);
+            cr.line_to(w - ch, 1.0);
+            cr.line_to(w - 1.0, h - 1.0);
+            cr.line_to(1.0, h - 1.0);
+            cr.close_path();
+            let _ = cr.fill();
+
+            cr.set_source_rgba(ar, ag, ab, 0.72);
+            cr.set_line_width(1.2);
+            cr.move_to(ch, 1.0);
+            cr.line_to(w - ch, 1.0);
+            cr.line_to(w - 1.0, h - 1.0);
+            cr.line_to(1.0, h - 1.0);
+            cr.close_path();
+            let _ = cr.stroke();
+
+            // Left hazard chevrons
+            cr.set_source_rgba(ar, ag, ab, 0.85);
+            for i in 0..3 {
+                let x0 = 16.0 + i as f64 * 7.0;
+                cr.move_to(x0, h - 4.0);
+                cr.line_to(x0 + 4.0, 4.0);
+                cr.line_to(x0 + 7.0, 4.0);
+                cr.line_to(x0 + 3.0, h - 4.0);
+                cr.close_path();
+                let _ = cr.fill();
+            }
+
+            let left_tag = format!("NIGHT-CITY // SEC.{:02} · {}HZ", st.active_ws.max(1), st.mon_hz);
+            draw_text(cr, 46.0, 14.5, &left_tag, ar, ag, ab, 0.95, 9.5, true, true);
+
+            // Center active target lock tag
+            let mid_tag = if st.has_win {
+                format!(
+                    "[ TARGET: {} · {}×{} · {} ]",
+                    st.win_class.to_uppercase(),
+                    st.win_w,
+                    st.win_h,
+                    if st.floating { "FLOAT" } else { "TILED" }
+                )
+            } else {
+                "[ LINK ACTIVE // STANDALONE DESKTOP ]".to_string()
+            };
+            cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
+            cr.set_font_size(9.5);
+            if let Ok(ext) = cr.text_extents(&mid_tag) {
+                draw_text(cr, (w - ext.width()) * 0.5, 14.5, &mid_tag, fr, fg_c, fb, 0.88, 9.5, true, true);
+            }
+
+            // Right segmented phosphor bar gauges (CPU + RAM)
+            let draw_seg_bar = |bx: f64, label: &str, pct: f64| {
+                draw_text(cr, bx, 14.5, label, fr, fg_c, fb, 0.72, 9.0, true, true);
+                let segs = 10;
+                let filled = ((pct / 100.0) * segs as f64).round().clamp(0.0, segs as f64) as i32;
+                for s in 0..segs {
+                    let sx = bx + 32.0 + s as f64 * 6.0;
+                    if s < filled {
+                        if s >= 8 {
+                            cr.set_source_rgba(er, eg, eb, 0.92);
+                        } else {
+                            cr.set_source_rgba(ar, ag, ab, 0.92);
+                        }
+                    } else {
+                        cr.set_source_rgba(ar, ag, ab, 0.16);
+                    }
+                    cr.rectangle(sx, 6.0, 4.2, 9.5);
+                    let _ = cr.fill();
+                }
+            };
+            let ram_pct = (st.ram_used_g / st.ram_total_g) * 100.0;
+            draw_seg_bar(w - 220.0, "CPU", st.cpu_pct);
+            draw_seg_bar(w - 110.0, "MEM", ram_pct);
+        }
+        HudMode::Swiss => {
+            // Josef Müller-Brockmann strict top editorial folio header (transparent)
+            cr.set_source_rgba(fr, fg_c, fb, 0.42);
+            cr.set_line_width(0.8);
+            cr.move_to(0.0, h - 1.0);
+            cr.line_to(w, h - 1.0);
+            let _ = cr.stroke();
+
+            // Vermilion / accent Swiss square index block
+            cr.set_source_rgba(ar, ag, ab, 0.95);
+            cr.rectangle(4.0, 4.0, 10.0, 10.0);
+            let _ = cr.fill();
+
+            let left = format!(
+                "FOL. {:02}   —   SOBERANO EDITORIAL GRID   ·   1:1",
+                st.active_ws.max(1)
+            );
+            draw_text(cr, 22.0, 12.5, &left, fr, fg_c, fb, 0.88, 9.2, true, true);
+
+            let right = if st.has_win {
+                format!(
+                    "{} × {} PX   /   {},{}   /   {}",
+                    st.win_w,
+                    st.win_h,
+                    st.win_x,
+                    st.win_y,
+                    st.win_class.to_uppercase()
+                )
+            } else {
+                format!("{} × {} PX   /   {} HZ", st.mon_w.round() as i64, st.mon_h.round() as i64, st.mon_hz)
+            };
+            cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Normal);
+            cr.set_font_size(9.0);
+            if let Ok(ext) = cr.text_extents(&right) {
+                draw_text(cr, w - ext.width() - 6.0, 12.5, &right, fr, fg_c, fb, 0.72, 9.0, false, true);
+            }
+
+            // Center grid mark
+            cr.set_source_rgba(ar, ag, ab, 0.65);
+            cr.set_line_width(1.0);
+            cr.move_to(w * 0.5, 4.0);
+            cr.line_to(w * 0.5, h - 1.0);
+            let _ = cr.stroke();
+        }
+        HudMode::Retro => {
+            // Amber/Green CRT mainframe tty status strip
+            cr.set_source_rgba(0.03, 0.05, 0.03, 0.86);
+            cr.rectangle(0.0, 0.0, w, h);
+            let _ = cr.fill();
+
+            // Top double ASCII-feel divider
+            cr.set_source_rgba(ar, ag, ab, 0.65);
+            cr.set_line_width(1.0);
+            cr.move_to(0.0, 1.0);
+            cr.line_to(w, 1.0);
+            let _ = cr.stroke();
+
+            let win_part = if st.has_win {
+                format!("PID:{} [{}x{}]", st.win_class, st.win_w, st.win_h)
+            } else {
+                "IDLE".to_string()
+            };
+            let left = format!("[tty{:02}]  cachyos@hypr  ::  {}", st.active_ws.max(1), win_part);
+            draw_text(cr, 10.0, 13.5, &left, ar, ag, ab, 0.92, 9.5, true, true);
+
+            let right = format!(
+                "LOAD {}  |  MEM {:.1}/{:.0}G  |  CPU {:.0}%  |  UP {}",
+                st.load_1m, st.ram_used_g, st.ram_total_g, st.cpu_pct, st.uptime
+            );
+            cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
+            cr.set_font_size(9.2);
+            if let Ok(ext) = cr.text_extents(&right) {
+                draw_text(cr, w - ext.width() - 10.0, 13.5, &right, ar, ag, ab, 0.88, 9.2, true, true);
+            }
+        }
+        HudMode::Crimson => {
+            // Split solar eclipse tactical corona rails at bottom corners (center open)
+            let wing_w = (w * 0.28).clamp(240.0, 420.0);
+            // Left wing
+            cr.set_source_rgba(0.07, 0.02, 0.03, 0.84);
+            cr.move_to(0.0, h - 1.0);
+            cr.line_to(0.0, 1.0);
+            cr.line_to(wing_w - 14.0, 1.0);
+            cr.line_to(wing_w, h - 1.0);
+            cr.close_path();
+            let _ = cr.fill();
+            cr.set_source_rgba(ar, ag, ab, 0.78);
+            cr.set_line_width(1.2);
+            cr.move_to(0.0, 1.0);
+            cr.line_to(wing_w - 14.0, 1.0);
+            cr.line_to(wing_w, h - 1.0);
+            let _ = cr.stroke();
+
+            let ltxt = if st.has_win {
+                format!("ECLIPSE // S{:02}  ·  {} [{}×{}]", st.active_ws.max(1), st.win_class.to_uppercase(), st.win_w, st.win_h)
+            } else {
+                format!("SOLAR CORONA // SECTOR {:02}", st.active_ws.max(1))
+            };
+            draw_text(cr, 12.0, 13.5, &ltxt, fr, fg_c, fb, 0.90, 9.2, true, true);
+
+            // Right wing with thermal arc gauge + CPU/MEM
+            cr.set_source_rgba(0.07, 0.02, 0.03, 0.84);
+            cr.move_to(w, h - 1.0);
+            cr.line_to(w, 1.0);
+            cr.line_to(w - wing_w + 14.0, 1.0);
+            cr.line_to(w - wing_w, h - 1.0);
+            cr.close_path();
+            let _ = cr.fill();
+            cr.set_source_rgba(ar, ag, ab, 0.78);
+            cr.set_line_width(1.2);
+            cr.move_to(w, 1.0);
+            cr.line_to(w - wing_w + 14.0, 1.0);
+            cr.line_to(w - wing_w, h - 1.0);
+            let _ = cr.stroke();
+
+            let t_str = st.temp_c.map(|t| format!("{t:.0}°C")).unwrap_or_else(|| "—".into());
+            let rtxt = format!("CPU {:02.0}%  ·  MEM {:.1}G  ·  THERM {}", st.cpu_pct, st.ram_used_g, t_str);
+            cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
+            cr.set_font_size(9.2);
+            if let Ok(ext) = cr.text_extents(&rtxt) {
+                draw_text(cr, w - ext.width() - 14.0, 13.5, &rtxt, ar, ag, ab, 0.92, 9.2, true, true);
+            }
+        }
+        HudMode::Stealth => {
+            // Ultra-minimal corner spec-ops coordinates & center crosshair (no solid bg)
+            cr.set_source_rgba(fr, fg_c, fb, 0.35);
+            cr.set_line_width(1.0);
+            let mid = w * 0.5;
+            cr.move_to(mid - 8.0, h * 0.5);
+            cr.line_to(mid + 8.0, h * 0.5);
+            cr.move_to(mid, h * 0.5 - 5.0);
+            cr.line_to(mid, h * 0.5 + 5.0);
+            let _ = cr.stroke();
+
+            let left = format!("[WS:{:02} // {}HZ // 0-BLUR]", st.active_ws.max(1), st.mon_hz);
+            draw_text(cr, 8.0, 12.5, &left, fr, fg_c, fb, 0.58, 8.8, true, true);
+
+            let right = if st.has_win {
+                format!("[{}x{} @ {},{} // CPU {:02.0}%]", st.win_w, st.win_h, st.win_x, st.win_y, st.cpu_pct)
+            } else {
+                format!("[MEM {:.1}/{:.0}G // UP {}]", st.ram_used_g, st.ram_total_g, st.uptime)
+            };
+            cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
+            cr.set_font_size(8.8);
+            if let Ok(ext) = cr.text_extents(&right) {
+                draw_text(cr, w - ext.width() - 8.0, 12.5, &right, fr, fg_c, fb, 0.58, 8.8, true, true);
+            }
+        }
+        HudMode::Zen => {
+            // Minimal Washi Shoji footer strip with crimson Hanko seal (always visible below windows)
+            cr.set_source_rgba(0.07, 0.07, 0.06, 0.72);
+            cr.rectangle(0.5, 0.5, w - 1.0, h - 1.0);
+            let _ = cr.fill();
+            cr.set_source_rgba(fr, fg_c, fb, 0.24);
+            cr.set_line_width(1.0);
+            cr.rectangle(0.5, 0.5, w - 1.0, h - 1.0);
+            let _ = cr.stroke();
+
+            // Delicate horizontal shoji hairline rule
+            cr.set_source_rgba(fr, fg_c, fb, 0.14);
+            cr.move_to(148.0, h * 0.5);
+            cr.line_to(w - 230.0, h * 0.5);
+            let _ = cr.stroke();
+
+            // Render CJK glyphs via Noto Sans CJK JP (Cairo toy API has no font fallback)
+            draw_text_face(cr, 10.0, 14.0, "禅", fr, fg_c, fb, 0.90, 10.5, true, "Noto Sans CJK JP");
+            draw_text(cr, 25.0, 13.5, "//  CHAMBER", fr, fg_c, fb, 0.85, 9.0, true, true);
+            draw_text_face(cr, 100.0, 14.0, kanji_ws(st.active_ws), fr, fg_c, fb, 0.95, 10.5, true, "Noto Sans CJK JP");
+
+            // Right miniature crimson Hanko square seal + telemetry
+            let seal_sz = h - 4.0;
+            let seal_x = w - seal_sz - 6.0;
+            cr.set_source_rgba(0.82, 0.27, 0.23, 0.94);
+            cr.rectangle(seal_x, 2.0, seal_sz, seal_sz);
+            let _ = cr.fill();
+            let k = kanji_ws(st.active_ws);
+            cr.select_font_face("Noto Sans CJK JP", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
+            cr.set_font_size(10.5);
+            let kx = cr.text_extents(k).map(|e| seal_x + (seal_sz - e.width()) * 0.5 - e.x_bearing()).unwrap_or(seal_x + 2.5);
+            draw_text_face(cr, kx, 14.0, k, 0.98, 0.96, 0.92, 0.98, 10.5, true, "Noto Sans CJK JP");
+
+            let rtxt = if st.has_win {
+                format!("{} {}×{} · {}HZ", st.win_class.to_uppercase(), st.win_w, st.win_h, st.mon_hz)
+            } else {
+                format!("WABI-SABI · {}HZ · UP {}", st.mon_hz, st.uptime)
+            };
+            cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Normal);
+            cr.set_font_size(8.8);
+            if let Ok(ext) = cr.text_extents(&rtxt) {
+                draw_text(cr, seal_x - ext.width() - 10.0, 13.5, &rtxt, fr, fg_c, fb, 0.72, 8.8, false, true);
+            }
+        }
+        HudMode::Aurora => {
+            // Luminous bottom soundstage horizon with live PipeWire Goertzel stereo spectrum
+            cr.set_source_rgba(0.04, 0.05, 0.10, 0.68);
+            cr.rectangle(0.0, 2.0, w, h - 2.0);
+            let _ = cr.fill();
+
+            let bass_glow = (0.35 + st.audio_peak * 0.65).clamp(0.35, 1.0);
+            let grad = cairo::LinearGradient::new(0.0, 0.0, w, 0.0);
+            grad.add_color_stop_rgba(0.0, ar, ag, ab, 0.10 * bass_glow);
+            grad.add_color_stop_rgba(0.28, 0.24, 0.90, 0.68, 0.82 * bass_glow);
+            grad.add_color_stop_rgba(0.50, ar, ag, ab, 0.98 * bass_glow);
+            grad.add_color_stop_rgba(0.72, 0.56, 0.48, 0.98, 0.82 * bass_glow);
+            grad.add_color_stop_rgba(1.0, ar, ag, ab, 0.10 * bass_glow);
+            let _ = cr.set_source(&grad);
+            cr.set_line_width(1.4 + st.audio_peak * 1.4);
+            cr.move_to(0.0, 1.5);
+            cr.line_to(w, 1.5);
+            let _ = cr.stroke();
+
+            // Live 14-band stereo frequency wings left & right (low -> high outward/inward)
+            let active_audio = st.audio_peak >= 0.015;
+            for i in 0..14 {
+                let band = if active_audio { st.audio_bands[i] } else { 0.0 };
+                let bar_h = if active_audio {
+                    (2.5 + band * (h - 6.0)).clamp(2.0, h - 4.0)
+                } else {
+                    2.2
+                };
+                let alpha = if active_audio { 0.55 + band * 0.43 } else { 0.28 };
+                let t = i as f64 / 13.0;
+
+                // Left wing: emerald -> cyan -> accent
+                let lx = 10.0 + i as f64 * 6.5;
+                cr.set_source_rgba(0.18 + t * 0.14, 0.88 - t * 0.12, 0.66 + t * 0.30, alpha);
+                cr.rectangle(lx, h - bar_h - 2.5, 3.5, bar_h);
+                let _ = cr.fill();
+
+                // Right wing mirrored: violet -> cobalt -> emerald
+                let rx = w - 13.5 - i as f64 * 6.5;
+                cr.set_source_rgba(0.58 - t * 0.20, 0.46 + t * 0.32, 0.98, alpha);
+                cr.rectangle(rx, h - bar_h - 2.5, 3.5, bar_h);
+                let _ = cr.fill();
+            }
+
+            let tag = if st.has_win {
+                format!(
+                    "AURORA SOUNDSTAGE // STAGE {:02} · {} [{}×{}] · PIPEWIRE {}",
+                    st.active_ws.max(1),
+                    st.win_class.to_uppercase(),
+                    st.win_w,
+                    st.win_h,
+                    if st.audio_peak >= 0.015 { "LIVE" } else { "IDLE" }
+                )
+            } else {
+                format!(
+                    "AURORA SOUNDSTAGE // STAGE {:02} · {}HZ · PIPEWIRE {}",
+                    st.active_ws.max(1),
+                    st.mon_hz,
+                    if st.audio_peak >= 0.015 { "LIVE" } else { "IDLE" }
+                )
+            };
+            cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
+            cr.set_font_size(9.0);
+            if let Ok(ext) = cr.text_extents(&tag) {
+                draw_text(cr, (w - ext.width()) * 0.5, h - 7.5, &tag, fr, fg_c, fb, 0.88, 9.0, true, true);
+            }
+        }
+    }
+}
+
+fn spawn_aurora_audio_monitor() {
+    const N: usize = 512;
+    const RATE: f64 = 16_000.0;
+    const FREQS: [f64; 14] = [
+        65.0, 95.0, 140.0, 200.0, 285.0, 410.0, 585.0,
+        835.0, 1190.0, 1700.0, 2420.0, 3450.0, 4900.0, 6800.0,
+    ];
+
+    let coeffs: [f64; 14] = std::array::from_fn(|i| {
+        let k = (N as f64 * FREQS[i] / RATE).round().max(1.0);
+        let omega = 2.0 * std::f64::consts::PI * k / N as f64;
+        2.0 * omega.cos()
+    });
+    let hann: Vec<f64> = (0..N)
+        .map(|n| 0.5 * (1.0 - (2.0 * std::f64::consts::PI * n as f64 / (N - 1) as f64).cos()))
+        .collect();
+
+    std::thread::spawn(move || {
+        let mut smooth = [0.0_f64; 14];
+        let mut sent_idle = true;
+
+        loop {
+            let sink = Command::new("pactl")
+                .args(["get-default-sink"])
+                .stderr(Stdio::null())
+                .output()
+                .ok()
+                .and_then(|o| {
+                    let s = String::from_utf8_lossy(&o.stdout).trim().to_string();
+                    if s.is_empty() { None } else { Some(format!("{s}.monitor")) }
+                });
+
+            let mut cmd = Command::new("parecord");
+            cmd.args([
+                "--raw",
+                "--rate=16000",
+                "--channels=1",
+                "--format=s16le",
+                "--latency-msec=25",
+            ]);
+            if let Some(ref dev) = sink {
+                cmd.args(["-d", dev]);
+            }
+            cmd.stdin(Stdio::null())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::null());
+
+            let Ok(mut child) = cmd.spawn() else {
+                std::thread::sleep(std::time::Duration::from_secs(2));
+                continue;
+            };
+
+            if let Some(mut stdout) = child.stdout.take() {
+                let mut raw = [0_u8; N * 2];
+                let mut samples = [0.0_f64; N];
+
+                loop {
+                    if stdout.read_exact(&mut raw).is_err() {
+                        break;
+                    }
+
+                    let mut mean = 0.0_f64;
+                    let mut sum_sq = 0.0_f64;
+                    for (idx, chunk) in raw.chunks_exact(2).enumerate() {
+                        let s = i16::from_le_bytes([chunk[0], chunk[1]]) as f64 / 32768.0;
+                        samples[idx] = s;
+                        mean += s;
+                        sum_sq += s * s;
+                    }
+                    mean /= N as f64;
+                    let rms = (sum_sq / N as f64 - mean * mean).max(0.0).sqrt();
+
+                    let mut peak = 0.0_f64;
+                    if rms < 0.0012 {
+                        for b in &mut smooth {
+                            *b *= 0.72;
+                            if *b < 0.004 {
+                                *b = 0.0;
+                            }
+                            if *b > peak {
+                                peak = *b;
+                            }
+                        }
+                    } else {
+                        for (idx, s) in samples.iter_mut().enumerate() {
+                            *s = (*s - mean) * hann[idx];
+                        }
+                        for i in 0..14 {
+                            let c = coeffs[i];
+                            let mut q1 = 0.0_f64;
+                            let mut q2 = 0.0_f64;
+                            for &x in &samples {
+                                let q0 = c * q1 - q2 + x;
+                                q2 = q1;
+                                q1 = q0;
+                            }
+                            let power = (q1 * q1 + q2 * q2 - q1 * q2 * c).max(0.0);
+                            let mag = power.sqrt() / (N as f64 * 0.25);
+                            let tilt = if i < 2 { 0.85 } else { 1.0 + i as f64 * 0.06 };
+                            let norm = (mag.sqrt() * 1.45 * tilt).clamp(0.0, 1.0);
+                            let alpha = if norm > smooth[i] { 0.62 } else { 0.22 };
+                            smooth[i] += (norm - smooth[i]) * alpha;
+                            if smooth[i] > peak {
+                                peak = smooth[i];
+                            }
+                        }
+                    }
+
+                    if peak < 0.008 && sent_idle {
+                        continue;
+                    }
+                    sent_idle = peak < 0.008;
+
+                    let bands_copy = smooth;
+                    glib::MainContext::default().invoke(move || {
+                        HUD_SLOT.with(|slot| {
+                            if let Some((st_ui, da_ui)) = slot.borrow().as_ref() {
+                                let mut cur = st_ui.borrow_mut();
+                                if cur.fullscreen {
+                                    return;
+                                }
+                                cur.audio_bands = bands_copy;
+                                cur.audio_peak = peak;
+                                da_ui.queue_draw();
+                            }
+                        });
+                    });
+                }
+            }
+
+            let _ = child.kill();
+            let _ = child.wait();
+            std::thread::sleep(std::time::Duration::from_millis(800));
+        }
+    });
+}
+
+fn build_ui(app: &Application, mode: HudMode) {
+    let window = Window::builder()
+        .application(app)
+        .title(format!("Soberano HUD ({})", mode.slug()))
+        .build();
+
+    window.init_layer_shell();
+    window.set_keyboard_mode(KeyboardMode::None);
+    window.set_namespace(Some("soberano-theme-hud"));
+
+    let area = DrawingArea::new();
+
+    match mode {
+        HudMode::Cyberpunk => {
+            window.set_layer(Layer::Top);
+            window.set_anchor(Edge::Bottom, true);
+            window.set_anchor(Edge::Left, true);
+            window.set_anchor(Edge::Right, true);
+            window.set_margin(Edge::Bottom, 6);
+            window.set_margin(Edge::Left, 12);
+            window.set_margin(Edge::Right, 12);
+            window.auto_exclusive_zone_enable();
+            area.set_content_height(22);
+            area.set_hexpand(true);
+        }
+        HudMode::Swiss => {
+            window.set_layer(Layer::Top);
+            window.set_anchor(Edge::Top, true);
+            window.set_anchor(Edge::Left, true);
+            window.set_anchor(Edge::Right, true);
+            window.set_margin(Edge::Top, 10);
+            window.set_margin(Edge::Left, 14);
+            window.set_margin(Edge::Right, 14);
+            window.auto_exclusive_zone_enable();
+            area.set_content_height(19);
+            area.set_hexpand(true);
+        }
+        HudMode::Retro | HudMode::Crimson => {
+            window.set_layer(Layer::Top);
+            window.set_anchor(Edge::Bottom, true);
+            window.set_anchor(Edge::Left, true);
+            window.set_anchor(Edge::Right, true);
+            window.set_margin(Edge::Bottom, 6);
+            window.set_margin(Edge::Left, 10);
+            window.set_margin(Edge::Right, 10);
+            window.auto_exclusive_zone_enable();
+            area.set_content_height(20);
+            area.set_hexpand(true);
+        }
+        HudMode::Stealth => {
+            window.set_layer(Layer::Top);
+            window.set_anchor(Edge::Bottom, true);
+            window.set_anchor(Edge::Left, true);
+            window.set_anchor(Edge::Right, true);
+            window.set_margin(Edge::Bottom, 4);
+            window.set_margin(Edge::Left, 8);
+            window.set_margin(Edge::Right, 8);
+            window.auto_exclusive_zone_enable();
+            area.set_content_height(18);
+            area.set_hexpand(true);
+        }
+        HudMode::Zen => {
+            window.set_layer(Layer::Top);
+            window.set_anchor(Edge::Bottom, true);
+            window.set_anchor(Edge::Left, true);
+            window.set_anchor(Edge::Right, true);
+            window.set_margin(Edge::Bottom, 6);
+            window.set_margin(Edge::Left, 12);
+            window.set_margin(Edge::Right, 14);
+            window.auto_exclusive_zone_enable();
+            area.set_content_height(20);
+            area.set_hexpand(true);
+        }
+        HudMode::Aurora => {
+            window.set_layer(Layer::Top);
+            window.set_anchor(Edge::Bottom, true);
+            window.set_anchor(Edge::Left, true);
+            window.set_anchor(Edge::Right, true);
+            window.set_margin(Edge::Bottom, 5);
+            window.set_margin(Edge::Left, 24);
+            window.set_margin(Edge::Right, 24);
+            window.auto_exclusive_zone_enable();
+            area.set_content_height(24);
+            area.set_hexpand(true);
+        }
+    }
+
+    let provider = CssProvider::new();
+    provider.load_from_string("window { background-color: transparent; }");
+    if let Some(display) = gdk::Display::default() {
+        gtk4::style_context_add_provider_for_display(
+            &display,
+            &provider,
+            gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
+        );
+    }
+
+    window.connect_realize(|w| {
+        if let Some(surf) = w.surface() {
+            let empty = cairo::Region::create();
+            surf.set_input_region(Some(&empty));
+        }
+    });
+
+    let dir = hypr_dir();
+    let mut initial = HudState::default();
+    let mut prev_cpu = read_cpu_pair();
+    if let Some(ref d) = dir {
+        query_hypr_into(d, &mut initial);
+    }
+    update_sys_metrics(&mut initial, &mut prev_cpu);
+
+    let state = Rc::new(RefCell::new(initial));
+    {
+        let st_draw = Rc::clone(&state);
+        area.set_draw_func(move |_da, cr, w, h| {
+            draw_hud(mode, cr, w, h, &st_draw.borrow());
+        });
+    }
+
+    window.set_child(Some(&area));
+    window.present();
+
+    HUD_SLOT.with(|slot| {
+        *slot.borrow_mut() = Some((Rc::clone(&state), area.clone()));
+    });
+
+    if let Some(hypr) = dir.clone() {
+        let st_boot = Rc::clone(&state);
+        let da_boot = area.clone();
+        glib::timeout_add_local_once(std::time::Duration::from_millis(200), move || {
+            let mut next = st_boot.borrow().clone();
+            query_hypr_into(&hypr, &mut next);
+            let mut cur = st_boot.borrow_mut();
+            if *cur != next {
+                *cur = next;
+                da_boot.queue_draw();
+            }
+        });
+    }
+
+    // Periodic lightweight system metric ticker for telemetry-bearing HUDs
+    if matches!(mode, HudMode::Cyberpunk | HudMode::Retro | HudMode::Crimson | HudMode::Stealth | HudMode::Zen) {
+        let prev_ref = Rc::new(RefCell::new(prev_cpu));
+        let st_tick = Rc::clone(&state);
+        let da_tick = area.clone();
+        glib::timeout_add_local(std::time::Duration::from_millis(2000), move || {
+            let mut cur = st_tick.borrow_mut();
+            let prev_val = cur.clone();
+            let mut pc = prev_ref.borrow_mut();
+            update_sys_metrics(&mut cur, &mut pc);
+            if *cur != prev_val {
+                da_tick.queue_draw();
+            }
+            glib::ControlFlow::Continue
+        });
+    }
+
+    // Live PipeWire audio spectrum analyzer for Aurora Soundstage
+    if mode == HudMode::Aurora {
+        spawn_aurora_audio_monitor();
+    }
+
+    if let Some(hypr) = dir {
+        std::thread::spawn(move || {
+            let Ok(stream) = UnixStream::connect(hypr.join(".socket2.sock")) else {
+                return;
+            };
+            let reader = BufReader::new(stream);
+            for line in reader.lines().map_while(Result::ok) {
+                if should_refresh_event(&line) {
+                    let mut snapshot = HudState::default();
+                    query_hypr_into(&hypr, &mut snapshot);
+                    glib::MainContext::default().invoke(move || {
+                        HUD_SLOT.with(|slot| {
+                            if let Some((st_ui, da_ui)) = slot.borrow().as_ref() {
+                                let mut cur = st_ui.borrow_mut();
+                                // Preserve live sys metrics computed on main thread
+                                let mut merged = cur.clone();
+                                merged.mon_w = snapshot.mon_w;
+                                merged.mon_h = snapshot.mon_h;
+                                merged.mon_hz = snapshot.mon_hz;
+                                merged.active_ws = snapshot.active_ws;
+                                merged.has_win = snapshot.has_win;
+                                merged.win_x = snapshot.win_x;
+                                merged.win_y = snapshot.win_y;
+                                merged.win_w = snapshot.win_w;
+                                merged.win_h = snapshot.win_h;
+                                merged.floating = snapshot.floating;
+                                merged.fullscreen = snapshot.fullscreen;
+                                merged.win_class = snapshot.win_class;
+                                merged.accent = snapshot.accent;
+                                merged.fg = snapshot.fg;
+                                merged.err = snapshot.err;
+                                if *cur != merged {
+                                    *cur = merged;
+                                    da_ui.queue_draw();
+                                }
+                            }
+                        });
+                    });
+                }
+            }
+        });
+    }
+}
+
+fn run_watch(mode_str: &str) -> i32 {
+    let dir = hypr_dir();
+    let mut prev = String::new();
+    let mut out = io::BufWriter::new(io::stdout());
+    let mut st = HudState::default();
+    let mut prev_cpu = read_cpu_pair();
+
+    let emit = |buf: &mut io::BufWriter<io::Stdout>, last: &mut String, s: &HudState| -> bool {
+        let (text, tip) = match mode_str {
+            "retro" => (
+                format!("[tty{:02}] · L:{}", s.active_ws.max(1), s.load_1m),
+                format!("Mainframe TTY {:02}\nLoad: {} · Uptime: {}\nMEM: {:.1}/{:.0} GiB", s.active_ws.max(1), s.load_1m, s.uptime, s.ram_used_g, s.ram_total_g),
+            ),
+            "eclipse" => {
+                let t = s.temp_c.map(|v| format!("{v:.0}°C")).unwrap_or_else(|| "—".into());
+                (
+                    format!("CORE {}", t),
+                    format!("Temperatura CPU: {}\nCarga: {:.0}% · RAM {:.1}G", t, s.cpu_pct, s.ram_used_g),
+                )
+            }
+            _ => {
+                let t = if s.has_win && !s.fullscreen {
+                    format!("// {} · {}×{}", s.win_class.to_uppercase(), s.win_w, s.win_h)
+                } else {
+                    format!("// SEC.{:02} · 1:1", s.active_ws.max(1))
+                };
+                (
+                    t,
+                    format!("Workspace {:02} · {}×{} @ {} Hz", s.active_ws.max(1), s.mon_w.round() as i64, s.mon_h.round() as i64, s.mon_hz),
+                )
+            }
+        };
+        let line = serde_json::json!({ "text": text, "tooltip": tip }).to_string();
+        if &line != last {
+            if writeln!(buf, "{line}").is_err() || buf.flush().is_err() {
+                return false;
+            }
+            *last = line;
+        }
+        true
+    };
+
+    if let Some(ref d) = dir {
+        query_hypr_into(d, &mut st);
+    }
+    update_sys_metrics(&mut st, &mut prev_cpu);
+    if !emit(&mut out, &mut prev, &st) {
+        return 0;
+    }
+
+    if let Some(d) = dir {
+        if let Ok(stream) = UnixStream::connect(d.join(".socket2.sock")) {
+            let reader = BufReader::new(stream);
+            for line in reader.lines().map_while(Result::ok) {
+                if should_refresh_event(&line) {
+                    query_hypr_into(&d, &mut st);
+                    update_sys_metrics(&mut st, &mut prev_cpu);
+                    if !emit(&mut out, &mut prev, &st) {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    0
+}
+
+fn main() -> glib::ExitCode {
+    let args: Vec<String> = env::args().collect();
+    if args.iter().any(|a| a == "--help" || a == "-h") {
+        println!("soberano-theme-hud-rs [--hud <cyberpunk|swiss|retro|crimson|stealth|zen|aurora>] [--watch <cyber|retro|eclipse>]");
+        return glib::ExitCode::SUCCESS;
+    }
+
+    if let Some(pos) = args.iter().position(|a| a == "--watch") {
+        let kind = args.get(pos + 1).map(String::as_str).unwrap_or("cyber");
+        std::process::exit(run_watch(kind));
+    }
+
+    let mode_str = args
+        .iter()
+        .position(|a| a == "--hud")
+        .and_then(|p| args.get(p + 1))
+        .map(String::as_str)
+        .unwrap_or("cyberpunk");
+
+    let mode = HudMode::from_str(mode_str).unwrap_or(HudMode::Cyberpunk);
+    let app_id = format!("{APP_PREFIX}.{}", mode.slug());
+    let app = Application::builder().application_id(app_id).build();
+    app.connect_activate(move |a| build_ui(a, mode));
+    app.run_with_args(&Vec::<String>::new())
+}

@@ -1,0 +1,29 @@
+// Shared volumetric icon-socket depth for custom bar icons across all presets.
+// Imported before theme partials so per-theme stylesheets may customize freely.
+
+.bar menubutton.bar-button .icon-container {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, white 16%, transparent),
+    transparent 56%,
+    color-mix(in srgb, black 24%, transparent)
+  );
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in srgb, white 22%, transparent),
+    inset 0 -1px 0 0 color-mix(in srgb, black 28%, transparent);
+}
+
+.bar menubutton.bar-button:not(.block-prefix) .icon-container {
+  background-color: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.bar menubutton.bar-button:hover .icon-container {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, white 26%, transparent),
+    transparent 54%,
+    color-mix(in srgb, black 18%, transparent)
+  );
+  border-color: var(--accent);
+}

@@ -21,6 +21,14 @@ SOUND_STATE="${CACHE_DIR}/soberano_active_sound.txt"
 # Apply GTK icon theme (gtk3 + gtk4 + nwg-look fallback)
 apply_icon_theme() {
     local theme="$1"
+    if [ ! -d "/usr/share/icons/${theme}" ] && [ ! -d "${HOME}/.local/share/icons/${theme}" ]; then
+        for _cand in Papirus-Dark Papirus breeze-dark Adwaita hicolor; do
+            if [ -d "/usr/share/icons/${_cand}" ] || [ -d "${HOME}/.local/share/icons/${_cand}" ]; then
+                theme="$_cand"
+                break
+            fi
+        done
+    fi
     # gtk3
     mkdir -p "${HOME}/.config/gtk-3.0"
     if [ -f "${HOME}/.config/gtk-3.0/settings.ini" ]; then
@@ -71,20 +79,21 @@ current_theme=$(cat "$THEME_STATE" 2>/dev/null || echo "1")
 # ==============================================================================
 declare -a themes=(
     "1  — Nordic Slate        (Chips Sobrio      • Neutral       • Fast-Snappy)"
-    "2  — Cyberpunk Glow      (Lâmina Blade 0px • Vibrant       • Cyberpunk)"
+    "2  — Cyberpunk Glow      (Cyber-Deck + HUD • Vibrant       • Cyberpunk)"
     "3  — Catppuccin Velvet   (Pílula Aveludada • Tonal-Spot    • Soft-Bloom)"
-    "4  — Japanese Minimalist (Vertical Esquerda • Fidelity      • Smooth-Fluid)"
+    "4  — Japanese Minimalist (Shoji + Hanko HUD • Fidelity      • Washi-Zen)"
     "5  — Everforest Mist     (Ilhas Orgânicas   • Content       • Cozy-Cinematic)"
-    "6  — Crimson Eclipse     (Blocos 0px Tático  • Expressive    • Vibrance)"
-    "7  — Aurora Soundstage   (CAVA Audiofilo     • Rainbow       • Vibrance)"
-    "8  — Tokyo Sakura        (Notch Central      • Expressive    • Bouncy-Spring)"
-    "9  — Glassmorphism Frost (Vidro Fosco 38%   • Vibrant       • Blur Crystal)"
-    "10 — ROG Cyber-HUD       (Cockpit Dual-Bar   • Expressive    • Fast-Snappy)"
-    "11 — Swiss Editorial     (Rodapé Editorial   • Fidelity      • Nítido 0-Blur)"
-    "12 — Retro Terminal      (Synth Mainframe    • Neutral       • CRT-Retro)"
-    "13 — Archipelago Float   (Trio de Ilhas      • Tonal-Spot    • Cozy-Cinematic)"
-    "14 — macOS Dock          (Dock Cápsula Base  • Vibrant       • Bouncy-Spring)"
-    "15 — Stealth Dark        (Wings P&B Puro     • Neutral       • Instant-Zero)"
+    "6  — Crimson Eclipse     (Corona HUD 0px    • Expressive    • Eclipse-Corona)"
+    "7  — Aurora Soundstage   (CAVA + Spectrum   • Rainbow       • Vibrance)"
+    "8  — Tokyo Sakura        (Top-Notch Flush   • Expressive    • Bouncy-Spring)"
+    "9  — Glassmorphism Frost (Cristal Glacial   • Vibrant       • Frost-Lens)"
+    "10 — ROG Cyber-HUD       (Cockpit ROG Wing  • Expressive    • Fast-Snappy)"
+    "11 — Swiss Editorial     (Editorial + Grid  • Fidelity      • Swiss-Grid)"
+    "12 — Retro Terminal      (TTY + Scanlines   • Neutral       • CRT-Retro)"
+    "13 — Archipelago Float   (Trio de Ilhas     • Tonal-Spot    • Cozy-Cinematic)"
+    "14 — macOS Dock          (Dock Cápsula Base • Vibrant       • Bouncy-Spring)"
+    "15 — Stealth Dark        (Wings P&B + HUD   • Neutral       • Stealth-Noir)"
+    "16 — Blueprint Cyanotype (Carimbo Prancha   • Vibrant       • Plotter-Draft)"
 )
 
 options=()
@@ -101,13 +110,13 @@ if [[ $# -ge 1 && -n "$1" ]]; then
     chosen="$1"
 else
     if command -v fuzzel >/dev/null 2>&1 && [ -n "${WAYLAND_DISPLAY:-}" ]; then
-        chosen=$(printf '%s\n' "${options[@]}" | fuzzel --dmenu -p "󰏘 Tema Soberano ❯ " -w 82 -l 15 || true)
+        chosen=$(printf '%s\n' "${options[@]}" | fuzzel --dmenu -p "󰏘 Tema Soberano ❯ " -w 82 -l 16 || true)
     else
         printf "Selecione o Tema Soberano:\n"
         for entry in "${themes[@]}"; do
             printf " [%s] %s\n" "${entry%% *}" "${entry#*— }"
         done
-        read -rp "Opção [1-15]: " chosen
+        read -rp "Opção [1-16]: " chosen
     fi
 fi
 [ -z "$chosen" ] && exit 0
@@ -115,24 +124,27 @@ fi
 clean=$(echo "$chosen" | sed 's/^👉 //; s/^   //')
 id="${clean%% *}"
 
-# Text name fallbacks
-case "$(echo "$chosen" | tr '[:upper:]' '[:lower:]')" in
-    *nordic*)                    id="1"  ;;
-    *cyberpunk*)                 id="2"  ;;
-    *catppuccin*|*velvet*)       id="3"  ;;
-    *japan*|*zen*)               id="4"  ;;
-    *everforest*|*mist*)         id="5"  ;;
-    *crimson*|*eclipse*)         id="6"  ;;
-    *aurora*|*soundstage*)       id="7"  ;;
-    *tokyo*|*sakura*)            id="8"  ;;
-    *glass*|*frost*)             id="9"  ;;
-    *rog*|*cyber*hud*|*hud*)     id="10" ;;
-    *swiss*|*editorial*)         id="11" ;;
-    *retro*|*terminal*|*synth*)  id="12" ;;
-    *archipelago*|*ilhas*)       id="13" ;;
-    *macos*|*dock*)              id="14" ;;
-    *stealth*|*wings*)           id="15" ;;
-esac
+# Text name fallbacks only when no valid numeric prefix [1..16] was parsed
+if ! [[ "$id" =~ ^[0-9]+$ ]] || [ "$id" -lt 1 ] || [ "$id" -gt 16 ]; then
+    case "$(echo "$chosen" | tr '[:upper:]' '[:lower:]')" in
+        *nordic*)                        id="1"  ;;
+        *cyberpunk*)                     id="2"  ;;
+        *catppuccin*|*velvet*)           id="3"  ;;
+        *japan*|*zen*)                   id="4"  ;;
+        *everforest*|*mist*)             id="5"  ;;
+        *crimson*|*eclipse*)             id="6"  ;;
+        *aurora*|*soundstage*)           id="7"  ;;
+        *tokyo*|*sakura*)                id="8"  ;;
+        *glass*|*frost*)                 id="9"  ;;
+        *rog*|*cyber-hud*|*armory*)      id="10" ;;
+        *swiss*|*editorial*)             id="11" ;;
+        *retro*|*terminal*|*synth*)      id="12" ;;
+        *archipelago*|*ilhas*)           id="13" ;;
+        *macos*|*dock*)                  id="14" ;;
+        *stealth*|*wings*)               id="15" ;;
+        *blueprint*|*cyanotype*|*prancha*) id="16" ;;
+    esac
+fi
 
 # ==============================================================================
 # BUNDLE DEFINITIONS
@@ -173,7 +185,7 @@ case "$id" in
         SHADER="soft-bloom"
         ICON_THEME="Tela-dracula-dark"
         ;;
-    4)  # Japanese Minimalist — Bonsai Zen + Barra Vertical Esquerda (Preset 11)
+    4)  # Japanese Minimalist — Bonsai Zen + Shoji Vertical Esquerda + Washi-Zen (Preset 11)
         THEME_NAME="Japanese Minimalist"
         WALLPAPER="$DOTFILES_DIR/wallpapers/Bonsai-Plant.webp"
         WAYLE_PRESET="11"
@@ -181,7 +193,7 @@ case "$id" in
         MATUGEN_CONTRAST="0.0"
         ANIM_PROFILE="2. Smooth-Fluid"
         KITTY_OPACITY="0.94"
-        SHADER="off"
+        SHADER="washi-zen"
         ICON_THEME="Adwaita"
         ;;
     5)  # Everforest Mist — Pinheiros na Neblina + Ilhas Orgânicas (Preset 7)
@@ -195,7 +207,7 @@ case "$id" in
         SHADER="off"
         ICON_THEME="Tela-green-dark"
         ;;
-    6)  # Crimson Eclipse — Eclipse Solar Carmesim + 4 Blocos Quadrados 0px (Preset 17)
+    6)  # Crimson Eclipse — Eclipse Solar Carmesim + Corona HUD 0px (Preset 17)
         THEME_NAME="Crimson Eclipse"
         WALLPAPER="$DOTFILES_DIR/wallpapers/Red_Eclipse.webp"
         WAYLE_PRESET="17"
@@ -203,7 +215,7 @@ case "$id" in
         MATUGEN_CONTRAST="0.25"
         ANIM_PROFILE="1. Fast-Snappy"
         KITTY_OPACITY="0.88"
-        SHADER="vibrance"
+        SHADER="eclipse-corona"
         ICON_THEME="Tela-red-dark"
         ;;
     7)  # Aurora Soundstage — Aurora Boreal + Estúdio CAVA (Preset 8)
@@ -228,7 +240,7 @@ case "$id" in
         SHADER="soft-bloom"
         ICON_THEME="candy-icons"
         ;;
-    9)  # Glassmorphism Frost — Vale Glacial + Vidro Fosco 38% + Blur 10x4 (Preset 9)
+    9)  # Glassmorphism Frost — Vale Glacial + Vidro Fosco + Frost-Lens (Preset 9)
         THEME_NAME="Glassmorphism Frost"
         WALLPAPER="$DOTFILES_DIR/wallpapers/Fantasy-Snow-Valley.webp"
         WAYLE_PRESET="9"
@@ -236,7 +248,7 @@ case "$id" in
         MATUGEN_CONTRAST="0.05"
         ANIM_PROFILE="2. Smooth-Fluid"
         KITTY_OPACITY="0.68"
-        SHADER="soft-bloom"
+        SHADER="frost-lens"
         ICON_THEME="Fluent-dark"
         ;;
     10) # ROG Cyber-HUD — Setup Gamer + Cockpit Dual-Surface Topo & Base (Preset 18)
@@ -250,7 +262,7 @@ case "$id" in
         SHADER="vibrance"
         ICON_THEME="Fluent-red-dark"
         ;;
-    11) # Swiss Editorial — Geometria Minimalista + Rodapé Editorial Nítido (Preset 14)
+    11) # Swiss Editorial — Geometria Minimalista + Rodapé Editorial & Grid (Preset 14)
         THEME_NAME="Swiss Editorial"
         WALLPAPER="$DOTFILES_DIR/wallpapers/Minimal_Squares.webp"
         WAYLE_PRESET="14"
@@ -258,7 +270,7 @@ case "$id" in
         MATUGEN_CONTRAST="0.05"
         ANIM_PROFILE="2. Smooth-Fluid"
         KITTY_OPACITY="0.95"
-        SHADER="off"
+        SHADER="swiss-grid"
         ICON_THEME="Fluent-grey-dark"
         ;;
     12) # Retro Terminal — Workstation CRT + Mainframe 0px + Shader CRT (Preset 15)
@@ -294,7 +306,7 @@ case "$id" in
         SHADER="off"
         ICON_THEME="Tela-blue-dark"
         ;;
-    15) # Stealth Dark — Estrada Noir P&B + Wings HUD 0-Blur Instantâneo (Preset 5)
+    15) # Stealth Dark — Estrada Noir P&B + Wings HUD + Stealth-Noir (Preset 5)
         THEME_NAME="Stealth Dark"
         WALLPAPER="$DOTFILES_DIR/wallpapers/Night monochrome.webp"
         WAYLE_PRESET="5"
@@ -302,8 +314,19 @@ case "$id" in
         MATUGEN_CONTRAST="0.0"
         ANIM_PROFILE="5. Instant-Zero"
         KITTY_OPACITY="0.98"
-        SHADER="off"
+        SHADER="stealth-noir"
         ICON_THEME="Tela-black-dark"
+        ;;
+    16) # Blueprint Cyanotype — Prancha Técnica SOB-016 + Carimbo Split 0px + Shader Prancha
+        THEME_NAME="Blueprint Cyanotype"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Blueprint-Cyanotype.webp"
+        WAYLE_PRESET="19"
+        MATUGEN_SCHEME="vibrant"
+        MATUGEN_CONTRAST="0.15"
+        ANIM_PROFILE="6. Plotter-Draft"
+        KITTY_OPACITY="0.93"
+        SHADER="blueprint"
+        ICON_THEME="Tela-blue-dark"
         ;;
     *)
         echo "Opção inválida: $id" >&2
@@ -316,7 +339,7 @@ declare -a sound_slugs=(
     "nordic-slate" "cyberpunk-glow" "catppuccin-velvet" "japanese-minimalist"
     "everforest-mist" "crimson-eclipse" "aurora-soundstage" "tokyo-sakura"
     "glassmorphism-frost" "rog-cyber-hud" "swiss-editorial" "retro-terminal"
-    "archipelago-float" "macos-dock" "stealth-dark"
+    "archipelago-float" "macos-dock" "stealth-dark" "blueprint-cyanotype"
 )
 SOUND_THEME="${sound_slugs[$((id - 1))]}"
 
@@ -327,6 +350,7 @@ declare -a dash_icons=(
     "cm-theme-aurora-symbolic" "cm-theme-sakura-symbolic" "cm-theme-frost-symbolic"
     "cm-theme-rog-symbolic" "cm-theme-swiss-symbolic" "cm-theme-retro-symbolic"
     "cm-theme-archipelago-symbolic" "cm-theme-macos-symbolic" "cm-theme-stealth-symbolic"
+    "cm-theme-blueprint-symbolic"
 )
 DASH_ICON="${dash_icons[$((id - 1))]}"
 
@@ -349,7 +373,17 @@ if [ -f "$WAYLE_CFG" ]; then
     sed -i "s/^matugen-contrast = .*/matugen-contrast = ${MATUGEN_CONTRAST}/" "$WAYLE_CFG" 2>/dev/null || true
     sed -i "/^\[modules\.dashboard\]/,/^\[/{s/^icon-override = .*/icon-override = \"${DASH_ICON}\"/}" "$WAYLE_CFG" 2>/dev/null || true
 fi
-if command -v wayle >/dev/null 2>&1; then
+if command -v wayle >/dev/null 2>&1 && [ -d "$DOTFILES_DIR/config/wayle/icons" ]; then
+    _wayle_icon_dir="${XDG_DATA_HOME:-$HOME/.local/share}/wayle/icons/hicolor/scalable/actions"
+    _wayle_icon_stamp="${XDG_CACHE_HOME:-$HOME/.cache}/soberano_wayle_icons.stamp"
+    if [ ! -f "$_wayle_icon_dir/${DASH_ICON}.svg" ] || \
+       [ ! -f "$_wayle_icon_dir/cm-mod-cpu-symbolic.svg" ] || \
+       [ ! -f "$_wayle_icon_stamp" ] || \
+       [ -n "$(find "$DOTFILES_DIR/config/wayle/icons" -maxdepth 1 -name '*.svg' -newer "$_wayle_icon_stamp" -print -quit 2>/dev/null)" ]; then
+        wayle icons import "$DOTFILES_DIR/config/wayle/icons" >/dev/null 2>&1 || true
+        mkdir -p "$(dirname "$_wayle_icon_stamp")" 2>/dev/null || true
+        touch "$_wayle_icon_stamp" 2>/dev/null || true
+    fi
     wayle icons sync >/dev/null 2>&1 || true
 fi
 
@@ -393,7 +427,7 @@ BAR_NAMES=(
     "Wings HUD"      "Island Capsule" "Ilhas Float"  "CAVA Audiofilo"
     "Vidro Fosco"    "Zen Mínimo"     "Vertical"     "ROG Telemetry"
     "Notch"          "Swiss Bottom"   "Retro Synth"  "Archipelago"
-    "Blocos Táticos" "Cockpit"
+    "Blocos Táticos" "Cockpit"        "Drafting Title-Block"
 )
 BAR_LABEL="${BAR_NAMES[$WAYLE_PRESET]:-Preset $WAYLE_PRESET}"
 

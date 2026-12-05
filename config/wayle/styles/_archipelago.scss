@@ -1,0 +1,22 @@
+// Theme 13 / Preset 16 — Archipelago Float: three serene sea-glass capsules
+.bar.top .bar-group {
+  background-color: color-mix(in srgb, var(--bg-surface) 84%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 44%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
+  outline-offset: 2px;
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in srgb, white 18%, transparent),
+    0 6px 20px rgba(0, 0, 0, 0.32);
+}
+
+.bar.top menubutton.bar-button > button.toggle image {
+  color: var(--accent);
+}
+.bar.top menubutton.bar-button:hover > button.toggle {
+  background-color: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.bar.top .workspace.active {
+  background-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  box-shadow: inset 0 1px 0 0 color-mix(in srgb, white 25%, transparent);
+}

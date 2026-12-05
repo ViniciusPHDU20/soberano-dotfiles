@@ -1,11 +1,16 @@
 use glib::ControlFlow;
+use gtk4::cairo;
 use gtk4::prelude::*;
 use gtk4::{
-    Application, Box as GtkBox, Button, Calendar, CenterBox, EventControllerScroll,
+    Application, Box as GtkBox, Button, Calendar, CenterBox, DrawingArea, EventControllerScroll,
     EventControllerScrollFlags, GestureClick, Label, Orientation, ScrolledWindow, Window,
 };
 use gtk4_layer_shell::{Edge, Layer, LayerShell};
+use std::cell::RefCell;
+use std::fs;
+use std::path::PathBuf;
 use std::process::Command;
+use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -19,11 +24,192 @@ struct NotificationItem {
     body: String,
 }
 
-fn main() {
+fn main() -> glib::ExitCode {
+    if std::env::args().any(|a| a == "--help" || a == "-h") {
+        println!("soberano-cockpit-bar-rs");
+        return glib::ExitCode::SUCCESS;
+    }
     let app = Application::builder().application_id(APP_ID).build();
 
     app.connect_activate(build_ui);
-    app.run_with_args(&Vec::<String>::new());
+    app.run_with_args(&Vec::<String>::new())
+}
+
+#[derive(Clone, Default)]
+struct CockpitTelemetry {
+    cpu_pct: f64,
+    ram_pct: f64,
+    ram_used_g: f64,
+    temp_c: Option<f64>,
+    accent: (f64, f64, f64),
+    fg: (f64, f64, f64),
+}
+
+fn parse_rgb_hex(hex: &str) -> Option<(f64, f64, f64)> {
+    let s = hex.trim().trim_start_matches('#');
+    if s.len() < 6 {
+        return None;
+    }
+    let r = u8::from_str_radix(&s[0..2], 16).ok()? as f64 / 255.0;
+    let g = u8::from_str_radix(&s[2..4], 16).ok()? as f64 / 255.0;
+    let b = u8::from_str_radix(&s[4..6], 16).ok()? as f64 / 255.0;
+    Some((r, g, b))
+}
+
+fn read_cockpit_palette() -> ((f64, f64, f64), (f64, f64, f64)) {
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
+    let p = PathBuf::from(home).join(".config/gtk-4.0/colors.css");
+    let mut accent = (0.95, 0.28, 0.28);
+    let mut fg = (0.91, 0.92, 0.95);
+    if let Ok(txt) = fs::read_to_string(p) {
+        for line in txt.lines() {
+            if let Some(v) = line.strip_prefix("@define-color accent_color ") {
+                if let Some(c) = parse_rgb_hex(v.trim_end_matches(';')) {
+                    accent = c;
+                }
+            } else if let Some(v) = line.strip_prefix("@define-color window_fg_color ") {
+                if let Some(c) = parse_rgb_hex(v.trim_end_matches(';')) {
+                    fg = c;
+                }
+            }
+        }
+    }
+    (accent, fg)
+}
+
+fn read_cpu_pair_sys() -> (u64, u64) {
+    if let Ok(stat) = fs::read_to_string("/proc/stat") {
+        if let Some(line) = stat.lines().next() {
+            let nums: Vec<u64> = line
+                .split_whitespace()
+                .skip(1)
+                .filter_map(|s| s.parse::<u64>().ok())
+                .collect();
+            if nums.len() >= 4 {
+                let total: u64 = nums.iter().sum();
+                let idle = nums[3] + nums.get(4).copied().unwrap_or(0);
+                return (total, idle);
+            }
+        }
+    }
+    (0, 0)
+}
+
+fn read_ram_sys() -> (f64, f64) {
+    if let Ok(info) = fs::read_to_string("/proc/meminfo") {
+        let mut t = 0.0_f64;
+        let mut a = 0.0_f64;
+        for line in info.lines() {
+            if let Some(v) = line.strip_prefix("MemTotal:") {
+                t = v.split_whitespace().next().and_then(|n| n.parse().ok()).unwrap_or(0.0);
+            } else if let Some(v) = line.strip_prefix("MemAvailable:") {
+                a = v.split_whitespace().next().and_then(|n| n.parse().ok()).unwrap_or(0.0);
+            }
+        }
+        let used = (t - a).max(0.0);
+        let pct = if t > 0.0 { (used / t) * 100.0 } else { 0.0 };
+        return (used / 1_048_576.0, pct);
+    }
+    (0.0, 0.0)
+}
+
+fn read_temp_sys() -> Option<f64> {
+    for entry in fs::read_dir("/sys/class/hwmon").ok()?.flatten() {
+        let p = entry.path();
+        let name = fs::read_to_string(p.join("name")).unwrap_or_default();
+        if matches!(name.trim(), "k10temp" | "coretemp" | "zenpower" | "cpu_thermal") {
+            if let Ok(raw) = fs::read_to_string(p.join("temp1_input")) {
+                if let Ok(m) = raw.trim().parse::<f64>() {
+                    return Some(m / 1000.0);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn draw_rog_wing(cr: &cairo::Context, width: i32, height: i32, st: &CockpitTelemetry) {
+    let w = width as f64;
+    let h = height as f64;
+    let (ar, ag, ab) = st.accent;
+    let (fr, fg_c, fb) = st.fg;
+    let ch = 12.0;
+
+    // Angled ROG trapezoid cockpit chassis
+    cr.set_source_rgba(0.06, 0.06, 0.09, 0.88);
+    cr.move_to(ch, 1.0);
+    cr.line_to(w - ch, 1.0);
+    cr.line_to(w - 1.0, h - 1.0);
+    cr.line_to(1.0, h - 1.0);
+    cr.close_path();
+    let _ = cr.fill();
+
+    cr.set_source_rgba(ar, ag, ab, 0.85);
+    cr.set_line_width(1.2);
+    cr.move_to(ch, 1.0);
+    cr.line_to(w - ch, 1.0);
+    cr.line_to(w - 1.0, h - 1.0);
+    cr.line_to(1.0, h - 1.0);
+    cr.close_path();
+    let _ = cr.stroke();
+
+    // Diagonal hazard caution stripes on left & right wings
+    cr.set_source_rgba(ar, ag, ab, 0.72);
+    for i in 0..3 {
+        let lx = 15.0 + i as f64 * 7.0;
+        cr.move_to(lx, h - 4.0);
+        cr.line_to(lx + 4.0, 4.0);
+        cr.line_to(lx + 7.0, 4.0);
+        cr.line_to(lx + 3.0, h - 4.0);
+        cr.close_path();
+        let _ = cr.fill();
+
+        let rx = w - 22.0 - i as f64 * 7.0;
+        cr.move_to(rx, h - 4.0);
+        cr.line_to(rx - 4.0, 4.0);
+        cr.line_to(rx - 7.0, 4.0);
+        cr.line_to(rx - 3.0, h - 4.0);
+        cr.close_path();
+        let _ = cr.fill();
+    }
+
+    cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
+    cr.set_font_size(9.5);
+
+    let draw_gauge = |x: f64, lbl: &str, pct: f64, val_str: &str| {
+        cr.set_source_rgba(fr, fg_c, fb, 0.72);
+        cr.move_to(x, 17.5);
+        let _ = cr.show_text(lbl);
+        cr.new_path();
+
+        let segs = 10;
+        let lit = ((pct / 100.0) * segs as f64).round().clamp(0.0, segs as f64) as i32;
+        for s in 0..segs {
+            let sx = x + 28.0 + s as f64 * 6.0;
+            if s < lit {
+                cr.set_source_rgba(ar, ag, ab, 0.95);
+            } else {
+                cr.set_source_rgba(ar, ag, ab, 0.16);
+            }
+            cr.rectangle(sx, 9.0, 4.2, 10.0);
+            let _ = cr.fill();
+        }
+        cr.set_source_rgba(fr, fg_c, fb, 0.92);
+        cr.move_to(x + 93.0, 17.5);
+        let _ = cr.show_text(val_str);
+        cr.new_path();
+    };
+
+    let cpu_str = format!("{:02.0}%", st.cpu_pct);
+    let ram_str = format!("{:.1}G", st.ram_used_g);
+    draw_gauge(46.0, "CPU", st.cpu_pct, &cpu_str);
+    draw_gauge(186.0, "MEM", st.ram_pct, &ram_str);
+
+    let therm = st.temp_c.map(|t| format!("CORE {:02.0}°C", t)).unwrap_or_else(|| "CORE --".into());
+    cr.set_source_rgba(ar, ag, ab, 0.95);
+    cr.move_to(w - 116.0, 17.5);
+    let _ = cr.show_text(&therm);
+    cr.new_path();
 }
 
 fn get_system_volume() -> (u32, bool) {
@@ -183,11 +369,16 @@ fn build_ui(app: &Application) {
             padding: 0;
         }}
         .cockpit-island {{
-            background-color: @card_bg_color;
-            border: 1px solid @accent_color;
+            background-color: alpha(@window_bg_color, 0.92);
+            background-image: repeating-linear-gradient(-45deg, alpha(@accent_color, 0.05) 0px, alpha(@accent_color, 0.05) 1px, transparent 1px, transparent 7px);
+            border: 1px solid alpha(@accent_color, 0.85);
+            border-left: 3px solid @accent_color;
             border-radius: 0px;
+            outline: 1px solid alpha(@accent_color, 0.22);
+            outline-offset: 2px;
             padding: 3px 12px;
             box-shadow: none;
+            font-family: 'JetBrainsMono Nerd Font', monospace;
         }}
         .cockpit-island:hover {{
             border-color: @accent_color;
@@ -507,7 +698,56 @@ fn build_ui(app: &Application) {
     glib::timeout_add_local(std::time::Duration::from_millis(1000), update_time);
 
     root.set_start_widget(Some(&left_island));
-    root.set_center_widget(None::<&GtkBox>);
+
+    // -------------------------------------------------------------------------
+    // CENTRO CAIRO (Telemetria Core ROG com medidores segmentados CPU/RAM/CORE)
+    // -------------------------------------------------------------------------
+    let prev_cpu = Rc::new(RefCell::new(read_cpu_pair_sys()));
+    let (accent0, fg0) = read_cockpit_palette();
+    let (ram_g0, ram_p0) = read_ram_sys();
+    let wing_state = Rc::new(RefCell::new(CockpitTelemetry {
+        cpu_pct: 0.0,
+        ram_pct: ram_p0,
+        ram_used_g: ram_g0,
+        temp_c: read_temp_sys(),
+        accent: accent0,
+        fg: fg0,
+    }));
+    let wing = DrawingArea::new();
+    wing.set_content_width(430);
+    wing.set_content_height(28);
+    {
+        let ws = Rc::clone(&wing_state);
+        wing.set_draw_func(move |_da, cr, w, h| {
+            draw_rog_wing(cr, w, h, &ws.borrow());
+        });
+    }
+    {
+        let ws = Rc::clone(&wing_state);
+        let da = wing.clone();
+        let pc = Rc::clone(&prev_cpu);
+        glib::timeout_add_local(std::time::Duration::from_millis(1400), move || {
+            let cur = read_cpu_pair_sys();
+            let prev = *pc.borrow();
+            let dt = cur.0.saturating_sub(prev.0);
+            let di = cur.1.saturating_sub(prev.1);
+            let cpu = if dt > 0 { ((dt.saturating_sub(di)) as f64 / dt as f64) * 100.0 } else { 0.0 };
+            *pc.borrow_mut() = cur;
+            let (rg, rp) = read_ram_sys();
+            let (acc, fgc) = read_cockpit_palette();
+            let mut st = ws.borrow_mut();
+            st.cpu_pct = cpu;
+            st.ram_used_g = rg;
+            st.ram_pct = rp;
+            st.temp_c = read_temp_sys();
+            st.accent = acc;
+            st.fg = fgc;
+            drop(st);
+            da.queue_draw();
+            ControlFlow::Continue
+        });
+    }
+    root.set_center_widget(Some(&wing));
 
     // -------------------------------------------------------------------------
     // BLOCO 4 (Ponta Inferior Direita): Status Vital (Volume + Rede + Notificações)
