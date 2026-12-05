@@ -1,6 +1,6 @@
 # Suíte Nativa Soberano (`tools/`)
 
-Doze crates em Rust que substituem shell web, Electron, Qt WebEngine e daemons/scripts Python em runtime. Nenhum deles carrega runtime JavaScript ou Python: são binários nativos falando direto com Wayland, Hyprland, PipeWire, D-Bus e `/proc`.
+Treze crates em Rust que substituem shell web, Electron, Qt WebEngine e daemons/scripts Python em runtime. Nenhum deles carrega runtime JavaScript ou Python: são binários nativos falando direto com Wayland, Hyprland, PipeWire, D-Bus e `/proc`.
 
 | Crate | O que faz | Como é disparado | Binário publicado |
 | :--- | :--- | :--- | :--- |
@@ -15,6 +15,7 @@ Doze crates em Rust que substituem shell web, Electron, Qt WebEngine e daemons/s
 | [`soberano-hardware-menu-rs`](soberano-hardware-menu-rs/README.md) | Popover CPU/RAM/Disco/Top Processos via `/proc` e `statvfs` | Clique CPU/RAM/Disco na barra Wayle | `scripts/soberano-hardware-menu-rs` |
 | [`soberano-wallpaper-watcher-rs`](soberano-wallpaper-watcher-rs/README.md) | Auto-mute de live wallpaper via `.socket.sock`/`.socket2.sock` | `scripts/soberano-livewallpaper.sh` | `scripts/soberano-wallpaper-watcher-rs` |
 | [`soberano-dashboard-rs`](soberano-dashboard-rs/README.md) | Dashboard adaptativo GTK4 que muda layout, estilo e emblema conforme o tema | Clique no emblema do dashboard na barra Wayle | `scripts/soberano-dashboard-rs` |
+| [`soberano-cursors-gen-rs`](soberano-cursors-gen-rs/README.md) | Gerador nativo paralelo (`librsvg` + Cairo + Deflate `.hlc`) dos 16 cursores | `soberano-theme.sh`, `autostart.lua` e `migrations/0005` | `scripts/soberano-cursors-gen-rs` |
 | [`soberano-sysup-rs`](soberano-sysup-rs/README.md) | Central de atualização e compilação nativa opcional (`fast`, `aur`, `source`) | Clique em Updates / `soberano-sysup` | `scripts/soberano-sysup-rs` |
 
 ## Build

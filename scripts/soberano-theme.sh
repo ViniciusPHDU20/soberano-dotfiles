@@ -362,9 +362,19 @@ echo "$SOUND_THEME"     > "$SOUND_STATE"
 
 echo ":: Aplicando Tema Soberano: $THEME_NAME"
 
-# 0. Play theme sound immediately (non-blocking) & apply icon theme
+# 0. Play theme sound immediately (non-blocking) & apply icon + cursor themes
 play_theme_sound
 apply_icon_theme "$ICON_THEME"
+CURSOR_NAMES=(
+    "" "Soberano-Nordic" "Soberano-Cyberpunk" "Soberano-Velvet" "Soberano-Zen"
+    "Soberano-Everforest" "Soberano-Eclipse" "Soberano-Aurora" "Soberano-Sakura"
+    "Soberano-Frost" "Soberano-ROG" "Soberano-Swiss" "Soberano-Retro"
+    "Soberano-Archipelago" "Soberano-macOS" "Soberano-Stealth" "Soberano-Blueprint"
+)
+CURSOR_THEME="${CURSOR_NAMES[$id]:-Soberano-Everforest}"
+if [ -x "$DOTFILES_DIR/scripts/soberano-cursors-gen-rs" ]; then
+    "$DOTFILES_DIR/scripts/soberano-cursors-gen-rs" --theme "$id" --apply --quiet >/dev/null 2>&1 || true
+fi
 
 # 1. Sync Matugen scheme + Dashboard emblem icon in wayle config.toml
 WAYLE_CFG="$DOTFILES_DIR/config/wayle/config.toml"
@@ -433,7 +443,7 @@ BAR_LABEL="${BAR_NAMES[$WAYLE_PRESET]:-Preset $WAYLE_PRESET}"
 
 if command -v notify-send >/dev/null 2>&1; then
     notify-send -u normal -a "Soberano Dotfiles" "󰏘 $THEME_NAME" \
-        "Barra: $BAR_LABEL • ${MATUGEN_SCHEME} (${MATUGEN_CONTRAST})\nÍcones: ${ICON_THEME} • Animação: ${ANIM_PROFILE#*. } • Shader: ${SHADER}" 2>/dev/null || true
+        "Barra: $BAR_LABEL • ${MATUGEN_SCHEME} (${MATUGEN_CONTRAST})\nÍcones: ${ICON_THEME} • Cursor: ${CURSOR_THEME}\nAnimação: ${ANIM_PROFILE#*. } • Shader: ${SHADER}" 2>/dev/null || true
 fi
 
-echo "✓ Tema $THEME_NAME aplicado (Bar: $BAR_LABEL • Ícones: $ICON_THEME • $MATUGEN_SCHEME • ${ANIM_PROFILE#*. })"
+echo "✓ Tema $THEME_NAME aplicado (Bar: $BAR_LABEL • Ícones: $ICON_THEME • Cursor: $CURSOR_THEME • $MATUGEN_SCHEME • ${ANIM_PROFILE#*. })"

@@ -320,6 +320,7 @@ LOCAL_BINARIES=(
     "scripts/soberano-hardware-menu-rs"
     "scripts/soberano-wallpaper-watcher-rs"
     "scripts/soberano-dashboard-rs"
+    "scripts/soberano-cursors-gen-rs"
     "scripts/soberano-sysup-rs"
 )
 
@@ -416,6 +417,11 @@ restore_runtime_backups() {
                 ;;
             scripts/soberano-dashboard-rs)
                 if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-dashboard-rs/"; then
+                    continue
+                fi
+                ;;
+            scripts/soberano-cursors-gen-rs)
+                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-cursors-gen-rs/"; then
                     continue
                 fi
                 ;;
@@ -518,6 +524,7 @@ sync_symlinks_and_units() {
     ln -sfn "$DOTFILES_DIR/scripts/soberano-wallpaper-watcher-rs" "$HOME/.local/bin/soberano-wallpaper-watcher-rs" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-dashboard-rs" "$HOME/.local/bin/soberano-dashboard-rs" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-dashboard-rs" "$HOME/.local/bin/soberano-dashboard" 2>/dev/null || true
+    ln -sfn "$DOTFILES_DIR/scripts/soberano-cursors-gen-rs" "$HOME/.local/bin/soberano-cursors-gen-rs" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-sysup-rs" "$HOME/.local/bin/soberano-sysup-rs" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-sysup-rs" "$HOME/.local/bin/soberano-sysup" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-sysup-run.sh" "$HOME/.local/bin/soberano-sysup-run" 2>/dev/null || true
@@ -562,7 +569,7 @@ post_pull() {
     # 1. Selectively compile changed/missing/broken Rust crates FIRST so newly linked
     # tools and preset HUD daemons already run native code before restarting desktop UI.
     CRATES_TO_BUILD=()
-    for crate in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-draft-ruler-rs soberano-theme-hud-rs soberano-overview-rs soberano-soundd-rs soberano-keybinds-rs soberano-hardware-menu-rs soberano-wallpaper-watcher-rs soberano-dashboard-rs soberano-sysup-rs; do
+    for crate in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-draft-ruler-rs soberano-theme-hud-rs soberano-overview-rs soberano-soundd-rs soberano-keybinds-rs soberano-hardware-menu-rs soberano-wallpaper-watcher-rs soberano-dashboard-rs soberano-cursors-gen-rs soberano-sysup-rs; do
         bin_path="$DOTFILES_DIR/scripts/$crate"
         rc=0
         if [ -x "$bin_path" ]; then
@@ -676,6 +683,10 @@ post_pull() {
                 [ -n "$SAVED_P" ] && "$DOTFILES_DIR/scripts/WayleBarPresetSelect.sh" "$SAVED_P" >/dev/null 2>&1 || true
             fi
         fi
+    fi
+
+    if printf '%s\n' "$CHANGED_FILES" | grep -qE "^(tools/soberano-cursors-gen-rs/|scripts/soberano-cursors-gen-rs$)" && [ -x "$DOTFILES_DIR/scripts/soberano-cursors-gen-rs" ]; then
+        "$DOTFILES_DIR/scripts/soberano-cursors-gen-rs" --all --force --restore --quiet >/dev/null 2>&1 || true
     fi
 
     run_migrations

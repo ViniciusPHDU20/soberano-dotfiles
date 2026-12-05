@@ -10,23 +10,43 @@ Arquitetura enxuta, modular e de altíssimo desempenho para **Arch Linux** e **C
 
 ## Galeria Visual & Presets
 
-O Soberano Dotfiles foi desenvolvido com um motor de temas responsivo integrado ao Material Design 3. Ao trocar o papel de parede, todos os componentes do sistema (Barra Wayle, Hyprland, Kitty, Fuzzel, Btop, GTK e o pack de sons de interação) se adaptam harmonicamente em milissegundos.
+O Soberano Dotfiles foi desenvolvido com um motor de temas responsivo integrado ao Material Design 3. Ao trocar o tema, todos os componentes do sistema (Barra Wayle, Dashboard, Hyprland, Kitty, Fuzzel, Btop, GTK, o cursor dual e o pack de sons de interação) se adaptam harmonicamente em milissegundos.
 
-| Nordic Slate (Foco & Código) | Catppuccin Velvet (Pastel Suave) |
+| Nordic Slate (Foco & Código) | Cyberpunk Glow (Neon Cyberpunk) |
 | :---: | :---: |
-| <img src="assets/screenshots/tema-nordic-slate.webp" width="100%"> | <img src="assets/screenshots/tema-catppuccin-velvet.webp" width="100%"> |
+| <img src="assets/screenshots/tema-nordic-slate.webp" width="100%"> | <img src="assets/screenshots/tema-cyberpunk-glow.webp" width="100%"> |
+
+| Catppuccin Velvet (Pastel Suave) | Japanese Minimalist (Wabi-Sabi & Zen) |
+| :---: | :---: |
+| <img src="assets/screenshots/tema-catppuccin-velvet.webp" width="100%"> | <img src="assets/screenshots/tema-japanese-minimalist.webp" width="100%"> |
+
+| Everforest Mist (Névoa Orgânica) | Crimson Eclipse (Eclipse Tático) |
+| :---: | :---: |
+| <img src="assets/screenshots/tema-everforest-mist.webp" width="100%"> | <img src="assets/screenshots/tema-crimson-eclipse.webp" width="100%"> |
+
+| Aurora Soundstage (Espectro & Áudio) | Tokyo Sakura (Primavera Japonesa) |
+| :---: | :---: |
+| <img src="assets/screenshots/tema-aurora-soundstage.webp" width="100%"> | <img src="assets/screenshots/tema-tokyo-sakura.webp" width="100%"> |
 
 | Glassmorphism Frost (Vidro Fosco) | ROG Cyber-HUD (Telemetria) |
 | :---: | :---: |
 | <img src="assets/screenshots/tema-glassmorphism-frost.webp" width="100%"> | <img src="assets/screenshots/tema-rog-cyber-hud.webp" width="100%"> |
 
+| Swiss Editorial (Grade Tipográfica) | Retro Terminal (Mainframe CRT) |
+| :---: | :---: |
+| <img src="assets/screenshots/tema-swiss-editorial.webp" width="100%"> | <img src="assets/screenshots/tema-retro-terminal.webp" width="100%"> |
+
 | Archipelago Float (Ilhas Flutuantes) | macOS Dock (Dock Inferior) |
 | :---: | :---: |
 | <img src="assets/screenshots/tema-archipelago-float.webp" width="100%"> | <img src="assets/screenshots/tema-macos-dock.webp" width="100%"> |
 
+| Stealth Dark (Zero Distrações) | Blueprint Cyanotype (Prancha CAD) |
+| :---: | :---: |
+| <img src="assets/screenshots/tema-stealth-dark.webp" width="100%"> | <img src="assets/screenshots/tema-blueprint-cyanotype.webp" width="100%"> |
+
 > [!TIP]
-> **São 16 bundles completos; as seis capturas acima são da sessão real, sem mockup.**
-> Alterne com **`Super + Ctrl + B`** ou **`soberano-theme`** no terminal. Cada bundle aplica o wallpaper correspondente de `wallpapers/`, a geometria da barra do Wayle, o esquema do Matugen, os shaders GLSL, o perfil de animação e o pack de sons — de uma vez, em menos de um segundo.
+> **São 16 bundles completos; todas as 16 capturas acima são da sessão real, sem mockup.**
+> Alterne com **`Super + Ctrl + B`** ou **`soberano-theme`** no terminal. Cada bundle aplica o wallpaper correspondente de `wallpapers/`, a geometria da barra do Wayle, o dashboard e esquema do Matugen, os shaders GLSL, o perfil de animação, o tema de cursor (`Hyprcursor` + `Xcursor`) e o pack de sons — de uma vez, em menos de um segundo.
 
 ### Som interativo por tema
 
@@ -127,9 +147,10 @@ O Wayle é um projeto upstream — [`wayle-rs/wayle`](https://github.com/wayle-r
 - **`soberano-hardware-menu-rs` (Popover CPU/RAM/Disco)**: Popover de telemetria em Rust + GTK4 que lê `/proc` e `statvfs` diretamente sem forks de subprocesso, com toggle via socket Unix e paleta do Matugen.
 - **`soberano-wallpaper-watcher-rs` (Auto-Mute Live Wallpaper)**: Daemon enxuto em Rust que monitora o foco/fullscreen do Hyprland via `.socket.sock` e `.socket2.sock` sem polling de `hyprctl`.
 - **`soberano-dashboard-rs` (Dashboard Adaptativo)**: Menu interno do dashboard em Rust + GTK4 que muda o emblema da barra, o arquétipo visual interno (Cyber HUD, Apple Control Center, Glass Crystal, Zen Editorial, Retro Mainframe, Drafting Sheet), sliders de volume/player e atalhos conforme o tema ativo.
+- **`soberano-cursors-gen-rs` (Motor de Cursores por Tema)**: Compilador paralelo em Rust (`librsvg` + Cairo + ZIP Deflate `.hlc`) que gera e aplica em milissegundos os 16 pacotes duais (`Hyprcursor` vetorial + `Xcursor` multi-DPI) adaptados a cada bundle.
 - **`soberano-sysup-rs` (Atualização & Compilação Nativa)**: Seletor gráfico (e `--cli`) que permite escolher em toda atualização entre modo rápido (`pacman`), recompilação AUR+Rust ou compilação máxima do código-fonte via `pkgctl`/`makepkg -march=native` (estilo Gentoo).
 - **Compilação Otimizada no Cliente (`target-cpu=native` + `mold`/`lld` + Anti-OOM)**: Durante a instalação via `install.sh` (perfis **Completo** ou **`--minimal`**, modo binário ou **`--source`**), os pacotes e as ferramentas são calibrados para a arquitetura/CPU real do usuário (`x86_64`, Zen 1–5, Intel, VMs ou `aarch64`) com limite seguro de threads por RAM.
-- **Organização Modular da Suíte Nativa**: Todo o código-fonte das 12 ferramentas em Rust (`display-picker-rs`, `wallpaper-picker-rs`, `soberano-cockpit-bar-rs`, `soberano-draft-ruler-rs`, `soberano-theme-hud-rs`, `soberano-overview-rs`, `soberano-soundd-rs`, `soberano-keybinds-rs`, `soberano-hardware-menu-rs`, `soberano-wallpaper-watcher-rs`, `soberano-dashboard-rs` e `soberano-sysup-rs`) é mantido unificado em `tools/`, com um `build.sh` único e um README por crate — o índice com build, disparo e política de artefato está em [`tools/README.md`](tools/README.md).
+- **Organização Modular da Suíte Nativa**: Todo o código-fonte das 13 ferramentas em Rust (`display-picker-rs`, `wallpaper-picker-rs`, `soberano-cockpit-bar-rs`, `soberano-draft-ruler-rs`, `soberano-theme-hud-rs`, `soberano-overview-rs`, `soberano-soundd-rs`, `soberano-keybinds-rs`, `soberano-hardware-menu-rs`, `soberano-wallpaper-watcher-rs`, `soberano-dashboard-rs`, `soberano-cursors-gen-rs` e `soberano-sysup-rs`) é mantido unificado em `tools/`, com um `build.sh` único e um README por crate — o índice com build, disparo e política de artefato está em [`tools/README.md`](tools/README.md).
 - **Benchmarks Locais Reprodutíveis**: Rode `./bench/run.sh` (ou `./bench/run.sh --markdown`) para medir em tempo real Privado/PSS/RSS via `smaps_rollup`, CPU%, latência IPC do socket do Hyprland e tamanho dos binários na própria máquina.
 
 | Métrica | Tecnologias Obsoletas (Noctalia / AGS / Electron) | Arquitetura Soberano (Wayle + Rust Nativo) |

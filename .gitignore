@@ -4,6 +4,7 @@ config/hypr/.current_shader
 config/hypr/.last_shader
 config/hypr/config/user_*.lua
 config/hypr/config/hardware.lua
+config/hypr/config/cursor_dynamic.lua
 *.bak.*
 *.lock
 !tools/*/Cargo.lock
