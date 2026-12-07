@@ -1,3 +1,5 @@
+mod hermetic;
+
 use gtk4::cairo;
 use gtk4::glib;
 use gtk4::prelude::*;
@@ -85,6 +87,7 @@ struct HudState {
     err: (f64, f64, f64),
     audio_bands: [f64; 14],
     audio_peak: f64,
+    hora_hour: i32,
 }
 
 impl Default for HudState {
@@ -114,6 +117,7 @@ impl Default for HudState {
             err: (1.0, 0.35, 0.35),
             audio_bands: [0.0; 14],
             audio_peak: 0.0,
+            hora_hour: -1,
         }
     }
 }
@@ -313,6 +317,7 @@ fn update_sys_metrics(st: &mut HudState, prev_cpu: &mut (u64, u64)) {
     let (l, u) = read_load_and_uptime();
     st.load_1m = l;
     st.uptime = u;
+    st.hora_hour = glib::DateTime::now_local().map(|d| d.hour()).unwrap_or(-1);
 }
 
 fn should_refresh_event(line: &str) -> bool {
@@ -351,22 +356,6 @@ fn kanji_ws(id: i64) -> &'static str {
         9 => "九",
         10 => "十",
         _ => "禅",
-    }
-}
-
-fn roman_ws(id: i64) -> &'static str {
-    match id {
-        1 => "I",
-        2 => "II",
-        3 => "III",
-        4 => "IV",
-        5 => "V",
-        6 => "VI",
-        7 => "VII",
-        8 => "VIII",
-        9 => "IX",
-        10 => "X",
-        _ => "XVIII",
     }
 }
 
@@ -867,11 +856,13 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
             }
         }
         HudMode::Baphomet => {
-            // Flat obsidian & antique-gold Hermetic altar baseline + sharp corner steles (no trapezoids)
-            let wing_w = (w * 0.28).clamp(255.0, 390.0);
-            let rom = roman_ws(st.active_ws.max(1));
+            // 32px Hermetic Altar Spine with Elevated Center Oraculum Medallion (Moon + Planetary Hour)
+            let wing_w = (w * 0.27).clamp(245.0, 368.0);
+            let dial_w = 344.0_f64.min((w - wing_w * 2.0 - 28.0).max(0.0));
+            let ws = st.active_ws.max(1);
+            let oracle = hermetic::current_oracle(st.cpu_pct, st.temp_c);
 
-            // Continuous thin gold ley-line across the bottom edge with brass graduations
+            // Continuous thin antique-gold ley-line along bottom + brass graduations
             cr.set_source_rgba(0.83, 0.69, 0.22, 0.56);
             cr.set_line_width(1.1);
             cr.move_to(0.0, h - 1.5);
@@ -879,63 +870,51 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
             let _ = cr.stroke();
 
             let mut gx = 48.0;
-            cr.set_source_rgba(0.83, 0.69, 0.22, 0.28);
+            cr.set_source_rgba(0.83, 0.69, 0.22, 0.26);
             cr.set_line_width(0.85);
             while gx < w - 24.0 {
-                cr.move_to(gx, h - 5.0);
+                cr.move_to(gx, h - 5.5);
                 cr.line_to(gx, h - 1.5);
                 gx += 48.0;
             }
             let _ = cr.stroke();
 
-            // Center diamond altar point sitting on the gold baseline
-            let mid = w * 0.5;
-            cr.set_source_rgba(0.95, 0.16, 0.24, 0.90);
-            cr.move_to(mid, h - 8.5);
-            cr.line_to(mid + 4.5, h - 4.0);
-            cr.line_to(mid, h - 0.5);
-            cr.line_to(mid - 4.5, h - 4.0);
-            cr.close_path();
-            let _ = cr.fill();
-
             // Left sharp 90-degree obsidian stele
-            cr.set_source_rgba(0.036, 0.018, 0.024, 0.93);
+            cr.set_source_rgba(0.036, 0.018, 0.024, 0.94);
             cr.rectangle(0.5, 1.5, wing_w, h - 3.0);
             let _ = cr.fill();
-
             cr.set_source_rgba(0.83, 0.69, 0.22, 0.88);
             cr.set_line_width(1.15);
             cr.rectangle(0.5, 1.5, wing_w, h - 3.0);
             let _ = cr.stroke();
 
-            // Crimson inner top rule + gold diamond finial protruding on right end
-            cr.set_source_rgba(0.90, 0.13, 0.21, 0.82);
+            cr.set_source_rgba(0.90, 0.13, 0.21, 0.84);
             cr.set_line_width(1.2);
-            cr.move_to(2.0, 4.0);
-            cr.line_to(wing_w - 2.0, 4.0);
+            cr.move_to(2.0, 4.2);
+            cr.line_to(wing_w - 2.0, 4.2);
             let _ = cr.stroke();
 
             cr.set_source_rgba(0.88, 0.74, 0.30, 0.95);
-            cr.move_to(wing_w + 0.5, h * 0.5 - 4.0);
-            cr.line_to(wing_w + 5.5, h * 0.5);
-            cr.line_to(wing_w + 0.5, h * 0.5 + 4.0);
+            cr.move_to(wing_w + 0.5, h * 0.5 - 4.5);
+            cr.line_to(wing_w + 6.0, h * 0.5);
+            cr.line_to(wing_w + 0.5, h * 0.5 + 4.5);
             cr.close_path();
             let _ = cr.fill();
 
-            // Mini inverted pentagram inside gold circle
-            let sx = 14.0;
+            // Inverted pentagram inside gold circle
+            let sx = 17.0;
             let sy = h * 0.54;
             cr.set_source_rgba(0.83, 0.69, 0.22, 0.92);
-            cr.set_line_width(1.0);
-            cr.arc(sx, sy, 5.2, 0.0, std::f64::consts::TAU);
+            cr.set_line_width(1.05);
+            cr.arc(sx, sy, 6.2, 0.0, std::f64::consts::TAU);
             let _ = cr.stroke();
             let order = [0usize, 2, 4, 1, 3, 0];
             cr.set_source_rgba(0.95, 0.16, 0.24, 0.96);
-            cr.set_line_width(1.0);
+            cr.set_line_width(1.05);
             for (idx, &k) in order.iter().enumerate() {
                 let a = std::f64::consts::FRAC_PI_2 + (k as f64) * (std::f64::consts::TAU / 5.0);
-                let px = sx + 4.4 * a.cos();
-                let py = sy + 4.4 * a.sin();
+                let px = sx + 5.2 * a.cos();
+                let py = sy + 5.2 * a.sin();
                 if idx == 0 {
                     cr.move_to(px, py);
                 } else {
@@ -944,40 +923,143 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
             }
             let _ = cr.stroke();
 
-            let ltxt = if st.has_win {
-                format!(
-                    "SANCTUM // CAPUT {}  ·  {} [{}×{}]",
-                    rom,
-                    st.win_class.to_uppercase(),
-                    st.win_w,
-                    st.win_h
-                )
+            let lsuffix = if st.has_win {
+                format!("  ·  {} [{}×{}]", st.win_class.to_uppercase(), st.win_w, st.win_h)
             } else {
-                format!("SOLVE ET COAGULA // CAPUT {} · {}HZ", rom, st.mon_hz)
+                format!("  ·  {}HZ", st.mon_hz)
             };
-            draw_text(cr, 25.0, 14.5, &ltxt, 0.94, 0.85, 0.58, 0.95, 8.9, true, true);
+            hermetic::draw_tabula_cuneiform(
+                cr,
+                30.0,
+                14.5,
+                "TABULA ",
+                ws,
+                &lsuffix,
+                0.94,
+                0.85,
+                0.58,
+                0.96,
+                8.7,
+            );
+            let lsub = format!("OPUS: {}  ·  LOAD {}", oracle.opus_stage, st.load_1m);
+            draw_text(cr, 30.0, 25.5, &lsub, 0.84, 0.72, 0.42, 0.82, 7.6, true, true);
+
+            // Center Elevated Oraculum Hermeticum plaque (Moon Phase + Chaldean Planetary Hour)
+            if dial_w >= 260.0 {
+                let dx = (w - dial_w) * 0.5;
+                let dy = 1.5;
+                let dh = h - 3.0;
+                let bev = 6.0;
+
+                cr.new_path();
+                cr.move_to(dx + bev, dy);
+                cr.line_to(dx + dial_w - bev, dy);
+                cr.line_to(dx + dial_w, dy + dh * 0.5);
+                cr.line_to(dx + dial_w - bev, dy + dh);
+                cr.line_to(dx + bev, dy + dh);
+                cr.line_to(dx, dy + dh * 0.5);
+                cr.close_path();
+                cr.set_source_rgba(0.040, 0.018, 0.026, 0.95);
+                let _ = cr.fill_preserve();
+                cr.set_source_rgba(0.85, 0.71, 0.26, 0.92);
+                cr.set_line_width(1.15);
+                let _ = cr.stroke();
+
+                cr.set_source_rgba(0.90, 0.14, 0.22, 0.78);
+                cr.set_line_width(1.0);
+                cr.move_to(dx + bev + 4.0, dy + 3.0);
+                cr.line_to(dx + dial_w - bev - 4.0, dy + 3.0);
+                let _ = cr.stroke();
+
+                // Astronomical Moon Phase Vector Disc
+                hermetic::draw_moon_disc(cr, dx + 21.0, h * 0.53, 8.2, oracle.moon_phase);
+                draw_text(
+                    cr,
+                    dx + 35.0,
+                    14.2,
+                    &format!("LUNA {} {}%", oracle.moon_short, oracle.moon_illum),
+                    0.96,
+                    0.87,
+                    0.56,
+                    0.96,
+                    8.3,
+                    true,
+                    true,
+                );
+                draw_text(
+                    cr,
+                    dx + 35.0,
+                    25.2,
+                    oracle.moon_latin,
+                    0.82,
+                    0.69,
+                    0.38,
+                    0.80,
+                    7.4,
+                    true,
+                    true,
+                );
+
+                // Center crimson diamond separator
+                let mid = w * 0.5;
+                cr.set_source_rgba(0.95, 0.16, 0.24, 0.95);
+                cr.move_to(mid, h * 0.5 - 5.5);
+                cr.line_to(mid + 4.5, h * 0.5);
+                cr.line_to(mid, h * 0.5 + 5.5);
+                cr.line_to(mid - 4.5, h * 0.5);
+                cr.close_path();
+                let _ = cr.fill();
+
+                // Chaldean Planetary Hour & Ruling Alchemical Metal (pure vector planet glyph)
+                hermetic::draw_planet_symbol(cr, mid + 15.0, 11.2, 4.4, oracle.planet_genitive);
+                draw_text(
+                    cr,
+                    mid + 24.0,
+                    14.2,
+                    &format!("HORA {}", oracle.planet_genitive),
+                    0.96,
+                    0.87,
+                    0.56,
+                    0.96,
+                    8.3,
+                    true,
+                    true,
+                );
+                draw_text(
+                    cr,
+                    mid + 12.0,
+                    25.2,
+                    &format!("METALLUM {}", oracle.planet_metal),
+                    0.90,
+                    0.34,
+                    0.38,
+                    0.86,
+                    7.4,
+                    true,
+                    true,
+                );
+            }
 
             // Right sharp 90-degree obsidian stele
             let rx = w - wing_w - 0.5;
-            cr.set_source_rgba(0.036, 0.018, 0.024, 0.93);
+            cr.set_source_rgba(0.036, 0.018, 0.024, 0.94);
             cr.rectangle(rx, 1.5, wing_w, h - 3.0);
             let _ = cr.fill();
-
             cr.set_source_rgba(0.83, 0.69, 0.22, 0.88);
             cr.set_line_width(1.15);
             cr.rectangle(rx, 1.5, wing_w, h - 3.0);
             let _ = cr.stroke();
 
-            cr.set_source_rgba(0.90, 0.13, 0.21, 0.82);
+            cr.set_source_rgba(0.90, 0.13, 0.21, 0.84);
             cr.set_line_width(1.2);
-            cr.move_to(rx + 2.0, 4.0);
-            cr.line_to(w - 2.5, 4.0);
+            cr.move_to(rx + 2.0, 4.2);
+            cr.line_to(w - 2.5, 4.2);
             let _ = cr.stroke();
 
             cr.set_source_rgba(0.95, 0.16, 0.24, 0.95);
-            cr.move_to(rx, h * 0.5 - 4.0);
-            cr.line_to(rx - 5.5, h * 0.5);
-            cr.line_to(rx, h * 0.5 + 4.0);
+            cr.move_to(rx, h * 0.5 - 4.5);
+            cr.line_to(rx - 6.0, h * 0.5);
+            cr.line_to(rx, h * 0.5 + 4.5);
             cr.close_path();
             let _ = cr.fill();
 
@@ -987,9 +1069,34 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
                 st.cpu_pct, st.ram_used_g, t_str
             );
             cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
-            cr.set_font_size(8.9);
+            cr.set_font_size(8.7);
             if let Ok(ext) = cr.text_extents(&rtxt) {
-                draw_text(cr, w - ext.width() - 12.0, 14.5, &rtxt, 0.92, 0.78, 0.36, 0.95, 8.9, true, true);
+                draw_text(cr, w - ext.width() - 12.0, 14.5, &rtxt, 0.92, 0.78, 0.36, 0.96, 8.7, true, true);
+            }
+
+            // Four miniature elemental equilibrium slits (Ignis, Aqua/RAM, Aer/CPU) + Uptime
+            let ram_pct = (st.ram_used_g / st.ram_total_g.max(1.0)).clamp(0.0, 1.0);
+            let ign_pct = st.temp_c.map(|t| ((t - 30.0) / 60.0).clamp(0.0, 1.0)).unwrap_or(0.25);
+            let elems = [
+                (ign_pct, (0.94, 0.18, 0.25)),
+                (ram_pct, (0.85, 0.70, 0.24)),
+                ((st.cpu_pct / 100.0).clamp(0.0, 1.0), (0.92, 0.45, 0.24)),
+            ];
+            let mut ex = rx + 12.0;
+            for (val, (er, eg, eb)) in elems {
+                cr.set_source_rgba(0.83, 0.69, 0.22, 0.18);
+                cr.rectangle(ex, 21.5, 38.0, 4.0);
+                let _ = cr.fill();
+                cr.set_source_rgba(er, eg, eb, 0.92);
+                cr.rectangle(ex, 21.5, 38.0 * val, 4.0);
+                let _ = cr.fill();
+                ex += 44.0;
+            }
+            let rsub = format!("UP {}", st.uptime);
+            cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
+            cr.set_font_size(7.6);
+            if let Ok(ext) = cr.text_extents(&rsub) {
+                draw_text(cr, w - ext.width() - 12.0, 25.5, &rsub, 0.84, 0.72, 0.42, 0.82, 7.6, true, true);
             }
         }
     }
@@ -1181,7 +1288,7 @@ fn build_ui(app: &Application, mode: HudMode) {
             area.set_content_height(22);
             area.set_hexpand(true);
         }
-        HudMode::Retro | HudMode::Crimson | HudMode::Baphomet => {
+        HudMode::Retro | HudMode::Crimson => {
             window.set_layer(Layer::Top);
             window.set_anchor(Edge::Bottom, true);
             window.set_anchor(Edge::Left, true);
@@ -1191,6 +1298,18 @@ fn build_ui(app: &Application, mode: HudMode) {
             window.set_margin(Edge::Right, 10);
             window.auto_exclusive_zone_enable();
             area.set_content_height(20);
+            area.set_hexpand(true);
+        }
+        HudMode::Baphomet => {
+            window.set_layer(Layer::Top);
+            window.set_anchor(Edge::Bottom, true);
+            window.set_anchor(Edge::Left, true);
+            window.set_anchor(Edge::Right, true);
+            window.set_margin(Edge::Bottom, 5);
+            window.set_margin(Edge::Left, 10);
+            window.set_margin(Edge::Right, 10);
+            window.auto_exclusive_zone_enable();
+            area.set_content_height(32);
             area.set_hexpand(true);
         }
         HudMode::Stealth => {
@@ -1392,17 +1511,36 @@ fn run_watch(mode_str: &str) -> i32 {
             }
             "baphomet" => {
                 let t = s.temp_c.map(|v| format!("{v:.0}°C")).unwrap_or_else(|| "—".into());
-                let rom = roman_ws(s.active_ws.max(1));
+                let cun = hermetic::cuneiform_ws(s.active_ws.max(1));
+                let oracle = hermetic::current_oracle(s.cpu_pct, s.temp_c);
                 let txt = if s.has_win && !s.fullscreen {
-                    format!("COAGULA::{} [{}×{}]", s.win_class.to_uppercase(), s.win_w, s.win_h)
+                    format!(
+                        "{} · {} HORA {}",
+                        s.win_class.to_uppercase(),
+                        oracle.planet_glyph,
+                        oracle.planet_genitive
+                    )
                 } else {
-                    format!("SOLVE::CAPUT {} · {}", rom, t)
+                    format!(
+                        "{} HORA {} · LUNA {}%",
+                        oracle.planet_glyph, oracle.planet_genitive, oracle.moon_illum
+                    )
                 };
                 (
                     txt,
                     format!(
-                        "Sanctum Hermeticum · Caput {}\nIgnis: {} · Sulfur {:.0}% · Aether {:.1}/{:.0} GiB",
-                        rom, t, s.cpu_pct, s.ram_used_g, s.ram_total_g
+                        "Sanctum Hermeticum · Tabula {}\nOraculum: {} {}% · {} Hora {} ({})\nOpus: {} · Ignis {} · Sulfur {:.0}% · Aether {:.1}/{:.0} GiB",
+                        cun,
+                        oracle.moon_latin,
+                        oracle.moon_illum,
+                        oracle.planet_glyph,
+                        oracle.planet_genitive,
+                        oracle.planet_metal,
+                        oracle.opus_stage,
+                        t,
+                        s.cpu_pct,
+                        s.ram_used_g,
+                        s.ram_total_g
                     ),
                 )
             }

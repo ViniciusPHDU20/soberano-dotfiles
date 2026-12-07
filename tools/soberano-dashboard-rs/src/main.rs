@@ -1,4 +1,6 @@
 mod cairo_art;
+#[path = "../../soberano-theme-hud-rs/src/hermetic.rs"]
+mod hermetic;
 mod layouts;
 mod metrics;
 mod widgets;

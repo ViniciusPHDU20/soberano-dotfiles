@@ -1,6 +1,7 @@
 use gtk4::cairo;
 use std::f64::consts::PI;
 
+use crate::hermetic::{current_oracle, draw_moon_disc, draw_planet_symbol, draw_tabula_cuneiform};
 use crate::metrics::{kanji_ws, LiveTelemetry, BANDS_LEN, HIST_LEN};
 
 #[allow(clippy::too_many_arguments)]
@@ -738,22 +739,6 @@ pub fn draw_blueprint_cad_canvas(cr: &cairo::Context, w: i32, h: i32, st: &LiveT
     );
 }
 
-fn roman_numeral(id: i64) -> &'static str {
-    match id {
-        1 => "I",
-        2 => "II",
-        3 => "III",
-        4 => "IV",
-        5 => "V",
-        6 => "VI",
-        7 => "VII",
-        8 => "VIII",
-        9 => "IX",
-        10 => "X",
-        _ => "XVIII",
-    }
-}
-
 /// Portal C-137 Vertical Portal-Gun Glass Tube & Plasma Reactor Widget (Theme 17)
 pub fn draw_portal_fluid_tube_canvas(cr: &cairo::Context, w: i32, h: i32, st: &LiveTelemetry) {
     let w = w as f64;
@@ -870,52 +855,53 @@ pub fn draw_portal_fluid_tube_canvas(cr: &cairo::Context, w: i32, h: i32, st: &L
     draw_mono(cr, 12.0, h - 8.0, &format!("CORE   {}", tmp_txt), fr, fg, fb, 0.78, 8.4, false);
 }
 
-/// Baphomet Sigil Tall Centered Altar Medallion & Dual-Flank Gauges (Theme 18)
+/// Baphomet Sigil Tall Centered Altar Medallion, Moon Phase & Chaldean Oracle (Theme 18)
 pub fn draw_baphomet_altar_canvas(cr: &cairo::Context, w: i32, h: i32, st: &LiveTelemetry) {
     let w = w as f64;
     let h = h as f64;
+    let oracle = current_oracle(st.cpu_pct, st.temp_c);
 
     // Deep obsidian altar slab
-    cr.set_source_rgba(0.032, 0.016, 0.020, 0.92);
+    cr.set_source_rgba(0.032, 0.016, 0.020, 0.94);
     cr.rectangle(0.5, 0.5, w - 1.0, h - 1.0);
     let _ = cr.fill();
 
-    // Double gold/crimson grimoire rule + top liturgical arch corners
-    cr.set_source_rgba(0.85, 0.69, 0.22, 0.84);
+    // Double gold/crimson grimoire rule
+    cr.set_source_rgba(0.85, 0.69, 0.22, 0.86);
     cr.set_line_width(1.2);
     cr.rectangle(0.5, 0.5, w - 1.0, h - 1.0);
     let _ = cr.stroke();
-    cr.set_source_rgba(0.86, 0.12, 0.20, 0.52);
+    cr.set_source_rgba(0.86, 0.12, 0.20, 0.54);
     cr.set_line_width(0.9);
     cr.rectangle(3.5, 3.5, w - 7.0, h - 7.0);
     let _ = cr.stroke();
 
-    // Large centered Hermetic Pentagram Medallion
+    // Centered Hermetic Pentagram Medallion
     let cx = w * 0.5;
-    let cy = h * 0.54;
-    let r_outer = 54.0;
-    let r_inner = 46.0;
+    let cy = 81.0;
+    let r_outer = 47.0;
+    let r_inner = 40.0;
 
-    let glow = cairo::RadialGradient::new(cx, cy, 4.0, cx, cy, 62.0);
-    glow.add_color_stop_rgba(0.0, 0.92, 0.14, 0.22, 0.42);
-    glow.add_color_stop_rgba(0.55, 0.85, 0.69, 0.22, 0.18);
+    let glow = cairo::RadialGradient::new(cx, cy, 4.0, cx, cy, 56.0);
+    glow.add_color_stop_rgba(0.0, 0.92, 0.14, 0.22, 0.44);
+    glow.add_color_stop_rgba(0.55, 0.85, 0.69, 0.22, 0.20);
     glow.add_color_stop_rgba(1.0, 0.04, 0.02, 0.02, 0.0);
     let _ = cr.set_source(&glow);
-    cr.arc(cx, cy, 62.0, 0.0, 2.0 * PI);
+    cr.arc(cx, cy, 56.0, 0.0, 2.0 * PI);
     let _ = cr.fill();
 
     // Flame crown atop the medallion
-    cr.set_source_rgba(0.98, 0.82, 0.34, 0.92);
-    cr.move_to(cx, 6.0);
-    cr.curve_to(cx + 7.0, 14.0, cx + 4.5, 20.0, cx, 22.0);
-    cr.curve_to(cx - 4.5, 20.0, cx - 7.0, 14.0, cx, 6.0);
+    cr.set_source_rgba(0.98, 0.82, 0.34, 0.94);
+    cr.move_to(cx, 10.0);
+    cr.curve_to(cx + 6.5, 17.5, cx + 4.2, 23.5, cx, 25.5);
+    cr.curve_to(cx - 4.2, 23.5, cx - 6.5, 17.5, cx, 10.0);
     let _ = cr.fill();
-    cr.set_source_rgba(0.94, 0.20, 0.24, 0.88);
-    cr.arc(cx, 17.0, 2.6, 0.0, 2.0 * PI);
+    cr.set_source_rgba(0.94, 0.20, 0.24, 0.90);
+    cr.arc(cx, 20.5, 2.4, 0.0, 2.0 * PI);
     let _ = cr.fill();
 
-    // Concentric rings + 12 zodiac divisions
-    cr.set_source_rgba(0.85, 0.69, 0.22, 0.88);
+    // Concentric zodiac rings
+    cr.set_source_rgba(0.85, 0.69, 0.22, 0.90);
     cr.set_line_width(1.25);
     cr.arc(cx, cy, r_outer, 0.0, 2.0 * PI);
     let _ = cr.stroke();
@@ -929,7 +915,7 @@ pub fn draw_baphomet_altar_canvas(cr: &cairo::Context, w: i32, h: i32, st: &Live
     }
     let _ = cr.stroke();
 
-    // Inverted pentagram star (point down) + inner circle + vertex gold nodes
+    // Inverted pentagram star + gold vertex nodes
     let pts: Vec<(f64, f64)> = (0..5)
         .map(|k| {
             let a = (PI * 0.5) + (k as f64) * (2.0 * PI / 5.0);
@@ -937,7 +923,7 @@ pub fn draw_baphomet_altar_canvas(cr: &cairo::Context, w: i32, h: i32, st: &Live
         })
         .collect();
     let order = [0usize, 2, 4, 1, 3, 0];
-    cr.set_source_rgba(0.94, 0.14, 0.22, 0.95);
+    cr.set_source_rgba(0.94, 0.14, 0.22, 0.96);
     cr.set_line_width(1.85);
     for (idx, &vi) in order.iter().enumerate() {
         let (px, py) = pts[vi];
@@ -955,24 +941,30 @@ pub fn draw_baphomet_altar_canvas(cr: &cairo::Context, w: i32, h: i32, st: &Live
         let _ = cr.fill();
     }
 
-    // Symmetrical side telemetry columns (Sulfur/CPU on left, Aether/RAM on right)
-    let caput = roman_numeral(st.active_ws.max(1));
+    // Left column: Tabula Cuneiform, Live Moon Phase Orb, Sulfur (CPU), Opus Stage
+    let ws = st.active_ws.max(1);
     let tmp_txt = st.temp_c.map(|c| format!("{c:.0}°C")).unwrap_or_else(|| "—".into());
 
-    draw_mono(cr, 14.0, 22.0, &format!("CAPUT {caput}"), 0.94, 0.82, 0.44, 0.96, 9.2, true);
-    draw_mono(cr, 14.0, 40.0, &format!("{}HZ", st.mon_hz), 0.94, 0.90, 0.84, 0.70, 8.4, false);
-    draw_mono(cr, 14.0, 92.0, &format!("SULFUR {:02.0}%", st.cpu_pct), 0.94, 0.90, 0.84, 0.92, 8.6, true);
-    draw_segmented_meter(cr, 14.0, 99.0, 98.0, 7.0, st.cpu_pct / 100.0, 10, 0.94, 0.16, 0.24, 0.94, 0.90, 0.84);
-    draw_mono(cr, 14.0, h - 14.0, "SOLVE", 0.85, 0.69, 0.22, 0.78, 8.2, true);
+    draw_tabula_cuneiform(cr, 12.0, 21.0, "TABULA ", ws, &format!(" · {}HZ", st.mon_hz), 0.94, 0.82, 0.44, 0.96, 8.8);
+    draw_moon_disc(cr, 23.0, 48.0, 10.0, oracle.moon_phase);
+    draw_mono(cr, 39.0, 45.0, &format!("LUNA {}%", oracle.moon_illum), 0.96, 0.89, 0.62, 0.96, 8.6, true);
+    draw_mono(cr, 39.0, 57.5, oracle.moon_short, 0.85, 0.69, 0.22, 0.82, 7.6, true);
+    draw_mono(cr, 12.0, 86.0, &format!("SULFUR {:02.0}%", st.cpu_pct), 0.94, 0.90, 0.84, 0.92, 8.4, true);
+    draw_segmented_meter(cr, 12.0, 93.0, 124.0, 7.0, st.cpu_pct / 100.0, 10, 0.94, 0.16, 0.24, 0.94, 0.90, 0.84);
+    draw_mono(cr, 12.0, 123.0, &format!("OPUS // {}", oracle.opus_stage), 0.92, 0.32, 0.36, 0.90, 8.0, true);
 
-    draw_mono(cr, w - 112.0, 22.0, &format!("IGNIS {tmp_txt}"), 0.94, 0.82, 0.44, 0.96, 9.2, true);
-    draw_mono(cr, w - 112.0, 40.0, &format!("UP {}", st.uptime), 0.94, 0.90, 0.84, 0.70, 8.4, false);
-    draw_mono(cr, w - 112.0, 92.0, &format!("AETHER {:.1}G", st.ram_used_g), 0.94, 0.90, 0.84, 0.92, 8.6, true);
+    // Right column anchored to right margin so it stays symmetric at any container width
+    let rx = w - 140.0;
+    draw_mono(cr, rx, 21.0, &format!("IGNIS {tmp_txt}"), 0.94, 0.82, 0.44, 0.96, 8.8, true);
+    draw_planet_symbol(cr, rx + 5.5, 42.2, 4.8, oracle.planet_genitive);
+    draw_mono(cr, rx + 14.5, 45.0, &format!("HORA {}", oracle.planet_genitive), 0.96, 0.89, 0.62, 0.96, 8.6, true);
+    draw_mono(cr, rx, 57.5, &format!("METALLUM {}", oracle.planet_metal), 0.92, 0.32, 0.36, 0.74, 7.6, true);
+    draw_mono(cr, rx, 86.0, &format!("AETHER {:.1}G", st.ram_used_g), 0.94, 0.90, 0.84, 0.92, 8.4, true);
     draw_segmented_meter(
         cr,
-        w - 112.0,
-        99.0,
-        98.0,
+        rx,
+        93.0,
+        126.0,
         7.0,
         st.ram_used_g / st.ram_total_g.max(1.0),
         10,
@@ -983,5 +975,31 @@ pub fn draw_baphomet_altar_canvas(cr: &cairo::Context, w: i32, h: i32, st: &Live
         0.90,
         0.84,
     );
-    draw_mono(cr, w - 112.0, h - 14.0, "ET COAGULA", 0.85, 0.69, 0.22, 0.78, 8.2, true);
+    draw_mono(cr, rx, 123.0, &format!("UP {}", st.uptime), 0.94, 0.90, 0.84, 0.78, 8.0, false);
+
+    // Bottom Hermetic Motto & Full Lunar Phase Strip
+    cr.set_source_rgba(0.85, 0.69, 0.22, 0.36);
+    cr.set_line_width(0.85);
+    cr.move_to(10.0, h - 28.0);
+    cr.line_to(w - 10.0, h - 28.0);
+    let _ = cr.stroke();
+
+    draw_mono(cr, 12.0, h - 11.0, "SOLVE", 0.85, 0.69, 0.22, 0.86, 8.1, true);
+    cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
+    cr.set_font_size(8.0);
+    if let Ok(ext) = cr.text_extents(oracle.moon_latin) {
+        draw_mono(
+            cr,
+            (w - ext.width()) * 0.5,
+            h - 11.0,
+            oracle.moon_latin,
+            0.94,
+            0.84,
+            0.52,
+            0.88,
+            8.0,
+            true,
+        );
+    }
+    draw_mono(cr, w - 78.0, h - 11.0, "ET COAGULA", 0.85, 0.69, 0.22, 0.86, 8.1, true);
 }

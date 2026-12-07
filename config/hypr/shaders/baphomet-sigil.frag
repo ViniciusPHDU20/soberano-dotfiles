@@ -36,25 +36,35 @@ void main() {
     float dl = px.x, dr = res.x - px.x, db = px.y, dt = res.y - px.y;
     float edge = min(min(dl, dr), min(db, dt));
 
-    float crimsonLine = hairline(edge - 3.0, 1.1) * 0.42;
-    float goldLine = hairline(edge - 7.0, 1.1) * 0.34;
+    float crimsonLine = hairline(edge - 3.0, 1.1) * 0.44;
+    float goldLine = hairline(edge - 7.0, 1.1) * 0.36;
 
-    // Corner hermetic diamond sigils (Manhattan distance around 11,11 px)
-    vec2 cDist = vec2(min(dl, dr), min(db, dt)) - vec2(11.0);
-    float diamond = hairline((abs(cDist.x) + abs(cDist.y)) - 5.5, 1.25) * 0.60;
-    if (max(abs(cDist.x), abs(cDist.y)) > 8.0) {
+    // Solomonic corner L-brackets (38px along each corner edge)
+    float cornerProx = min(dl, dr);
+    float cornerProy = min(db, dt);
+    float bracketZone = step(cornerProx, 40.0) * step(cornerProy, 40.0);
+    float hArm = hairline(cornerProy - 10.5, 1.2) * step(10.0, cornerProx) * step(cornerProx, 38.0);
+    float vArm = hairline(cornerProx - 10.5, 1.2) * step(10.0, cornerProy) * step(cornerProy, 38.0);
+    float cornerBrackets = max(hArm, vArm) * bracketZone * 0.56;
+
+    // Corner hermetic diamond sigils (Manhattan distance around 11,11 px) + inner ruby speck
+    vec2 cDist = vec2(cornerProx, cornerProy) - vec2(11.0);
+    float diamond = hairline((abs(cDist.x) + abs(cDist.y)) - 6.0, 1.25) * 0.68;
+    float innerDiamond = hairline((abs(cDist.x) + abs(cDist.y)) - 2.6, 1.1) * 0.72;
+    if (max(abs(cDist.x), abs(cDist.y)) > 9.0) {
         diamond = 0.0;
+        innerDiamond = 0.0;
     }
 
     // Cardinal axis ticks at midpoints of top/bottom/left/right edges
     vec2 mid = res * 0.5;
     float cardinal = 0.0;
-    if (edge >= 3.0 && edge <= 10.0) {
-        cardinal = max(hairline(px.x - mid.x, 1.2), hairline(px.y - mid.y, 1.2)) * 0.45;
+    if (edge >= 3.0 && edge <= 12.0) {
+        cardinal = max(hairline(px.x - mid.x, 1.25), hairline(px.y - mid.y, 1.25)) * 0.52;
     }
 
-    col = mix(col, EMBER_CRIMSON, clamp(crimsonLine, 0.0, 0.65));
-    col = mix(col, ALCHEMY_GOLD, clamp(goldLine + diamond + cardinal, 0.0, 0.68));
+    col = mix(col, EMBER_CRIMSON, clamp(crimsonLine + innerDiamond, 0.0, 0.72));
+    col = mix(col, ALCHEMY_GOLD, clamp(goldLine + cornerBrackets + diamond + cardinal, 0.0, 0.72));
 
     fragColor = vec4(clamp(col, 0.0, 1.0), src.a);
 }

@@ -37,7 +37,7 @@ declare -a presets=(
     "18  — Cockpit Split Dual-Surface (Topo: WS+Apps • Base: Relógio+Status • 4 Blocos)"
     "19  — Drafting Title-Block (Régua Cairo + Carimbo CAD • Gaps 10px • Wireframe)"
     "20  — Portal C-137 Lab Capsules (Cápsulas Multiverso C1..C9 + Portal Gun HUD)"
-    "21  — Occult Sanctum Grimoire (Altar Romano I..IX + Ouro Alquímico & Sigil HUD)"
+    "21  — Occult Sanctum Arch (Ilhas Góticas + Cuneiforme Sumério 𒁹..𒐝)"
 )
 
 options=()
@@ -258,7 +258,7 @@ right = [
 WS_KANJI = '{ 1 = { label = "一" }, 2 = { label = "二" }, 3 = { label = "三" }, 4 = { label = "四" }, 5 = { label = "五" }, 6 = { label = "六" }, 7 = { label = "七" }, 8 = { label = "八" }, 9 = { label = "九" } }'
 WS_ZERO_PAD = '{ 1 = { label = "01" }, 2 = { label = "02" }, 3 = { label = "03" }, 4 = { label = "04" }, 5 = { label = "05" }, 6 = { label = "06" }, 7 = { label = "07" }, 8 = { label = "08" }, 9 = { label = "09" } }'
 WS_C137 = '{ 1 = { label = "C1" }, 2 = { label = "C2" }, 3 = { label = "C3" }, 4 = { label = "C4" }, 5 = { label = "C5" }, 6 = { label = "C6" }, 7 = { label = "C7" }, 8 = { label = "C8" }, 9 = { label = "C9" } }'
-WS_ROMAN = '{ 1 = { label = "I" }, 2 = { label = "II" }, 3 = { label = "III" }, 4 = { label = "IV" }, 5 = { label = "V" }, 6 = { label = "VI" }, 7 = { label = "VII" }, 8 = { label = "VIII" }, 9 = { label = "IX" } }'
+WS_CUNEIFORM = '{ 1 = { label = "𒁹" }, 2 = { label = "𒐖" }, 3 = { label = "𒐗" }, 4 = { label = "𒐘" }, 5 = { label = "𒐙" }, 6 = { label = "𒐚" }, 7 = { label = "𒐛" }, 8 = { label = "𒐜" }, 9 = { label = "𒐝" } }'
 
 M_STANDARD = {
     "hyprland-workspaces": {"app-icons-show": "true", "active-indicator": '"background"', "workspace-map": "{}"},
@@ -365,7 +365,7 @@ M_PORTAL = {
 }
 
 M_BAPHOMET = {
-    "hyprland-workspaces": {"app-icons-show": "false", "active-indicator": '"underline"', "workspace-map": WS_ROMAN},
+    "hyprland-workspaces": {"app-icons-show": "false", "active-indicator": '"background"', "workspace-map": WS_CUNEIFORM},
     "clock": {"format": '"%H:%M  ·  SOLVE ET COAGULA"', "icon-show": "true", "label-show": "true"},
     "media": {"icon-type": '"application-mapped"'},
     "cava": {"bars": "12", "style": '"bars"', "bar-width": "2", "bar-gap": "2"},
@@ -1238,45 +1238,46 @@ presets = {
             "blur_xray": False,
         },
     },
-    # 21. Occult Sanctum Frieze (Barra contínua em obsidiana e ouro de ponta a ponta + Selo Central)
+    # 21. Occult Sanctum Arch (Ilhas Góticas Flutuantes em Obsidiana & Ouro + Selos Cuneiformes)
     "21": {
         "bar": {
             "location": '"top"',
-            "scale": "0.92",
-            "inset-edge": "0.0",
-            "inset-ends": "0.0",
-            "padding": "0.16",
-            "padding-ends": "0.45",
-            "module-gap": "0.40",
-            "bg": '"bg-surface"',
-            "background-opacity": "95",
-            "rounding": '"none"',
-            "border-location": '"bottom"',
-            "border-width": "2",
+            "scale": "0.94",
+            "inset-edge": "0.45",
+            "inset-ends": "1.2",
+            "padding": "0.14",
+            "padding-ends": "0.25",
+            "module-gap": "0.55",
+            "bg": '"transparent"',
+            "background-opacity": "0",
+            "rounding": '"xl"',
+            "border-location": '"none"',
+            "border-width": "0",
             "border-color": '"border-accent"',
             "shadow": '"none"',
             "button-variant": '"basic"',
-            "button-rounding": '"none"',
+            "button-rounding": '"lg"',
             "button-border-location": '"none"',
             "button-border-width": "0",
-            "button-group-background": '"transparent"',
-            "button-group-opacity": "0",
-            "button-group-border-location": '"none"',
-            "button-group-border-width": "0",
-            "button-group-rounding": '"none"',
-            "button-group-padding": "0.10",
-            "button-group-module-gap": "0.22",
+            "button-group-background": '"bg-surface"',
+            "button-group-opacity": "94",
+            "button-group-border-location": '"all"',
+            "button-group-border-width": "1",
+            "button-group-border-color": '"border-accent"',
+            "button-group-rounding": '"xl"',
+            "button-group-padding": "0.24",
+            "button-group-module-gap": "0.30",
             "button-icon-size": "0.95",
-            "button-icon-padding": "0.42",
+            "button-icon-padding": "0.44",
             "button-label-size": "0.88",
-            "button-label-padding": "0.48",
+            "button-label-padding": "0.50",
         },
         "layout": L_BAPHOMET,
         "modules": M_BAPHOMET,
         "hypr": {
-            "gaps_in": 4,
-            "gaps_out": "{ top = 10, right = 14, bottom = 10, left = 14 }",
-            "rounding": 0,
+            "gaps_in": 5,
+            "gaps_out": "{ top = 12, right = 14, bottom = 10, left = 14 }",
+            "rounding": 8,
             "border_size": 2,
             "border_angle": 90,
             "inactive_opacity": 0.94,

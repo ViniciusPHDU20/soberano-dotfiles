@@ -343,7 +343,7 @@ case "$id" in
         SHADER="portal-c137"
         ICON_THEME="Tela-green-dark"
         ;;
-    18) # Baphomet Sigil — Santuário Hermético + Altar Romano I..IX + Ouro & Brasa (Preset 21)
+    18) # Baphomet Sigil — Santuário Hermético + Cuneiforme Sumério 𒁹..𒐝 + Oraculum (Preset 21)
         THEME_NAME="Baphomet Sigil"
         WALLPAPER="$DOTFILES_DIR/wallpapers/Baphomet-Sanctum.webp"
         WAYLE_PRESET="21"

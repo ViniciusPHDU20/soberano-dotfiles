@@ -117,7 +117,7 @@ As três telas acima são nativas em GTK4/Fuzzel: `soberano-theme.sh` (fuzzel), 
   - Comando direto `soberano-update` no terminal.
 - **Wayle Desktop Shell (Rust)**:
   - 18 bundles visuais completos alternáveis instantaneamente via `Super + Ctrl + B` (Floating Pill, Cyber Blade, Dynamic Island, Blueprint Cyanotype, Portal C-137, Baphomet Sigil, etc.).
-  - 21 presets de geometria da barra via `WayleBarPresetSelect.sh`, do Floating Pill ao Cockpit Split Dual-Surface, Drafting Title-Block, Portal C-137 Capsules e Occult Sanctum Grimoire; o preset 18 sobe a barra inferior nativa `soberano-cockpit-bar-rs`.
+  - 21 presets de geometria da barra via `WayleBarPresetSelect.sh`, do Floating Pill ao Cockpit Split Dual-Surface, Drafting Title-Block, Portal C-137 Capsules e Occult Sanctum Arch (ilhas góticas + Cuneiforme Sumério `𒁹..𒐝`); o preset 18 sobe a barra inferior nativa `soberano-cockpit-bar-rs`.
 - **Overview Nativo de Workspaces**:
   - `Super + A` abre um grid GTK4 + layer-shell com miniaturas ao vivo (`ext-image-copy-capture`), arrasto de janelas entre workspaces e navegação por teclado — código próprio em `tools/soberano-overview-rs`.
 - **Material You Engine (Matugen)**:

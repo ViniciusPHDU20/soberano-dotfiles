@@ -473,7 +473,7 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
         "18" "Cockpit Split Dual-Surface (Topo e Base • 4 Blocos)" "off"
         "19" "Drafting Title-Block (Carimbo Técnico Inferior • 0px CAD)" "off"
         "20" "Portal C-137 Lab Capsules (Cápsulas C1..C9 + Portal Gun HUD)" "off"
-        "21" "Occult Sanctum Grimoire (Altar Romano I..IX + Ouro Alquímico)" "off"
+        "21" "Occult Sanctum Arch (Cuneiforme Sumério 𒁹..𒐝 + Ilhas Góticas)" "off"
     )
 
     CHOSEN_PRESET=$(dialog --colors \

@@ -167,7 +167,7 @@ pub fn theme_meta(id: u8) -> ThemeMeta {
         18 => ThemeMeta {
             id: 18,
             name: "Baphomet Sigil",
-            subtitle: "SOLVE ET COAGULA // SANCTUM XVIII",
+            subtitle: "SOLVE ET COAGULA // ORACULUM HERMETICUM",
             icon_file: "cm-theme-baphomet-symbolic.svg",
             archetype: DashArchetype::OccultSanctum,
         },
@@ -1442,7 +1442,7 @@ pub fn compose_dashboard(
             shell.add_css_class("dash-shell");
             shell.set_size_request(436, -1);
 
-            let da = make_canvas(408, 152, telemetry, draw_baphomet_altar_canvas);
+            let da = make_canvas(408, 172, telemetry, draw_baphomet_altar_canvas);
             canvases.push(da.clone());
             shell.append(&da);
 
