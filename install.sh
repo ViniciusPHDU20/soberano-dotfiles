@@ -112,8 +112,16 @@ else
     # Ensure sudo credentials
     info "Verificando privilégios sudo..."
     sudo -v
-    # Keep sudo alive
-    while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
+    # Keep sudo alive without holding stdout/stderr open over SSH
+    while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done </dev/null >/dev/null 2>&1 &
+    SUDO_KEEPALIVE_PID=$!
+fi
+
+# Fallback de terminfo para SSH de terminais modernos (ex: xterm-kitty) em Arch mínimo
+if [ -n "${TERM:-}" ] && command -v infocmp >/dev/null 2>&1; then
+    if ! infocmp "$TERM" >/dev/null 2>&1; then
+        export TERM=xterm-256color
+    fi
 fi
 
 # Ensure dialog & pciutils are available before UI (if sudo available and not dry-run)
@@ -264,6 +272,19 @@ elif [ ${#EXISTING_BACKUP_TARGETS[@]} -gt 0 ] || [ ${#COMPETING_DESKTOP_COMPONEN
     INSTALL_STATE_LABEL="Configs prévias detectadas (Backup automático)"
 fi
 
+# Detect existing Display Manager (avoid overriding existing SDDM/GDM/LightDM/Ly/greetd setups)
+EXISTING_DM=""
+if systemctl is-enabled display-manager.service >/dev/null 2>&1; then
+    EXISTING_DM="$(basename "$(systemctl show -p Id --value display-manager.service 2>/dev/null || echo display-manager)" .service)"
+else
+    for _dm in sddm gdm lightdm lxdm ly ly@tty1 greetd; do
+        if systemctl is-enabled "${_dm}.service" >/dev/null 2>&1 || systemctl is-active "${_dm}.service" >/dev/null 2>&1; then
+            EXISTING_DM="$_dm"
+            break
+        fi
+    done
+fi
+
 # Defaults
 CHOSEN_GPU="AUTO"
 INSTALL_PROFILE="${CLI_PROFILE:-full}"
@@ -274,6 +295,10 @@ INSTALL_OPTIMIZE=true
 INSTALL_AUTOUPDATE=true
 INSTALL_LIVEWALLPAPER=true
 REMOVE_CACHYOS_APPS="$CLI_CLEAN_CACHYOS"
+INSTALL_GREETD=false
+if [ "$INSTALL_STATE" = "clean" ] && [ -z "$EXISTING_DM" ]; then
+    INSTALL_GREETD=true
+fi
 if [ "$INSTALL_PROFILE" = "minimal" ]; then
     INSTALL_LIVEWALLPAPER=false
     INSTALL_SHADERS=false
@@ -330,7 +355,7 @@ searchbox_border2_color = (WHITE,BLACK,ON)
 menubox_border2_color = (WHITE,BLACK,ON)
 EOF
 export DIALOGRC="$TMP_DIALOGRC"
-trap 'rm -f "$TMP_DIALOGRC"' EXIT
+trap 'rm -f "$TMP_DIALOGRC"; [ -n "${SUDO_KEEPALIVE_PID:-}" ] && kill "$SUDO_KEEPALIVE_PID" 2>/dev/null || true' EXIT
 
 # 3. Interactive Dialog Interface (Gentoo-Style)
 if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
@@ -429,18 +454,20 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
         "SHADERS"       "Shaders GLSL para Hyprland (Super + Alt + S)" "$([ "$INSTALL_SHADERS" = true ] && echo "on" || echo "off")"
         "GAMING"        "Stack Gamer (Steam, Gamemode, MangoHud, Wine)" "$([ "$INSTALL_GAMING" = true ] && echo "on" || echo "off")"
     )
-    CHECKLIST_ROWS=9
+    if [ -z "$EXISTING_DM" ]; then
+        CHECKLIST_ITEMS+=("LOGIN_MGR" "Login TUI ultraleve (greetd + tuigreet → Hyprland)" "$([ "$INSTALL_GREETD" = true ] && echo "on" || echo "off")")
+    fi
     if [ "$DISTRO_ID" = "cachyos" ] && [ ${#CACHYOS_GUI_APPS[@]} -gt 0 ]; then
         CHECKLIST_ITEMS+=("CLEAN_CACHYOS" "Remover apps GUI CachyOS (${CACHYOS_GUI_APPS[*]}) • mantém base/kernel" "$([ "$REMOVE_CACHYOS_APPS" = true ] && echo "on" || echo "off")")
-        CHECKLIST_ROWS=10
     fi
+    CHECKLIST_ROWS=$(( ${#CHECKLIST_ITEMS[@]} / 3 ))
 
     COMPONENTS=$(dialog --colors \
         --backtitle "$BACKTITLE" \
         --title "\Zb\Z3 Componentes e Módulos do Sistema \ZB\Zn" \
         --checklist \
 "Escolha os pacotes e recursos que deseja instalar no seu sistema:\nUse [Espaço] para marcar/desmarcar e [Enter] para confirmar." \
-        20 78 "$CHECKLIST_ROWS" \
+        21 78 "$CHECKLIST_ROWS" \
         "${CHECKLIST_ITEMS[@]}" \
         3>&1 1>&2 2>&3) || true
 
@@ -450,6 +477,9 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
     if echo "$COMPONENTS" | grep -qw "OPTIMIZE"; then INSTALL_OPTIMIZE=true; else INSTALL_OPTIMIZE=false; fi
     if echo "$COMPONENTS" | grep -qw "AUTOUPDATE"; then INSTALL_AUTOUPDATE=true; else INSTALL_AUTOUPDATE=false; fi
     if echo "$COMPONENTS" | grep -qw "CLEAN_CACHYOS"; then REMOVE_CACHYOS_APPS=true; else REMOVE_CACHYOS_APPS=false; fi
+    if [ -z "$EXISTING_DM" ]; then
+        if echo "$COMPONENTS" | grep -qw "LOGIN_MGR"; then INSTALL_GREETD=true; else INSTALL_GREETD=false; fi
+    fi
 
     # Screen 4: Initial Wayle Bar Layout Selection
     PRESET_CHOICES=(
@@ -497,6 +527,7 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
     CONFIRM_MSG+=" • \Zb\Z7Wallpaper Engine:\Zn  $([ "$INSTALL_LIVEWALLPAPER" = true ] && echo "Sim (Vídeos e cenas animadas)" || echo "Não (Apenas estáticos awww)")\n"
     CONFIRM_MSG+=" • \Zb\Z7Stack Gamer:\Zn       $([ "$INSTALL_GAMING" = true ] && echo "Sim" || echo "Não")\n"
     CONFIRM_MSG+=" • \Zb\Z7Shaders GLSL:\Zn      $([ "$INSTALL_SHADERS" = true ] && echo "Sim" || echo "Não")\n"
+    CONFIRM_MSG+=" • \Zb\Z7Menu de Login:\Zn     $([ "$INSTALL_GREETD" = true ] && echo "greetd + tuigreet (Hyprland no boot)" || echo "${EXISTING_DM:-Manual via TTY}")\n"
     CONFIRM_MSG+=" • \Zb\Z7Gestos Touchpad:\Zn   $([ "$ENABLE_TOUCHPAD" = true ] && echo "Ativo" || echo "Desativado")\n\n"
 
     if [ "$DRY_RUN" = true ]; then
@@ -534,6 +565,7 @@ if [ "$DRY_RUN" = true ]; then
         REPORT_MSG+=" • \Zb\Z7Wallpaper Engine:\Zn    $([ "$INSTALL_LIVEWALLPAPER" = true ] && echo "linux-wallpaperengine (Vídeos Steam)" || echo "Ignorado (Apenas estáticos awww)")\n"
         REPORT_MSG+=" • \Zb\Z7Stack Gamer:\Zn         $([ "$INSTALL_GAMING" = true ] && echo "Steam, Gamemode, Mangohud, Wine" || echo "Ignorado")\n"
         REPORT_MSG+=" • \Zb\Z7Shaders Hyprland:\Zn    $([ "$INSTALL_SHADERS" = true ] && echo "Ativados (Super + Alt + S)" || echo "Ignorado")\n"
+        REPORT_MSG+=" • \Zb\Z7Menu de Login:\Zn       $([ "$INSTALL_GREETD" = true ] && echo "greetd + tuigreet (Hyprland no boot)" || echo "${EXISTING_DM:-Manual via TTY}")\n"
         REPORT_MSG+=" • \Zb\Z7Backups (.bak):\Zn       $([ ${#EXISTING_BACKUP_TARGETS[@]} -gt 0 ] && echo "${EXISTING_BACKUP_TARGETS[*]}" || echo "nenhum (links já alinhados ou ausentes)")\n\n"
         REPORT_MSG+="\Zb\Z2Status do Sistema:\ZB\Zn 100% Intacto (Zero alterações realizadas).\n\n"
         REPORT_MSG+="Para aplicar a instalação real quando desejar, basta rodar:\n"
@@ -565,6 +597,7 @@ if [ "$DRY_RUN" = true ]; then
         printf " • Preset Wayle:      Preset %s\n" "$CHOSEN_PRESET"
         printf " • Stack Gamer:       %s\n" "$([ "$INSTALL_GAMING" = true ] && echo "Sim" || echo "Não")"
         printf " • Shaders GLSL:      %s\n" "$([ "$INSTALL_SHADERS" = true ] && echo "Sim" || echo "Não")"
+        printf " • Menu de Login:     %s\n" "$([ "$INSTALL_GREETD" = true ] && echo "greetd + tuigreet (Hyprland no boot)" || echo "${EXISTING_DM:-Manual via TTY}")"
         if [ "$DISTRO_ID" = "cachyos" ] && [ ${#CACHYOS_GUI_APPS[@]} -gt 0 ]; then
             printf " • Limpar CachyOS:    %s\n" "$([ "$REMOVE_CACHYOS_APPS" = true ] && echo "Sim (${CACHYOS_GUI_APPS[*]})" || echo "Não (mantém: ${CACHYOS_GUI_APPS[*]})")"
         fi
@@ -839,6 +872,11 @@ else
     fi
 fi
 
+# Lightweight TUI login manager when requested (clean installs without existing DM)
+if [ "$INSTALL_GREETD" = true ]; then
+    SYSTEM_STACK+=(greetd greetd-tuigreet)
+fi
+
 # Install dependencies needed before compiling desktop core from source
 sudo pacman -S --needed --noconfirm "${SYSTEM_STACK[@]}"
 
@@ -953,7 +991,19 @@ hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
 hl.env("NVD_BACKEND", "direct")
 hl.config({
     cursor = {
-        no_hardware_cursors = false,
+        no_hardware_cursors = 2,
+    }
+})
+LUA_EOF
+fi
+
+if [ "$IS_VM" = true ] || [ "$CHOSEN_GPU" = "VM" ]; then
+    cat >> "$HW_LUA" << LUA_EOF
+
+-- Virtualized Display Cursor Safety (prevents QEMU/VirGL HW cursor SEGV)
+hl.config({
+    cursor = {
+        no_hardware_cursors = 1,
     }
 })
 LUA_EOF
@@ -1137,12 +1187,43 @@ fi
 info "Configurando serviços systemd do usuário..."
 systemctl --user daemon-reload >/dev/null 2>&1 || true
 systemctl --user enable --now pipewire.service pipewire-pulse.service wireplumber.service >/dev/null 2>&1 || true
-systemctl --user enable --now hyprpolkitagent.service >/dev/null 2>&1 || true
-systemctl --user enable --now wayle.service >/dev/null 2>&1 || true
-systemctl --user enable --now awww-daemon.service >/dev/null 2>&1 || true
+if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    systemctl --user enable --now hyprpolkitagent.service >/dev/null 2>&1 || true
+    systemctl --user enable --now wayle.service >/dev/null 2>&1 || true
+    systemctl --user enable --now awww-daemon.service >/dev/null 2>&1 || true
+else
+    # Sem sessão gráfica ativa (SSH/TTY): apenas habilita para evitar processo zumbi GTK no D-Bus
+    systemctl --user enable hyprpolkitagent.service >/dev/null 2>&1 || true
+    systemctl --user enable wayle.service >/dev/null 2>&1 || true
+    systemctl --user enable awww-daemon.service >/dev/null 2>&1 || true
+fi
 if [ "$INSTALL_AUTOUPDATE" = true ]; then
     systemctl --user enable --now soberano-autoupdate.timer >/dev/null 2>&1 || true
     success "Auto-atualizador periódico ativado (soberano-autoupdate.timer)!"
+fi
+
+# 12b. Lightweight TUI Login Manager (greetd + tuigreet)
+if [ "$INSTALL_GREETD" = true ] && [ "$DRY_RUN" != true ]; then
+    info "Configurando menu de login ultraleve (greetd + tuigreet)..."
+    HYPR_LAUNCH_BIN="Hyprland"
+    command -v start-hyprland >/dev/null 2>&1 && HYPR_LAUNCH_BIN="start-hyprland"
+    sudo mkdir -p /etc/greetd /var/cache/tuigreet
+    if id greeter >/dev/null 2>&1; then
+        sudo chown greeter:greeter /var/cache/tuigreet
+    fi
+    if [ -f /etc/greetd/config.toml ] && ! grep -q "tuigreet" /etc/greetd/config.toml 2>/dev/null; then
+        sudo cp /etc/greetd/config.toml "/etc/greetd/config.toml.bak.$(date +%s)"
+    fi
+    sudo tee /etc/greetd/config.toml >/dev/null << GREETD_EOF
+[terminal]
+vt = 1
+
+[default_session]
+command = "tuigreet --time --remember --remember-user-session --asterisks --sessions /usr/share/wayland-sessions --cmd ${HYPR_LAUNCH_BIN}"
+user = "greeter"
+GREETD_EOF
+    sudo systemctl enable greetd.service >/dev/null 2>&1 || warn "Falha ao habilitar greetd.service."
+    success "Menu de login greetd + tuigreet configurado para abrir o Hyprland no boot!"
 fi
 
 # 13. Live Session Reload
@@ -1167,14 +1248,14 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
  • \ZbSuper + D:\Zn         Lançador de Aplicativos (Fuzzel)
  • \ZbSuper + A:\Zn         Overview Nativo de Workspaces
  • \ZbSuper + W:\Zn         Galeria de Wallpapers GTK4 (Cinema Studio)
- • \ZbSuper + Ctrl + B:\Zn  Seletor de Temas Soberano (16 Bundles)
+ • \ZbSuper + Ctrl + B:\Zn  Seletor de Temas Soberano (18 Bundles)
  • \ZbSuper + Alt + B:\Zn   Esquema de Cores Matugen
  • \ZbSuper + Alt + S:\Zn   Alternar Shaders GLSL de Tela
  • \ZbSuper + M:\Zn         Gerenciador de Monitores & Hz (Display Picker)
  • \ZbSuper + K:\Zn         Cheat-Sheet de Teclas e Comandos
 
-$([ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && echo "Para iniciar seu desktop agora mesmo, digite:\n   \Zb\Z2Hyprland\ZB\Zn" || echo "Sua sessão atual foi 100% atualizada sem reiniciar!")" \
-        18 74
+$(if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then echo "Sua sessão atual foi 100% atualizada sem reiniciar!"; elif [ "$INSTALL_GREETD" = true ]; then echo "Menu \Zbgreetd + tuigreet\Zn ativo no boot! Reinicie ou digite \Zb\Z2start-hyprland\ZB\Zn agora."; else echo "Para iniciar seu desktop agora mesmo, digite:\n   \Zb\Z2Hyprland\ZB\Zn"; fi)" \
+        19 74
     dialog --clear
     clear
 else
@@ -1183,8 +1264,13 @@ else
     success "   INSTALAÇÃO CONCLUÍDA COM SUCESSO!"
     success "================================================================"
     if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
-        printf "${C_BOLD}Para iniciar sua interface gráfica completa agora mesmo:${C_RESET}\n"
-        printf "   ${C_GREEN}Hyprland${C_RESET}\n\n"
+        if [ "$INSTALL_GREETD" = true ]; then
+            printf "${C_BOLD}Menu de login (greetd + tuigreet) habilitado para abrir o Hyprland no próximo boot.${C_RESET}\n"
+            printf "${C_BOLD}Para entrar imediatamente nesta sessão sem reiniciar:${C_RESET}\n"
+        else
+            printf "${C_BOLD}Para iniciar sua interface gráfica completa agora mesmo:${C_RESET}\n"
+        fi
+        printf "   ${C_GREEN}%s${C_RESET}\n\n" "$(command -v start-hyprland >/dev/null 2>&1 && echo "start-hyprland" || echo "Hyprland")"
     else
         printf "${C_BOLD}Todas as configurações e o Wayle foram atualizados ao vivo!${C_RESET}\n"
     fi

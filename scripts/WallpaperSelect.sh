@@ -54,9 +54,9 @@ apply_wallpaper() {
     # Update persistent wallpaper path in Wayle config.toml
     sed -i "s|^wallpaper = .*|wallpaper = \"$img\"|" "${HOME}/dotfiles/config/wayle/config.toml" 2>/dev/null || true
 
-    # Update Wayle shell state and apply smooth 144 FPS transition to awww
-    wayle wallpaper set "$img" >/dev/null 2>&1 || true
+    # Apply smooth 144 FPS wallpaper transition via awww first, then sync Wayle shell state with timeout
     awww img "$img" --transition-type grow --transition-fps 144 >/dev/null 2>&1 || true
+    timeout 2 wayle wallpaper set "$img" >/dev/null 2>&1 || true
 
     # Synchronous Matugen color extraction
     local scheme contrast
