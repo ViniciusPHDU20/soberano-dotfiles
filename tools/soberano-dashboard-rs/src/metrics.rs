@@ -130,7 +130,9 @@ fn extract_rgba_hex(line: &str) -> Option<String> {
     }
 }
 
-pub fn load_matugen_colors() -> (String, String, (f64, f64, f64), (f64, f64, f64)) {
+pub type MatugenColors = (String, String, (f64, f64, f64), (f64, f64, f64));
+
+pub fn load_matugen_colors() -> MatugenColors {
     let home = home_dir();
     let gtk_colors = Path::new(&home).join(".config/gtk-4.0/colors.css");
     if let Ok(content) = fs::read_to_string(&gtk_colors) {
@@ -551,7 +553,7 @@ pub fn start_aurora_spectrum_reader(
                 }
                 let mut mean = 0.0_f64;
                 let mut sum_sq = 0.0_f64;
-                for (idx, chunk) in raw.chunks_exact(2).enumerate() {
+                for (idx, chunk) in raw.as_chunks::<2>().0.iter().enumerate() {
                     let s = i16::from_le_bytes([chunk[0], chunk[1]]) as f64 / 32768.0;
                     samples[idx] = s;
                     mean += s;

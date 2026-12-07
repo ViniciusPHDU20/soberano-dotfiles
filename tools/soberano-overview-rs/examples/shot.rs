@@ -15,7 +15,7 @@ fn main() {
     match capturer.capture(&first.identifier, 320, 180) {
         Some(preview) => {
             let mut ppm = format!("P6\n{} {}\n255\n", preview.width, preview.height).into_bytes();
-            for pixel in preview.bytes.chunks_exact(4) {
+            for pixel in preview.bytes.as_chunks::<4>().0 {
                 ppm.extend_from_slice(&[pixel[2], pixel[1], pixel[0]]);
             }
             std::fs::write("/tmp/opencode/preview.ppm", ppm).unwrap();

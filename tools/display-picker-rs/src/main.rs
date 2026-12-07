@@ -180,7 +180,7 @@ fn parse_modes(raw_modes: &[String]) -> Vec<DisplayMode> {
         b.width
             .cmp(&a.width)
             .then(b.height.cmp(&a.height))
-            .then(b.refresh_rate.partial_cmp(&a.refresh_rate).unwrap())
+            .then_with(|| b.refresh_rate.total_cmp(&a.refresh_rate))
     });
 
     let mut unique = Vec::new();
@@ -663,7 +663,8 @@ fn build_ui(app: &Application) {
     let pos_btn_box = GtkBox::new(Orientation::Horizontal, 6);
     let scale_btn_box = GtkBox::new(Orientation::Horizontal, 6);
 
-    let rebuild_view: Rc<RefCell<Option<Box<dyn Fn()>>>> = Rc::new(RefCell::new(None));
+    type RebuildFnSlot = Rc<RefCell<Option<Box<dyn Fn()>>>>;
+    let rebuild_view: RebuildFnSlot = Rc::new(RefCell::new(None));
 
     // Rebuild view closure
     {

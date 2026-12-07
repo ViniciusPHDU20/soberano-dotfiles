@@ -986,10 +986,11 @@ fn listen_for_toggle(sender: mpsc::Sender<()>) {
         for stream in listener.incoming() {
             let Ok(mut stream) = stream else { continue };
             let mut command = String::new();
-            if stream.read_to_string(&mut command).is_ok() && command.trim() == "toggle" {
-                if sender.send(()).is_err() {
-                    break;
-                }
+            if stream.read_to_string(&mut command).is_ok()
+                && command.trim() == "toggle"
+                && sender.send(()).is_err()
+            {
+                break;
             }
         }
     });

@@ -398,7 +398,7 @@ impl Capturer {
         // Janelas são opacas no overview (o ScreencopyView do QML também ignora
         // alfa). Alguns frames vêm com alfa zerado; força 255 em todos.
         let mut card = downscale(&bytes, sw, sh, dw, dh);
-        for pixel in card.chunks_exact_mut(4) {
+        for pixel in card.as_chunks_mut::<4>().0.iter_mut() {
             pixel[3] = 255;
         }
 

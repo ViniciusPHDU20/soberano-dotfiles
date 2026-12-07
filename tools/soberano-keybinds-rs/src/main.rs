@@ -680,8 +680,8 @@ fn build_ui(app: &Application, sock_path: PathBuf) {
         ("󰈸 Utilitários", Some(CategoryId::Utils)),
     ];
 
-    let tab_buttons: Rc<RefCell<Vec<(Button, Option<CategoryId>)>>> =
-        Rc::new(RefCell::new(Vec::new()));
+    type TabButtonList = Rc<RefCell<Vec<(Button, Option<CategoryId>)>>>;
+    let tab_buttons: TabButtonList = Rc::new(RefCell::new(Vec::new()));
 
     for &(label, cat) in tab_specs {
         let btn = Button::with_label(label);
@@ -812,7 +812,7 @@ fn build_ui(app: &Application, sock_path: PathBuf) {
 
             let mut visible_idx = 0i32;
             for cw in cards.iter() {
-                let cat_match = filter_cat.map_or(true, |c| c == cw.category);
+                let cat_match = filter_cat.is_none_or(|c| c == cw.category);
                 if !cat_match {
                     continue;
                 }

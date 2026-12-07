@@ -1,7 +1,7 @@
 -- Dynamic Hyprland Visuals (Auto-adapted to Wayle Preset 21)
 DYNAMIC_GAPS_IN = 4
 DYNAMIC_GAPS_OUT = { top = 10, right = 14, bottom = 10, left = 14 }
-DYNAMIC_ROUNDING = 2
+DYNAMIC_ROUNDING = 0
 DYNAMIC_BORDER_SIZE = 2
 DYNAMIC_BORDER_ANGLE = 90
 DYNAMIC_INACTIVE_OPACITY = 0.94

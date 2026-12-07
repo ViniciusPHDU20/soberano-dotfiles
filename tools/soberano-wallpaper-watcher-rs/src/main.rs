@@ -65,7 +65,7 @@ fn find_hypr_socket(sock_name: &str) -> Option<PathBuf> {
 }
 
 fn query_hypr(sock_cache: &mut Option<PathBuf>, cmd: &str) -> Option<Value> {
-    if sock_cache.as_ref().map_or(true, |p| !p.exists()) {
+    if sock_cache.as_ref().is_none_or(|p| !p.exists()) {
         *sock_cache = find_hypr_socket(".socket.sock");
     }
     let sock_path = sock_cache.as_ref()?;

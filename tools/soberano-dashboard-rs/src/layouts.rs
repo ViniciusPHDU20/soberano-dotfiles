@@ -4,9 +4,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::cairo_art::{
-    draw_aurora_spectrum_canvas, draw_baphomet_sigil_canvas, draw_blueprint_cad_canvas,
+    draw_aurora_spectrum_canvas, draw_baphomet_altar_canvas, draw_blueprint_cad_canvas,
     draw_contour_canvas, draw_corona_orbital_canvas, draw_cyber_deck_canvas,
-    draw_portal_vortex_canvas, draw_retro_sparkline_canvas, draw_rings_trio_canvas,
+    draw_portal_fluid_tube_canvas, draw_retro_sparkline_canvas, draw_rings_trio_canvas,
     draw_sakura_canopy_canvas, draw_swiss_poster_pillar, draw_zen_hanko_canvas,
 };
 use crate::metrics::LiveTelemetry;
@@ -14,16 +14,21 @@ use crate::widgets::{build_av_card, build_header_row, make_stat_box, DashControl
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum DashArchetype {
+    NordicFjord,
     CyberDeck,
-    CoronaOrbital,
-    StealthRibbon,
-    RetroTui,
-    AudioConsole,
-    FloatingIsles,
-    ControlCenterBento,
-    SwissPoster,
+    VelvetLounge,
     ZenShoji,
-    NordicBotanical,
+    EverforestGrove,
+    CoronaOrbital,
+    AudioConsole,
+    SakuraPavilion,
+    FrostCluster,
+    RogArmory,
+    SwissPoster,
+    RetroTui,
+    ArchipelagoCluster,
+    MacosControlCenter,
+    StealthRibbon,
     BlueprintCAD,
     PortalLab,
     OccultSanctum,
@@ -45,7 +50,7 @@ pub fn theme_meta(id: u8) -> ThemeMeta {
             name: "Nordic Slate",
             subtitle: "FIORDES & ARDÓSIA • MODO SÓBRIO",
             icon_file: "cm-theme-nordic-symbolic.svg",
-            archetype: DashArchetype::NordicBotanical,
+            archetype: DashArchetype::NordicFjord,
         },
         2 => ThemeMeta {
             id: 2,
@@ -59,7 +64,7 @@ pub fn theme_meta(id: u8) -> ThemeMeta {
             name: "Catppuccin Velvet",
             subtitle: "Suave • Tonal Spot • Conforto",
             icon_file: "cm-theme-velvet-symbolic.svg",
-            archetype: DashArchetype::ControlCenterBento,
+            archetype: DashArchetype::VelvetLounge,
         },
         4 => ThemeMeta {
             id: 4,
@@ -73,7 +78,7 @@ pub fn theme_meta(id: u8) -> ThemeMeta {
             name: "Everforest Mist",
             subtitle: "NÉVOA ORGÂNICA • REPOUSO",
             icon_file: "cm-theme-everforest-symbolic.svg",
-            archetype: DashArchetype::NordicBotanical,
+            archetype: DashArchetype::EverforestGrove,
         },
         6 => ThemeMeta {
             id: 6,
@@ -94,21 +99,21 @@ pub fn theme_meta(id: u8) -> ThemeMeta {
             name: "Tokyo Sakura",
             subtitle: "Sakura Spring • Expressivo",
             icon_file: "cm-theme-sakura-symbolic.svg",
-            archetype: DashArchetype::ControlCenterBento,
+            archetype: DashArchetype::SakuraPavilion,
         },
         9 => ThemeMeta {
             id: 9,
             name: "Glassmorphism Frost",
             subtitle: "Cristal Glacial • Vidro Fosco",
             icon_file: "cm-theme-frost-symbolic.svg",
-            archetype: DashArchetype::FloatingIsles,
+            archetype: DashArchetype::FrostCluster,
         },
         10 => ThemeMeta {
             id: 10,
             name: "ROG Cyber-HUD",
             subtitle: "ARMORY // TELEMETRIA DUAL-WING",
             icon_file: "cm-theme-rog-symbolic.svg",
-            archetype: DashArchetype::CyberDeck,
+            archetype: DashArchetype::RogArmory,
         },
         11 => ThemeMeta {
             id: 11,
@@ -129,14 +134,14 @@ pub fn theme_meta(id: u8) -> ThemeMeta {
             name: "Archipelago Float",
             subtitle: "Ilhas Flutuantes • Espaço Livre",
             icon_file: "cm-theme-archipelago-symbolic.svg",
-            archetype: DashArchetype::FloatingIsles,
+            archetype: DashArchetype::ArchipelagoCluster,
         },
         14 => ThemeMeta {
             id: 14,
             name: "macOS Dock",
             subtitle: "Central de Controle",
             icon_file: "cm-theme-macos-symbolic.svg",
-            archetype: DashArchetype::ControlCenterBento,
+            archetype: DashArchetype::MacosControlCenter,
         },
         15 => ThemeMeta {
             id: 15,
@@ -155,7 +160,7 @@ pub fn theme_meta(id: u8) -> ThemeMeta {
         17 => ThemeMeta {
             id: 17,
             name: "Portal C-137",
-            subtitle: "LAB GARAGEM // MULTIVERSO C-137",
+            subtitle: "BANCADA GARAGEM // FLUIDO PORTAL GUN",
             icon_file: "cm-theme-portal-symbolic.svg",
             archetype: DashArchetype::PortalLab,
         },
@@ -171,7 +176,7 @@ pub fn theme_meta(id: u8) -> ThemeMeta {
             name: "Soberano",
             subtitle: "Painel do Sistema",
             icon_file: "cm-beastie-symbolic.svg",
-            archetype: DashArchetype::NordicBotanical,
+            archetype: DashArchetype::NordicFjord,
         },
     }
 }
@@ -189,6 +194,18 @@ pub fn build_css(meta: ThemeMeta, colors_css: &str) -> String {
         font_family,
         title_transform,
     ) = match meta.archetype {
+        DashArchetype::NordicFjord => (
+            "alpha(@window_bg_color, 0.95)",
+            "alpha(@accent_color, 0.42)",
+            1,
+            8,
+            "alpha(@card_bg_color, 0.46)",
+            "alpha(@window_fg_color, 0.12)",
+            6,
+            6,
+            "'Noto Sans', 'JetBrainsMono Nerd Font', sans-serif",
+            "none",
+        ),
         DashArchetype::CyberDeck => (
             "alpha(@window_bg_color, 0.96)",
             "alpha(@accent_color, 0.78)",
@@ -196,6 +213,18 @@ pub fn build_css(meta: ThemeMeta, colors_css: &str) -> String {
             0,
             "alpha(@card_bg_color, 0.62)",
             "alpha(@accent_color, 0.28)",
+            0,
+            0,
+            "'JetBrainsMono Nerd Font', monospace",
+            "uppercase",
+        ),
+        DashArchetype::RogArmory => (
+            "rgba(10, 6, 8, 0.96)",
+            "alpha(@accent_color, 0.85)",
+            2,
+            0,
+            "alpha(@card_bg_color, 0.66)",
+            "alpha(@accent_color, 0.34)",
             0,
             0,
             "'JetBrainsMono Nerd Font', monospace",
@@ -249,28 +278,64 @@ pub fn build_css(meta: ThemeMeta, colors_css: &str) -> String {
             "'JetBrainsMono Nerd Font', 'Noto Sans', sans-serif",
             "none",
         ),
-        DashArchetype::FloatingIsles => (
-            "alpha(@window_bg_color, 0.84)",
-            if meta.id == 9 { "alpha(#ffffff, 0.32)" } else { "alpha(@accent_color, 0.32)" },
+        DashArchetype::FrostCluster => (
+            "alpha(@window_bg_color, 0.82)",
+            "alpha(#ffffff, 0.34)",
             1,
             18,
-            "alpha(@card_bg_color, 0.50)",
-            if meta.id == 9 { "alpha(#ffffff, 0.18)" } else { "alpha(#ffffff, 0.14)" },
+            "alpha(@card_bg_color, 0.48)",
+            "alpha(#ffffff, 0.20)",
             14,
             12,
             "'Noto Sans', 'JetBrainsMono Nerd Font', sans-serif",
             "none",
         ),
-        DashArchetype::ControlCenterBento => (
-            "alpha(@window_bg_color, 0.90)",
-            "alpha(#ffffff, 0.18)",
+        DashArchetype::ArchipelagoCluster => (
+            "alpha(@window_bg_color, 0.88)",
+            "alpha(@accent_color, 0.38)",
             1,
-            if meta.id == 8 { 16 } else { 18 },
-            "alpha(@card_bg_color, 0.58)",
-            "alpha(#ffffff, 0.12)",
+            18,
+            "alpha(@card_bg_color, 0.52)",
+            "alpha(#ffffff, 0.14)",
+            14,
+            12,
+            "'Noto Sans', 'JetBrainsMono Nerd Font', sans-serif",
+            "none",
+        ),
+        DashArchetype::VelvetLounge => (
+            "alpha(@window_bg_color, 0.92)",
+            "alpha(@accent_color, 0.38)",
+            1,
+            20,
+            "alpha(@card_bg_color, 0.62)",
+            "alpha(@accent_color, 0.18)",
+            14,
+            12,
+            "'Noto Sans', sans-serif",
+            "none",
+        ),
+        DashArchetype::SakuraPavilion => (
+            "alpha(@window_bg_color, 0.90)",
+            "alpha(@accent_color, 0.42)",
+            1,
+            16,
+            "alpha(@card_bg_color, 0.54)",
+            "alpha(#ffffff, 0.14)",
             12,
             10,
-            "'SF Pro Display', 'Noto Sans', 'JetBrainsMono Nerd Font', sans-serif",
+            "'Noto Sans', 'Noto Sans CJK JP', sans-serif",
+            "none",
+        ),
+        DashArchetype::MacosControlCenter => (
+            "alpha(@window_bg_color, 0.86)",
+            "alpha(#ffffff, 0.20)",
+            1,
+            20,
+            "alpha(@card_bg_color, 0.58)",
+            "alpha(#ffffff, 0.13)",
+            14,
+            12,
+            "'SF Pro Display', 'Noto Sans', sans-serif",
             "none",
         ),
         DashArchetype::SwissPoster => (
@@ -297,15 +362,15 @@ pub fn build_css(meta: ThemeMeta, colors_css: &str) -> String {
             "'Noto Sans', 'Noto Sans CJK JP', sans-serif",
             "none",
         ),
-        DashArchetype::NordicBotanical => (
+        DashArchetype::EverforestGrove => (
             "alpha(@window_bg_color, 0.94)",
             "alpha(@accent_color, 0.34)",
             1,
-            if meta.id == 5 { 14 } else { 8 },
+            14,
             "alpha(@card_bg_color, 0.48)",
             "alpha(@window_fg_color, 0.10)",
-            if meta.id == 5 { 12 } else { 6 },
-            if meta.id == 5 { 10 } else { 6 },
+            12,
+            10,
             "'Noto Sans', 'JetBrainsMono Nerd Font', sans-serif",
             "none",
         ),
@@ -788,6 +853,13 @@ pub fn anchor_shell(shell: &GtkBox, meta: ThemeMeta, preset_id: u8) {
             shell.set_valign(gtk4::Align::Start);
             shell.set_margin_top(if meta.id == 8 { 44 } else { 54 });
         }
+        21 => {
+            // Centered vertically in the open left sanctum band beside the Baphomet monument
+            shell.set_halign(gtk4::Align::Start);
+            shell.set_valign(gtk4::Align::Center);
+            shell.set_margin_top(38);
+            shell.set_margin_start(16);
+        }
         _ => {
             shell.set_halign(gtk4::Align::Start);
             shell.set_valign(gtk4::Align::Start);
@@ -807,6 +879,50 @@ pub fn compose_dashboard(
     let mut hit_regions: Vec<Widget> = Vec::new();
 
     match meta.archetype {
+        DashArchetype::NordicFjord => {
+            // Left vertical telemetry sidebar + right main workspace controls
+            let shell = GtkBox::new(Orientation::Horizontal, 10);
+            shell.add_css_class("dash-shell");
+            shell.set_size_request(584, -1);
+
+            let sidebar = GtkBox::new(Orientation::Vertical, 8);
+            sidebar.add_css_class("dash-card");
+            sidebar.set_size_request(150, -1);
+            let s_grid = Grid::new();
+            s_grid.set_row_spacing(8);
+            s_grid.set_column_spacing(8);
+            s_grid.set_column_homogeneous(true);
+            s_grid.attach(&make_stat_box(&ctrl.stat_cpu, "CPU"), 0, 0, 1, 1);
+            s_grid.attach(&make_stat_box(&ctrl.stat_ram, "MEM"), 1, 0, 1, 1);
+            s_grid.attach(&make_stat_box(&ctrl.stat_tmp, "TEMP"), 0, 1, 1, 1);
+            s_grid.attach(&make_stat_box(&ctrl.stat_up, "UP"), 1, 1, 1, 1);
+            sidebar.append(&s_grid);
+
+            let pwr_v = GtkBox::new(Orientation::Vertical, 4);
+            pwr_v.set_vexpand(true);
+            pwr_v.set_valign(gtk4::Align::End);
+            for b in &ctrl.power_btns {
+                pwr_v.append(b);
+            }
+            sidebar.append(&pwr_v);
+
+            let main_col = GtkBox::new(Orientation::Vertical, 8);
+            main_col.set_hexpand(true);
+            main_col.append(&build_header_row(meta.name, meta.subtitle, ctrl));
+            let da = make_canvas(406, 46, telemetry, |cr, w, h, st| {
+                draw_contour_canvas(cr, w, h, st, false);
+            });
+            canvases.push(da.clone());
+            main_col.append(&da);
+            main_col.append(&make_section("Atalhos", &attach_grid(&ctrl.launchers, 3)));
+            main_col.append(&make_section("Modos", &attach_grid(&ctrl.toggles, 4)));
+            main_col.append(&build_av_card(ctrl, true));
+
+            shell.append(&sidebar);
+            shell.append(&main_col);
+            hit_regions.push(shell.clone().upcast());
+            (shell, hit_regions, canvases)
+        }
         DashArchetype::CyberDeck => {
             let shell = GtkBox::new(Orientation::Vertical, 10);
             shell.add_css_class("dash-shell");
@@ -817,9 +933,8 @@ pub fn compose_dashboard(
             let left = GtkBox::new(Orientation::Vertical, 8);
             left.set_size_request(264, -1);
 
-            let is_rog = meta.id == 10;
             let da = make_canvas(264, 106, telemetry, move |cr, w, h, st| {
-                draw_cyber_deck_canvas(cr, w, h, st, is_rog);
+                draw_cyber_deck_canvas(cr, w, h, st, false);
             });
             canvases.push(da.clone());
             left.append(&da);
@@ -834,6 +949,38 @@ pub fn compose_dashboard(
             body.append(&right);
             shell.append(&body);
             shell.append(&attach_power_row(&ctrl.power_btns));
+            hit_regions.push(shell.clone().upcast());
+            (shell, hit_regions, canvases)
+        }
+        DashArchetype::RogArmory => {
+            // Wide Dual-Wing ROG Armory: inline header telemetry -> full-width radar bar -> 3 parallel columns
+            let shell = GtkBox::new(Orientation::Vertical, 10);
+            shell.add_css_class("dash-shell");
+            shell.set_size_request(654, -1);
+            shell.append(&build_header_row(meta.name, meta.subtitle, ctrl));
+
+            let da = make_canvas(626, 104, telemetry, move |cr, w, h, st| {
+                draw_cyber_deck_canvas(cr, w, h, st, true);
+            });
+            canvases.push(da.clone());
+            shell.append(&da);
+
+            let wings = GtkBox::new(Orientation::Horizontal, 8);
+            let col_l = make_section("// ATALHOS", &attach_grid(&ctrl.launchers, 2));
+            let col_m = GtkBox::new(Orientation::Vertical, 8);
+            col_m.set_hexpand(true);
+            col_m.append(&build_av_card(ctrl, true));
+            col_m.append(&make_section("// MODOS", &attach_grid(&ctrl.toggles, 2)));
+            let col_p = GtkBox::new(Orientation::Vertical, 4);
+            col_p.add_css_class("dash-card");
+            for b in &ctrl.power_btns {
+                col_p.append(b);
+            }
+
+            wings.append(&col_l);
+            wings.append(&col_m);
+            wings.append(&col_p);
+            shell.append(&wings);
             hit_regions.push(shell.clone().upcast());
             (shell, hit_regions, canvases)
         }
@@ -953,13 +1100,12 @@ pub fn compose_dashboard(
             hit_regions.push(shell.clone().upcast());
             (shell, hit_regions, canvases)
         }
-        DashArchetype::FloatingIsles => {
-            // Multiple physically separated floating islands over open wallpaper!
+        DashArchetype::FrostCluster => {
+            // Four separated frosted glass islands stacked vertically over open wallpaper
             let shell = GtkBox::new(Orientation::Vertical, 10);
             shell.add_css_class("dash-shell-transparent");
             shell.set_size_request(504, -1);
 
-            // Island 1: Header + Triple Telemetry Rings
             let isle_top = GtkBox::new(Orientation::Vertical, 8);
             isle_top.add_css_class("dash-island");
             isle_top.append(&build_header_row(meta.name, meta.subtitle, ctrl));
@@ -969,7 +1115,6 @@ pub fn compose_dashboard(
             hit_regions.push(isle_top.clone().upcast());
             shell.append(&isle_top);
 
-            // Island 2 & 3 side-by-side (balanced height: Actions+Uptime vs AV+Toggles)
             let mid_row = GtkBox::new(Orientation::Horizontal, 10);
             let isle_left = GtkBox::new(Orientation::Vertical, 8);
             isle_left.add_css_class("dash-island");
@@ -993,7 +1138,6 @@ pub fn compose_dashboard(
             mid_row.append(&isle_right);
             shell.append(&mid_row);
 
-            // Island 4: Bottom floating power capsule
             let isle_pwr = GtkBox::new(Orientation::Vertical, 0);
             isle_pwr.add_css_class("dash-island");
             isle_pwr.append(&attach_power_row(&ctrl.power_btns));
@@ -1002,31 +1146,132 @@ pub fn compose_dashboard(
 
             (shell, hit_regions, canvases)
         }
-        DashArchetype::ControlCenterBento => {
+        DashArchetype::ArchipelagoCluster => {
+            // Side-by-side 2-archipelago split: tall Launch island left + 2 stacked Sea-Glass islands right
+            let shell = GtkBox::new(Orientation::Horizontal, 12);
+            shell.add_css_class("dash-shell-transparent");
+            shell.set_size_request(624, -1);
+
+            let isle_nav = GtkBox::new(Orientation::Vertical, 10);
+            isle_nav.add_css_class("dash-island");
+            isle_nav.set_size_request(286, -1);
+            isle_nav.append(&build_header_row(meta.name, meta.subtitle, ctrl));
+            isle_nav.append(&make_section("Navegação", &attach_grid(&ctrl.launchers, 2)));
+            isle_nav.append(&attach_power_row(&ctrl.power_btns));
+            hit_regions.push(isle_nav.clone().upcast());
+
+            let right_arch = GtkBox::new(Orientation::Vertical, 10);
+            right_arch.set_hexpand(true);
+
+            let isle_tel = GtkBox::new(Orientation::Vertical, 8);
+            isle_tel.add_css_class("dash-island");
+            let da = make_canvas(300, 46, telemetry, draw_rings_trio_canvas);
+            canvases.push(da.clone());
+            isle_tel.append(&da);
+            let s_up = GtkBox::new(Orientation::Horizontal, 8);
+            s_up.set_homogeneous(true);
+            s_up.append(&make_stat_box(&ctrl.stat_tmp, "TEMP"));
+            s_up.append(&make_stat_box(&ctrl.stat_up, "UPTIME"));
+            isle_tel.append(&s_up);
+            hit_regions.push(isle_tel.clone().upcast());
+
+            let isle_ops = GtkBox::new(Orientation::Vertical, 8);
+            isle_ops.add_css_class("dash-island");
+            isle_ops.set_vexpand(true);
+            isle_ops.append(&build_av_card(ctrl, true));
+            isle_ops.append(&make_section("Controles", &attach_grid(&ctrl.toggles, 2)));
+            hit_regions.push(isle_ops.clone().upcast());
+
+            right_arch.append(&isle_tel);
+            right_arch.append(&isle_ops);
+
+            shell.append(&isle_nav);
+            shell.append(&right_arch);
+            (shell, hit_regions, canvases)
+        }
+        DashArchetype::VelvetLounge => {
+            // Catppuccin Velvet: wide soft lounge with AV left + Rings/Toggles right + 6-col shortcut dock bar below
             let shell = GtkBox::new(Orientation::Vertical, 10);
             shell.add_css_class("dash-shell");
-            shell.set_size_request(476, -1);
+            shell.set_size_request(600, -1);
             shell.append(&build_header_row(meta.name, meta.subtitle, ctrl));
 
-            let hero_da = if meta.id == 8 {
-                make_canvas(446, 50, telemetry, draw_sakura_canopy_canvas)
-            } else {
-                make_canvas(446, 46, telemetry, draw_rings_trio_canvas)
-            };
-            canvases.push(hero_da.clone());
-            shell.append(&hero_da);
+            let mid = GtkBox::new(Orientation::Horizontal, 10);
+            let l_av = GtkBox::new(Orientation::Vertical, 8);
+            l_av.set_size_request(254, -1);
+            l_av.append(&build_av_card(ctrl, false));
+            let s_row = GtkBox::new(Orientation::Horizontal, 8);
+            s_row.add_css_class("dash-card");
+            s_row.set_homogeneous(true);
+            s_row.append(&make_stat_box(&ctrl.stat_cpu, "CPU"));
+            s_row.append(&make_stat_box(&ctrl.stat_ram, "RAM"));
+            s_row.append(&make_stat_box(&ctrl.stat_up, "UP"));
+            l_av.append(&s_row);
 
-            // Bento asymmetric middle: 2-col launchers on left + AV focus stack on right
-            let bento = GtkBox::new(Orientation::Horizontal, 8);
-            let l_box = make_section("Atalhos", &attach_grid(&ctrl.launchers, 2));
-            let r_box = GtkBox::new(Orientation::Vertical, 8);
-            r_box.set_hexpand(true);
-            r_box.append(&build_av_card(ctrl, true));
-            r_box.append(&make_section("Modos", &attach_grid(&ctrl.toggles, 2)));
-            bento.append(&l_box);
-            bento.append(&r_box);
-            shell.append(&bento);
+            let r_mod = GtkBox::new(Orientation::Vertical, 8);
+            r_mod.set_hexpand(true);
+            let da = make_canvas(306, 46, telemetry, draw_rings_trio_canvas);
+            canvases.push(da.clone());
+            r_mod.append(&da);
+            r_mod.append(&make_section("Modos Suaves", &attach_grid(&ctrl.toggles, 2)));
 
+            mid.append(&l_av);
+            mid.append(&r_mod);
+            shell.append(&mid);
+
+            shell.append(&make_section("Atalhos Rápidos", &attach_grid(&ctrl.launchers, 3)));
+            shell.append(&attach_power_row(&ctrl.power_btns));
+            hit_regions.push(shell.clone().upcast());
+            (shell, hit_regions, canvases)
+        }
+        DashArchetype::SakuraPavilion => {
+            // Tokyo Sakura: centered top notch pavilion with wide canopy wave -> Toggles+AV -> 3x2 grid
+            let shell = GtkBox::new(Orientation::Vertical, 10);
+            shell.add_css_class("dash-shell");
+            shell.set_size_request(536, -1);
+            shell.append(&build_header_row(meta.name, meta.subtitle, ctrl));
+
+            let da = make_canvas(508, 52, telemetry, draw_sakura_canopy_canvas);
+            canvases.push(da.clone());
+            shell.append(&da);
+
+            let mid = GtkBox::new(Orientation::Horizontal, 8);
+            let mod_box = make_section("Expressão", &attach_grid(&ctrl.toggles, 2));
+            let av_box = build_av_card(ctrl, true);
+            av_box.set_hexpand(true);
+            mid.append(&mod_box);
+            mid.append(&av_box);
+            shell.append(&mid);
+
+            shell.append(&make_section("Jardim // Atalhos", &attach_grid(&ctrl.launchers, 3)));
+            shell.append(&attach_power_row(&ctrl.power_btns));
+            hit_regions.push(shell.clone().upcast());
+            (shell, hit_regions, canvases)
+        }
+        DashArchetype::MacosControlCenter => {
+            // Authentic Apple Control Center bento over bottom Dock: Toggles quad + AV + Rings + compact 3x2 + power
+            let shell = GtkBox::new(Orientation::Vertical, 10);
+            shell.add_css_class("dash-shell");
+            shell.set_size_request(446, -1);
+            shell.append(&build_header_row(meta.name, meta.subtitle, ctrl));
+
+            let top_bento = GtkBox::new(Orientation::Horizontal, 8);
+            let toggles_card = make_section("Controles", &attach_grid(&ctrl.toggles, 2));
+            let stats_col = GtkBox::new(Orientation::Vertical, 6);
+            stats_col.set_hexpand(true);
+            stats_col.append(&build_av_card(ctrl, true));
+            let st_row = GtkBox::new(Orientation::Horizontal, 6);
+            st_row.add_css_class("dash-card");
+            st_row.set_homogeneous(true);
+            st_row.append(&make_stat_box(&ctrl.stat_cpu, "CPU"));
+            st_row.append(&make_stat_box(&ctrl.stat_ram, "RAM"));
+            st_row.append(&make_stat_box(&ctrl.stat_tmp, "TMP"));
+            stats_col.append(&st_row);
+            top_bento.append(&toggles_card);
+            top_bento.append(&stats_col);
+            shell.append(&top_bento);
+
+            shell.append(&make_section("Acesso Rápido", &attach_grid(&ctrl.launchers, 3)));
             shell.append(&attach_power_row(&ctrl.power_btns));
             hit_regions.push(shell.clone().upcast());
             (shell, hit_regions, canvases)
@@ -1101,15 +1346,14 @@ pub fn compose_dashboard(
             hit_regions.push(shell.clone().upcast());
             (shell, hit_regions, canvases)
         }
-        DashArchetype::NordicBotanical => {
+        DashArchetype::EverforestGrove => {
             let shell = GtkBox::new(Orientation::Vertical, 10);
             shell.add_css_class("dash-shell");
             shell.set_size_request(512, -1);
             shell.append(&build_header_row(meta.name, meta.subtitle, ctrl));
 
-            let is_bot = meta.id == 5;
             let da = make_canvas(482, 50, telemetry, move |cr, w, h, st| {
-                draw_contour_canvas(cr, w, h, st, is_bot);
+                draw_contour_canvas(cr, w, h, st, true);
             });
             canvases.push(da.clone());
             shell.append(&da);
@@ -1162,49 +1406,50 @@ pub fn compose_dashboard(
             (shell, hit_regions, canvases)
         }
         DashArchetype::PortalLab => {
-            let shell = GtkBox::new(Orientation::Vertical, 10);
+            // Asymmetric 2-body workbench: vertical glowing Portal Fluid vial left + Lab console right
+            let shell = GtkBox::new(Orientation::Horizontal, 10);
             shell.add_css_class("dash-shell");
-            shell.set_size_request(568, -1);
-            shell.append(&build_header_row(meta.name, meta.subtitle, ctrl));
+            shell.set_size_request(636, -1);
 
-            let da = make_canvas(538, 96, telemetry, draw_portal_vortex_canvas);
+            let left_vial = GtkBox::new(Orientation::Vertical, 8);
+            left_vial.set_size_request(146, -1);
+            let da = make_canvas(142, 232, telemetry, draw_portal_fluid_tube_canvas);
             canvases.push(da.clone());
-            shell.append(&da);
+            left_vial.append(&da);
+            let pwr_col = GtkBox::new(Orientation::Vertical, 4);
+            pwr_col.set_vexpand(true);
+            pwr_col.set_valign(gtk4::Align::End);
+            for b in &ctrl.power_btns {
+                pwr_col.append(b);
+            }
+            left_vial.append(&pwr_col);
 
-            let split = GtkBox::new(Orientation::Horizontal, 8);
-            let l = make_section("[ BANCADA // PORTAIS ]", &attach_grid(&ctrl.launchers, 2));
-            l.set_hexpand(true);
-            let r = make_section("[ REATORES // MODOS ]", &attach_grid(&ctrl.toggles, 2));
-            r.set_hexpand(true);
-            split.append(&l);
-            split.append(&r);
-            shell.append(&split);
+            let right_bench = GtkBox::new(Orientation::Vertical, 9);
+            right_bench.set_hexpand(true);
+            right_bench.append(&build_header_row(meta.name, meta.subtitle, ctrl));
+            right_bench.append(&build_av_card(ctrl, false));
+            right_bench.append(&make_section("[ BANCADA // PORTAIS C-137 ]", &attach_grid(&ctrl.launchers, 3)));
+            right_bench.append(&make_section("[ REATORES // MODOS ]", &attach_grid(&ctrl.toggles, 4)));
 
-            shell.append(&build_av_card(ctrl, true));
-            shell.append(&attach_power_row(&ctrl.power_btns));
+            shell.append(&left_vial);
+            shell.append(&right_bench);
             hit_regions.push(shell.clone().upcast());
             (shell, hit_regions, canvases)
         }
         DashArchetype::OccultSanctum => {
-            let shell = GtkBox::new(Orientation::Vertical, 10);
+            // Narrow tall Vertical Grimoire Altar centered left: Hero Seal Medallion -> Title -> AV -> 3x2 -> 4x1 -> Power
+            let shell = GtkBox::new(Orientation::Vertical, 9);
             shell.add_css_class("dash-shell");
-            shell.set_size_request(568, -1);
-            shell.append(&build_header_row(meta.name, meta.subtitle, ctrl));
+            shell.set_size_request(436, -1);
 
-            let da = make_canvas(538, 96, telemetry, draw_baphomet_sigil_canvas);
+            let da = make_canvas(408, 152, telemetry, draw_baphomet_altar_canvas);
             canvases.push(da.clone());
             shell.append(&da);
 
-            let split = GtkBox::new(Orientation::Horizontal, 8);
-            let l = make_section("[ GRIMÓRIO // PORTAIS ]", &attach_grid(&ctrl.launchers, 2));
-            l.set_hexpand(true);
-            let r = make_section("[ ALTAR // ARCANOS ]", &attach_grid(&ctrl.toggles, 2));
-            r.set_hexpand(true);
-            split.append(&l);
-            split.append(&r);
-            shell.append(&split);
-
+            shell.append(&build_header_row(meta.name, meta.subtitle, ctrl));
             shell.append(&build_av_card(ctrl, true));
+            shell.append(&make_section("[ GRIMÓRIO // PORTAIS ]", &attach_grid(&ctrl.launchers, 3)));
+            shell.append(&make_section("[ ALTAR // ARCANOS ]", &attach_grid(&ctrl.toggles, 4)));
             shell.append(&attach_power_row(&ctrl.power_btns));
             hit_regions.push(shell.clone().upcast());
             (shell, hit_regions, canvases)

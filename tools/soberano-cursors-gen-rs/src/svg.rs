@@ -61,20 +61,22 @@ fn pointer_geometry(spec: &CursorSpec, mirror_x: bool) -> (String, String) {
             )
         }
         PointerStyle::Portal => {
-            let base = "M3.5 2.5 C8.6 4.4 14.8 8.8 18.2 12.4 L12.2 13.1 L15.3 19.8 L12.6 21.0 L9.5 14.2 L5.0 18.0 C3.8 13.2 3.4 7.6 3.5 2.5 Z";
+            // Portal-Gun emitter nozzle: curved plasma barrel, 3 emitter prongs, swirling green/cyan core
+            let base = "M3.4 2.4 C9.6 3.8 16.0 7.4 19.0 11.4 L13.4 12.2 L16.2 19.2 L13.5 20.6 L10.3 13.7 L5.8 17.8 C4.0 13.2 3.2 7.8 3.4 2.4 Z";
             (
                 format!(r#"<path d="{base}" fill="{sh_c}"/>"#),
                 format!(
-                    r#"<path d="{base}" fill="{fl}" stroke="{st}" stroke-width="1.55" stroke-linejoin="round"/><path d="M4.6 4.4 L15.4 11.8 L10.6 12.4 L5.4 15.8 Z" fill="{f2}"/><path d="M7.0 9.6 A2.3 2.3 0 1 1 9.6 12.0" fill="none" stroke="{a2}" stroke-width="1.15" stroke-linecap="round"/><circle cx="8.2" cy="10.8" r="1.35" fill="{ac}"/>"#
+                    r#"<path d="{base}" fill="{fl}" stroke="{st}" stroke-width="1.45" stroke-linejoin="round"/><path d="M4.6 4.0 C9.6 5.2 14.0 8.0 16.4 11.0 L11.4 11.6 L6.0 15.6 C4.8 11.8 4.4 8.0 4.6 4.0 Z" fill="{f2}"/><path d="M5.4 3.2 L7.6 5.2 M3.8 5.2 L5.8 6.8" stroke="{a2}" stroke-width="1.15" stroke-linecap="round"/><circle cx="9.6" cy="9.9" r="2.7" fill="{fl}" stroke="{ac}" stroke-width="1.05"/><path d="M8.0 9.6 A1.8 1.8 0 1 1 10.6 11.3" fill="none" stroke="{a2}" stroke-width="1.1" stroke-linecap="round"/><circle cx="9.6" cy="9.9" r="0.95" fill="{ac}"/>"#
                 ),
             )
         }
         PointerStyle::Baphomet => {
-            let base = "M3.5 2.5 L18.4 12.2 L12.2 12.8 L15.5 20.0 L12.7 21.1 L9.5 14.0 L4.6 18.2 L5.2 12.2 Z";
+            // Occult Obsidian Athame Dagger: slender sharp double-edged blade, brass crossguard & crimson fuller
+            let base = "M3.5 2.5 L15.2 10.2 L16.9 9.4 L17.6 10.5 L13.4 13.4 L16.6 19.6 L14.4 20.9 L10.9 14.8 L6.4 17.6 L5.6 16.4 L7.2 14.8 Z";
             (
                 format!(r#"<path d="{base}" fill="{sh_c}"/>"#),
                 format!(
-                    r#"<path d="{base}" fill="{fl}" stroke="{st}" stroke-width="1.5" stroke-linejoin="miter"/><path d="M4.6 4.2 L15.8 11.8 L10.6 12.3 L5.7 15.8 Z" fill="{f2}"/><path d="M8.4 8.7 L9.8 11.8 L7.0 10.0 L10.2 10.0 L7.4 11.8 Z" fill="none" stroke="{ac}" stroke-width="0.95" stroke-linejoin="miter"/><circle cx="4.8" cy="4.4" r="0.85" fill="{a2}"/>"#
+                    r#"<path d="{base}" fill="{fl}" stroke="{st}" stroke-width="1.4" stroke-linejoin="miter"/><path d="M4.4 3.4 L13.8 10.4 L10.2 12.8 L6.2 15.0 Z" fill="{f2}"/><path d="M5.2 4.1 L11.4 11.4" stroke="{ac}" stroke-width="1.15" stroke-linecap="round"/><path d="M7.2 14.6 L15.4 9.9" stroke="{a2}" stroke-width="1.45" stroke-linecap="square"/><circle cx="15.0" cy="19.6" r="1.25" fill="{ac}"/>"#
                 ),
             )
         }

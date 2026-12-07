@@ -128,7 +128,7 @@ fn hypr_dir() -> Option<PathBuf> {
     Some(PathBuf::from(runtime).join("hypr").join(sig))
 }
 
-fn query_hypr_json(dir: &PathBuf, cmd: &[u8]) -> Option<Value> {
+fn query_hypr_json(dir: &std::path::Path, cmd: &[u8]) -> Option<Value> {
     let mut stream = UnixStream::connect(dir.join(".socket.sock")).ok()?;
     stream.write_all(cmd).ok()?;
     let mut raw = String::new();
@@ -147,7 +147,9 @@ fn parse_hex_rgb(hex: &str) -> Option<(f64, f64, f64)> {
     Some((r, g, b))
 }
 
-fn load_palette() -> ((f64, f64, f64), (f64, f64, f64), (f64, f64, f64)) {
+type HudPalette = ((f64, f64, f64), (f64, f64, f64), (f64, f64, f64));
+
+fn load_palette() -> HudPalette {
     let mut accent = (0.655, 0.784, 1.0);
     let mut fg = (0.89, 0.90, 0.93);
     let mut err = (1.0, 0.35, 0.35);
@@ -247,7 +249,7 @@ fn read_load_and_uptime() -> (String, String) {
     (load, up)
 }
 
-fn query_hypr_into(dir: &PathBuf, st: &mut HudState) {
+fn query_hypr_into(dir: &std::path::Path, st: &mut HudState) {
     let (accent, fg, err) = load_palette();
     st.accent = accent;
     st.fg = fg;
@@ -368,6 +370,7 @@ fn roman_ws(id: i64) -> &'static str {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn draw_text_face(
     cr: &cairo::Context,
     x: f64,
@@ -393,6 +396,7 @@ fn draw_text_face(
     cr.new_path();
 }
 
+#[allow(clippy::too_many_arguments)]
 fn draw_text(cr: &cairo::Context, x: f64, y: f64, s: &str, r: f64, g: f64, b: f64, a: f64, size: f64, bold: bool, mono: bool) {
     let family = if mono { "JetBrainsMono Nerd Font" } else { "Noto Sans" };
     draw_text_face(cr, x, y, s, r, g, b, a, size, bold, family);
@@ -700,8 +704,8 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
 
             // Live 14-band stereo frequency wings left & right (low -> high outward/inward)
             let active_audio = st.audio_peak >= 0.015;
-            for i in 0..14 {
-                let band = if active_audio { st.audio_bands[i] } else { 0.0 };
+            for (i, &band_raw) in st.audio_bands.iter().enumerate() {
+                let band = if active_audio { band_raw } else { 0.0 };
                 let bar_h = if active_audio {
                     (2.5 + band * (h - 6.0)).clamp(2.0, h - 4.0)
                 } else {
@@ -747,121 +751,191 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
             }
         }
         HudMode::Portal => {
-            // Split Portal Gun C-137 lab capsules at bottom corners (center open for garage portal)
-            let wing_w = (w * 0.30).clamp(260.0, 440.0);
+            // 3 detached Portal-Gun C-137 lab capsules along bottom edge (no trapezoid wings)
+            let left_w = (w * 0.29).clamp(260.0, 390.0);
+            let center_w = 176.0;
+            let right_w = (w * 0.24).clamp(230.0, 315.0);
+            let r = 8.5;
 
-            // Left capsule: swirling portal ring + dimension coordinate
-            cr.set_source_rgba(0.025, 0.085, 0.042, 0.88);
-            cr.move_to(0.0, h - 1.0);
-            cr.line_to(0.0, 2.0);
-            cr.line_to(wing_w - 14.0, 2.0);
-            cr.line_to(wing_w, h - 1.0);
-            cr.close_path();
-            let _ = cr.fill();
+            let draw_capsule = |x: f64, y: f64, cw: f64, ch: f64, rad: f64| {
+                let rad = rad.min(cw * 0.5).min(ch * 0.5);
+                cr.new_sub_path();
+                cr.arc(x + cw - rad, y + rad, rad, -std::f64::consts::FRAC_PI_2, 0.0);
+                cr.arc(x + cw - rad, y + ch - rad, rad, 0.0, std::f64::consts::FRAC_PI_2);
+                cr.arc(x + rad, y + ch - rad, rad, std::f64::consts::FRAC_PI_2, std::f64::consts::PI);
+                cr.arc(x + rad, y + rad, rad, std::f64::consts::PI, 3.0 * std::f64::consts::FRAC_PI_2);
+                cr.close_path();
+            };
 
+            // 1. Left capsule: Portal-Gun emitter prongs + Dimension coordinate
+            draw_capsule(0.5, 1.5, left_w, h - 3.0, r);
+            cr.set_source_rgba(0.022, 0.088, 0.044, 0.90);
+            let _ = cr.fill_preserve();
             cr.set_source_rgba(0.22, 1.00, 0.08, 0.88);
-            cr.set_line_width(1.3);
-            cr.move_to(0.0, 2.0);
-            cr.line_to(wing_w - 14.0, 2.0);
-            cr.line_to(wing_w, h - 1.0);
+            cr.set_line_width(1.25);
             let _ = cr.stroke();
 
-            // Mini portal vortex glyph on left
-            let vx = 12.0;
-            let vy = h * 0.54;
-            cr.set_source_rgba(0.22, 1.00, 0.08, 0.95);
-            cr.set_line_width(1.4);
-            cr.arc(vx, vy, 5.2, 0.3, 4.8);
-            let _ = cr.stroke();
-            cr.set_source_rgba(0.00, 0.96, 0.83, 0.92);
-            cr.arc(vx, vy, 2.8, 2.1, 6.2);
-            let _ = cr.stroke();
-            cr.set_source_rgba(0.78, 1.00, 0.24, 0.98);
-            cr.arc(vx, vy, 1.3, 0.0, std::f64::consts::TAU);
-            let _ = cr.fill();
+            // 3 glowing cyan/lime emitter prongs on far left
+            for (idx, py) in [h * 0.28, h * 0.50, h * 0.72].into_iter().enumerate() {
+                cr.set_source_rgba(if idx == 1 { 0.00 } else { 0.22 }, 1.00, if idx == 1 { 0.86 } else { 0.14 }, 0.94);
+                cr.set_line_width(1.4);
+                cr.move_to(6.0, py);
+                cr.line_to(if idx == 1 { 15.0 } else { 12.5 }, py);
+                let _ = cr.stroke();
+            }
 
             let ltxt = if st.has_win {
                 format!(
-                    "DIM C-137 // C{:02}  ·  {} [{}×{}]",
+                    "C-137 // SETOR C{:02} · {} [{}×{}]",
                     st.active_ws.max(1),
                     st.win_class.to_uppercase(),
                     st.win_w,
                     st.win_h
                 )
             } else {
-                format!("PORTAL GUN // DIM C-137 · SETOR C{:02} · {}HZ", st.active_ws.max(1), st.mon_hz)
+                format!("PORTAL GUN // C-137 · C{:02} · {}HZ", st.active_ws.max(1), st.mon_hz)
             };
-            draw_text(cr, 23.0, 14.2, &ltxt, 0.86, 1.00, 0.72, 0.94, 9.1, true, true);
+            draw_text(cr, 20.0, 14.5, &ltxt, 0.86, 1.00, 0.72, 0.95, 9.0, true, true);
 
-            // Right capsule: portal fluid charge & garage reactor telemetry
-            cr.set_source_rgba(0.025, 0.085, 0.042, 0.88);
-            cr.move_to(w, h - 1.0);
-            cr.line_to(w, 2.0);
-            cr.line_to(w - wing_w + 14.0, 2.0);
-            cr.line_to(w - wing_w, h - 1.0);
-            cr.close_path();
-            let _ = cr.fill();
-
-            cr.set_source_rgba(0.00, 0.96, 0.83, 0.72);
+            // 2. Center compact capsule: Portal Fluid vial segmented bar
+            let cx = (w - center_w) * 0.5;
+            draw_capsule(cx, 2.0, center_w, h - 4.0, 8.0);
+            cr.set_source_rgba(0.018, 0.068, 0.036, 0.88);
+            let _ = cr.fill_preserve();
+            cr.set_source_rgba(0.00, 0.96, 0.83, 0.75);
             cr.set_line_width(1.1);
-            cr.move_to(w - wing_w, h - 1.0);
-            cr.line_to(w - wing_w + 14.0, 2.0);
             let _ = cr.stroke();
 
-            cr.set_source_rgba(0.22, 1.00, 0.08, 0.88);
-            cr.set_line_width(1.3);
-            cr.move_to(w - wing_w + 14.0, 2.0);
-            cr.line_to(w, 2.0);
+            let fluid_pct = (100.0 - st.cpu_pct * 0.35).clamp(12.0, 100.0);
+            draw_text(cr, cx + 10.0, 14.2, "FLUID", 0.00, 0.96, 0.83, 0.94, 8.6, true, true);
+            let bars_x = cx + 48.0;
+            let bar_n = 8;
+            let bar_w = 8.0;
+            let bar_gap = 2.2;
+            let filled = ((fluid_pct / 100.0) * bar_n as f64).round() as usize;
+            for bi in 0..bar_n {
+                let bx = bars_x + bi as f64 * (bar_w + bar_gap);
+                if bi < filled {
+                    cr.set_source_rgba(0.22, 1.00, 0.08, 0.92);
+                } else {
+                    cr.set_source_rgba(0.22, 1.00, 0.08, 0.16);
+                }
+                cr.rectangle(bx, 6.0, bar_w, h - 12.0);
+                let _ = cr.fill();
+            }
+            draw_text(
+                cr,
+                cx + center_w - 38.0,
+                14.2,
+                &format!("{fluid_pct:02.0}%"),
+                0.78,
+                1.00,
+                0.24,
+                0.95,
+                8.8,
+                true,
+                true,
+            );
+
+            // 3. Right capsule: Plasma & Thermal Reactor telemetry
+            let rx = w - right_w - 0.5;
+            draw_capsule(rx, 1.5, right_w, h - 3.0, r);
+            cr.set_source_rgba(0.022, 0.088, 0.044, 0.90);
+            let _ = cr.fill_preserve();
+            cr.set_source_rgba(0.00, 0.96, 0.83, 0.80);
+            cr.set_line_width(1.2);
             let _ = cr.stroke();
 
             let t_str = st.temp_c.map(|t| format!("{t:.0}°C")).unwrap_or_else(|| "—".into());
-            let rtxt = format!(
-                "FLUID {:02.0}%  ·  PLASMA {:.1}G  ·  CORE {}",
-                (100.0 - st.cpu_pct * 0.35).clamp(12.0, 100.0),
-                st.ram_used_g,
-                t_str
-            );
+            let rtxt = format!("PLASMA {:.1}G  ·  CORE {}  ·  {}", st.ram_used_g, t_str, st.uptime);
             cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
-            cr.set_font_size(9.1);
+            cr.set_font_size(9.0);
             if let Ok(ext) = cr.text_extents(&rtxt) {
-                draw_text(cr, w - ext.width() - 12.0, 14.2, &rtxt, 0.22, 1.00, 0.08, 0.95, 9.1, true, true);
+                draw_text(
+                    cr,
+                    (rx + (right_w - ext.width()) * 0.5).max(rx + 8.0),
+                    14.5,
+                    &rtxt,
+                    0.22,
+                    1.00,
+                    0.08,
+                    0.96,
+                    9.0,
+                    true,
+                    true,
+                );
             }
         }
         HudMode::Baphomet => {
-            // Split Hermetic Altar Rails at bottom corners (center open for sanctum sigil)
-            let wing_w = (w * 0.31).clamp(270.0, 450.0);
+            // Flat obsidian & antique-gold Hermetic altar baseline + sharp corner steles (no trapezoids)
+            let wing_w = (w * 0.28).clamp(255.0, 390.0);
             let rom = roman_ws(st.active_ws.max(1));
 
-            // Left altar slab: obsidian + antique gold & crimson trim + inverted pentagram seal
-            cr.set_source_rgba(0.04, 0.02, 0.025, 0.90);
-            cr.move_to(0.0, h - 1.0);
-            cr.line_to(0.0, 1.5);
-            cr.line_to(wing_w - 12.0, 1.5);
-            cr.line_to(wing_w, h - 1.0);
+            // Continuous thin gold ley-line across the bottom edge with brass graduations
+            cr.set_source_rgba(0.83, 0.69, 0.22, 0.56);
+            cr.set_line_width(1.1);
+            cr.move_to(0.0, h - 1.5);
+            cr.line_to(w, h - 1.5);
+            let _ = cr.stroke();
+
+            let mut gx = 48.0;
+            cr.set_source_rgba(0.83, 0.69, 0.22, 0.28);
+            cr.set_line_width(0.85);
+            while gx < w - 24.0 {
+                cr.move_to(gx, h - 5.0);
+                cr.line_to(gx, h - 1.5);
+                gx += 48.0;
+            }
+            let _ = cr.stroke();
+
+            // Center diamond altar point sitting on the gold baseline
+            let mid = w * 0.5;
+            cr.set_source_rgba(0.95, 0.16, 0.24, 0.90);
+            cr.move_to(mid, h - 8.5);
+            cr.line_to(mid + 4.5, h - 4.0);
+            cr.line_to(mid, h - 0.5);
+            cr.line_to(mid - 4.5, h - 4.0);
             cr.close_path();
             let _ = cr.fill();
 
+            // Left sharp 90-degree obsidian stele
+            cr.set_source_rgba(0.036, 0.018, 0.024, 0.93);
+            cr.rectangle(0.5, 1.5, wing_w, h - 3.0);
+            let _ = cr.fill();
+
             cr.set_source_rgba(0.83, 0.69, 0.22, 0.88);
-            cr.set_line_width(1.25);
-            cr.move_to(0.0, 1.5);
-            cr.line_to(wing_w - 12.0, 1.5);
-            cr.line_to(wing_w, h - 1.0);
+            cr.set_line_width(1.15);
+            cr.rectangle(0.5, 1.5, wing_w, h - 3.0);
             let _ = cr.stroke();
 
-            // Mini inverted pentagram inside gold ring
-            let sx = 12.5;
+            // Crimson inner top rule + gold diamond finial protruding on right end
+            cr.set_source_rgba(0.90, 0.13, 0.21, 0.82);
+            cr.set_line_width(1.2);
+            cr.move_to(2.0, 4.0);
+            cr.line_to(wing_w - 2.0, 4.0);
+            let _ = cr.stroke();
+
+            cr.set_source_rgba(0.88, 0.74, 0.30, 0.95);
+            cr.move_to(wing_w + 0.5, h * 0.5 - 4.0);
+            cr.line_to(wing_w + 5.5, h * 0.5);
+            cr.line_to(wing_w + 0.5, h * 0.5 + 4.0);
+            cr.close_path();
+            let _ = cr.fill();
+
+            // Mini inverted pentagram inside gold circle
+            let sx = 14.0;
             let sy = h * 0.54;
             cr.set_source_rgba(0.83, 0.69, 0.22, 0.92);
             cr.set_line_width(1.0);
-            cr.arc(sx, sy, 5.4, 0.0, std::f64::consts::TAU);
+            cr.arc(sx, sy, 5.2, 0.0, std::f64::consts::TAU);
             let _ = cr.stroke();
             let order = [0usize, 2, 4, 1, 3, 0];
-            cr.set_source_rgba(0.95, 0.16, 0.24, 0.95);
-            cr.set_line_width(1.05);
+            cr.set_source_rgba(0.95, 0.16, 0.24, 0.96);
+            cr.set_line_width(1.0);
             for (idx, &k) in order.iter().enumerate() {
                 let a = std::f64::consts::FRAC_PI_2 + (k as f64) * (std::f64::consts::TAU / 5.0);
-                let px = sx + 4.6 * a.cos();
-                let py = sy + 4.6 * a.sin();
+                let px = sx + 4.4 * a.cos();
+                let py = sy + 4.4 * a.sin();
                 if idx == 0 {
                     cr.move_to(px, py);
                 } else {
@@ -881,28 +955,31 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
             } else {
                 format!("SOLVE ET COAGULA // CAPUT {} · {}HZ", rom, st.mon_hz)
             };
-            draw_text(cr, 24.0, 14.2, &ltxt, 0.94, 0.85, 0.58, 0.95, 9.1, true, true);
+            draw_text(cr, 25.0, 14.5, &ltxt, 0.94, 0.85, 0.58, 0.95, 8.9, true, true);
 
-            // Right altar slab: alchemical sulfur / aether / ignis telemetry
-            cr.set_source_rgba(0.04, 0.02, 0.025, 0.90);
-            cr.move_to(w, h - 1.0);
-            cr.line_to(w, 1.5);
-            cr.line_to(w - wing_w + 12.0, 1.5);
-            cr.line_to(w - wing_w, h - 1.0);
-            cr.close_path();
+            // Right sharp 90-degree obsidian stele
+            let rx = w - wing_w - 0.5;
+            cr.set_source_rgba(0.036, 0.018, 0.024, 0.93);
+            cr.rectangle(rx, 1.5, wing_w, h - 3.0);
             let _ = cr.fill();
 
-            cr.set_source_rgba(0.90, 0.13, 0.21, 0.78);
-            cr.set_line_width(1.1);
-            cr.move_to(w - wing_w, h - 1.0);
-            cr.line_to(w - wing_w + 12.0, 1.5);
+            cr.set_source_rgba(0.83, 0.69, 0.22, 0.88);
+            cr.set_line_width(1.15);
+            cr.rectangle(rx, 1.5, wing_w, h - 3.0);
             let _ = cr.stroke();
 
-            cr.set_source_rgba(0.83, 0.69, 0.22, 0.88);
-            cr.set_line_width(1.25);
-            cr.move_to(w - wing_w + 12.0, 1.5);
-            cr.line_to(w, 1.5);
+            cr.set_source_rgba(0.90, 0.13, 0.21, 0.82);
+            cr.set_line_width(1.2);
+            cr.move_to(rx + 2.0, 4.0);
+            cr.line_to(w - 2.5, 4.0);
             let _ = cr.stroke();
+
+            cr.set_source_rgba(0.95, 0.16, 0.24, 0.95);
+            cr.move_to(rx, h * 0.5 - 4.0);
+            cr.line_to(rx - 5.5, h * 0.5);
+            cr.line_to(rx, h * 0.5 + 4.0);
+            cr.close_path();
+            let _ = cr.fill();
 
             let t_str = st.temp_c.map(|t| format!("{t:.0}°C")).unwrap_or_else(|| "—".into());
             let rtxt = format!(
@@ -910,9 +987,9 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
                 st.cpu_pct, st.ram_used_g, t_str
             );
             cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
-            cr.set_font_size(9.1);
+            cr.set_font_size(8.9);
             if let Ok(ext) = cr.text_extents(&rtxt) {
-                draw_text(cr, w - ext.width() - 12.0, 14.2, &rtxt, 0.92, 0.78, 0.36, 0.95, 9.1, true, true);
+                draw_text(cr, w - ext.width() - 12.0, 14.5, &rtxt, 0.92, 0.78, 0.36, 0.95, 8.9, true, true);
             }
         }
     }
@@ -981,7 +1058,7 @@ fn spawn_aurora_audio_monitor() {
 
                     let mut mean = 0.0_f64;
                     let mut sum_sq = 0.0_f64;
-                    for (idx, chunk) in raw.chunks_exact(2).enumerate() {
+                    for (idx, chunk) in raw.as_chunks::<2>().0.iter().enumerate() {
                         let s = i16::from_le_bytes([chunk[0], chunk[1]]) as f64 / 32768.0;
                         samples[idx] = s;
                         mean += s;
@@ -1092,7 +1169,19 @@ fn build_ui(app: &Application, mode: HudMode) {
             area.set_content_height(19);
             area.set_hexpand(true);
         }
-        HudMode::Retro | HudMode::Crimson | HudMode::Portal | HudMode::Baphomet => {
+        HudMode::Portal => {
+            window.set_layer(Layer::Top);
+            window.set_anchor(Edge::Bottom, true);
+            window.set_anchor(Edge::Left, true);
+            window.set_anchor(Edge::Right, true);
+            window.set_margin(Edge::Bottom, 6);
+            window.set_margin(Edge::Left, 12);
+            window.set_margin(Edge::Right, 12);
+            window.auto_exclusive_zone_enable();
+            area.set_content_height(22);
+            area.set_hexpand(true);
+        }
+        HudMode::Retro | HudMode::Crimson | HudMode::Baphomet => {
             window.set_layer(Layer::Top);
             window.set_anchor(Edge::Bottom, true);
             window.set_anchor(Edge::Left, true);

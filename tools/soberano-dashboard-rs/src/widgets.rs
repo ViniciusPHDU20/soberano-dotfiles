@@ -192,36 +192,64 @@ fn render_theme_icon_svg(icon_file: &str, accent_hex: &str) -> Option<PathBuf> {
     Some(dst)
 }
 
-fn apply_tile_content(
-    btn: &Button,
-    ico_class: &str,
-    lbl_class: &str,
+#[derive(Clone, Copy)]
+struct TileStyle<'a> {
+    css_class: &'a str,
+    ico_class: &'a str,
+    lbl_class: &'a str,
     center_row: bool,
     spacing: i32,
     ellipsize: bool,
-    icon: &str,
-    text: &str,
-) -> (Label, Label) {
-    let row = GtkBox::new(Orientation::Horizontal, spacing);
+}
+
+const TILE_LAUNCHER: TileStyle<'_> = TileStyle {
+    css_class: "dash-tile",
+    ico_class: "dash-tile-ico",
+    lbl_class: "dash-tile-lbl",
+    center_row: false,
+    spacing: 5,
+    ellipsize: true,
+};
+
+const TILE_THEME_PILL: TileStyle<'_> = TileStyle {
+    css_class: "dash-theme-pill",
+    ico_class: "dash-theme-ico",
+    lbl_class: "dash-theme-lbl",
+    center_row: true,
+    spacing: 5,
+    ellipsize: false,
+};
+
+const TILE_POWER: TileStyle<'_> = TileStyle {
+    css_class: "dash-pwr-btn",
+    ico_class: "dash-pwr-ico",
+    lbl_class: "dash-pwr-lbl",
+    center_row: true,
+    spacing: 3,
+    ellipsize: false,
+};
+
+fn apply_tile_content(btn: &Button, style: TileStyle<'_>, icon: &str, text: &str) -> (Label, Label) {
+    let row = GtkBox::new(Orientation::Horizontal, style.spacing);
     row.set_valign(gtk4::Align::Center);
-    row.set_halign(if center_row {
+    row.set_halign(if style.center_row {
         gtk4::Align::Center
     } else {
         gtk4::Align::Fill
     });
 
     let ico = Label::new(Some(icon));
-    ico.add_css_class(ico_class);
+    ico.add_css_class(style.ico_class);
     ico.set_valign(gtk4::Align::Center);
 
     let lbl = Label::new(Some(text));
-    lbl.add_css_class(lbl_class);
+    lbl.add_css_class(style.lbl_class);
     lbl.set_valign(gtk4::Align::Center);
-    if !center_row {
+    if !style.center_row {
         lbl.set_hexpand(true);
         lbl.set_halign(gtk4::Align::Start);
     }
-    if ellipsize {
+    if style.ellipsize {
         lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
     }
 
@@ -232,23 +260,16 @@ fn apply_tile_content(
 }
 
 fn make_tile_btn(
+    style: TileStyle<'_>,
     icon: &str,
     text: &str,
-    css_class: &str,
-    ico_class: &str,
-    lbl_class: &str,
-    center_row: bool,
-    spacing: i32,
-    ellipsize: bool,
     cmd: String,
     args: &[&str],
     ctx: &LaunchCtx,
 ) -> (Button, Label, Label) {
     let btn = Button::new();
-    btn.add_css_class(css_class);
-    let (ico, lbl) = apply_tile_content(
-        &btn, ico_class, lbl_class, center_row, spacing, ellipsize, icon, text,
-    );
+    btn.add_css_class(style.css_class);
+    let (ico, lbl) = apply_tile_content(&btn, style, icon, text);
     let c = ctx.clone();
     let owned: Vec<String> = args.iter().map(|s| s.to_string()).collect();
     btn.connect_clicked(move |_| {
@@ -282,14 +303,9 @@ pub fn build_controls(
     });
 
     let (btn_theme, _, _) = make_tile_btn(
+        TILE_THEME_PILL,
         if retro_style { "◈" } else { "󰏘" },
         if retro_style { "TEMAS" } else { "Temas" },
-        "dash-theme-pill",
-        "dash-theme-ico",
-        "dash-theme-lbl",
-        true,
-        5,
-        false,
         format!("{home}/dotfiles/scripts/soberano-theme.sh"),
         &[],
         ctx,
@@ -337,77 +353,38 @@ pub fn build_controls(
 
     let launchers: Vec<Button> = launcher_specs
         .into_iter()
-        .map(|(ico, lbl, cmd, args)| {
-            make_tile_btn(
-                ico,
-                lbl,
-                "dash-tile",
-                "dash-tile-ico",
-                "dash-tile-lbl",
-                false,
-                5,
-                true,
-                cmd,
-                &args,
-                ctx,
-            )
-            .0
-        })
+        .map(|(ico, lbl, cmd, args)| make_tile_btn(TILE_LAUNCHER, ico, lbl, cmd, &args, ctx).0)
         .collect();
 
     // 4 System mode / toggle buttons with separated icon badge + dynamic state indicators
     let (btn_shader, sh_ico, sh_lbl) = make_tile_btn(
+        TILE_LAUNCHER,
         "󰃟",
         "Shaders",
-        "dash-tile",
-        "dash-tile-ico",
-        "dash-tile-lbl",
-        false,
-        5,
-        true,
         format!("{home}/dotfiles/config/hypr/scripts/shader-manager.sh"),
         &["menu"],
         ctx,
     );
     let (btn_power_prof, pw_ico, pw_lbl) = make_tile_btn(
+        TILE_LAUNCHER,
         "󰓅",
         "Energia",
-        "dash-tile",
-        "dash-tile-ico",
-        "dash-tile-lbl",
-        false,
-        5,
-        true,
         format!("{home}/dotfiles/scripts/soberano-power-profile.sh"),
         &["menu"],
         ctx,
     );
     let (btn_gamemode, gm_ico, gm_lbl) = make_tile_btn(
+        TILE_LAUNCHER,
         "󰊗",
         "Modo Gamer",
-        "dash-tile",
-        "dash-tile-ico",
-        "dash-tile-lbl",
-        false,
-        5,
-        true,
         format!("{home}/dotfiles/scripts/GameMode.sh"),
         &[],
         ctx,
     );
 
     let btn_sound = Button::new();
-    btn_sound.add_css_class("dash-tile");
-    let (sn_ico, sn_lbl) = apply_tile_content(
-        &btn_sound,
-        "dash-tile-ico",
-        "dash-tile-lbl",
-        false,
-        5,
-        true,
-        "󰕾",
-        "Sons UI",
-    );
+    btn_sound.add_css_class(TILE_LAUNCHER.css_class);
+    let (sn_ico, sn_lbl) = apply_tile_content(&btn_sound, TILE_LAUNCHER, "󰕾", "Sons UI");
 
     let toggles = vec![
         btn_shader.clone(),
@@ -689,19 +666,7 @@ pub fn build_controls(
     let power_btns: Vec<Button> = pwr_specs
         .into_iter()
         .map(|(ico, lbl, cmd, args, danger)| {
-            let (b, _, _) = make_tile_btn(
-                ico,
-                lbl,
-                "dash-pwr-btn",
-                "dash-pwr-ico",
-                "dash-pwr-lbl",
-                true,
-                3,
-                false,
-                cmd.to_string(),
-                &args,
-                ctx,
-            );
+            let (b, _, _) = make_tile_btn(TILE_POWER, ico, lbl, cmd.to_string(), &args, ctx);
             if danger {
                 b.add_css_class("dash-pwr-danger");
             }

@@ -64,7 +64,7 @@ fn hypr_dir() -> Option<PathBuf> {
     Some(PathBuf::from(runtime).join("hypr").join(sig))
 }
 
-fn query_hypr_json(dir: &PathBuf, cmd: &[u8]) -> Option<Value> {
+fn query_hypr_json(dir: &std::path::Path, cmd: &[u8]) -> Option<Value> {
     let mut stream = UnixStream::connect(dir.join(".socket.sock")).ok()?;
     stream.write_all(cmd).ok()?;
     let mut raw = String::new();
@@ -98,7 +98,7 @@ fn load_accent_rgb() -> (f64, f64, f64) {
     (0.655, 0.784, 1.0)
 }
 
-fn query_draft_state(dir: &PathBuf) -> DraftState {
+fn query_draft_state(dir: &std::path::Path) -> DraftState {
     let mut st = DraftState {
         accent: load_accent_rgb(),
         ..DraftState::default()
@@ -320,7 +320,7 @@ fn draw_ruler(cr: &cairo::Context, width: i32, height: i32, st: &DraftState) {
     let _ = cr.stroke();
 
     // Pixel graduation ticks synced to true screen X coordinates
-    let offset = SHEET_SIDE_MARGIN as i32;
+    let offset = SHEET_SIDE_MARGIN;
     let total_px = width + offset * 2;
 
     cr.select_font_face(
@@ -513,7 +513,7 @@ fn build_ui(app: &Application) {
 
     let dir = hypr_dir();
     let initial = dir
-        .as_ref()
+        .as_deref()
         .map(query_draft_state)
         .unwrap_or_default();
     let state = Rc::new(RefCell::new(initial));

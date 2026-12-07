@@ -699,7 +699,7 @@ fn scan_wallpapers() -> Vec<WallpaperItem> {
         }
     }
 
-    items.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    items.sort_by_key(|a| a.name.to_lowercase());
 
     if let Ok(json) = serde_json::to_string(&items) {
         let _ = fs::write(manifest_file, json);

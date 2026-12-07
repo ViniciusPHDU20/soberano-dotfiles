@@ -233,25 +233,23 @@ L_PORTAL = """[[bar.layout]]
 monitor = "*"
 show = true
 left = [
-    { name = "portal-dims", modules = [{ module = "dashboard", class = "portal-emblem" }, "hyprland-workspaces"] },
-    { name = "portal-target", modules = [{ module = "custom-portal", class = "portal-probe" }, "window-title"] }
+    { name = "portal-gun-rig", modules = [{ module = "dashboard", class = "portal-emblem" }, "hyprland-workspaces", { module = "custom-portal", class = "portal-probe" }, "cava"] },
+    "window-title"
 ]
-center = [
-    { name = "portal-osc", modules = ["cava", "clock"] }
-]
+center = []
 right = [
-    { name = "portal-lab", modules = ["cpu", "ram", "volume", "network", "custom-updates", "systray", "notifications"] }
+    { name = "portal-telemetry", modules = ["cpu", "ram", "volume", "systray", "clock", "notifications"] }
 ]"""
 
 L_BAPHOMET = """[[bar.layout]]
 monitor = "*"
 show = true
 left = [
-    { name = "sanctum-arcana", modules = [{ module = "dashboard", class = "baphomet-emblem" }, "hyprland-workspaces"] },
-    { name = "sanctum-vessel", modules = [{ module = "custom-baphomet", class = "baphomet-sigil" }, "window-title"] }
+    { name = "sanctum-chapters", modules = ["hyprland-workspaces"] },
+    "window-title"
 ]
 center = [
-    { name = "sanctum-horologium", modules = ["clock"] }
+    { name = "sanctum-seal", modules = [{ module = "dashboard", class = "baphomet-emblem" }, { module = "custom-baphomet", class = "baphomet-sigil" }, "clock"] }
 ]
 right = [
     { name = "sanctum-athanor", modules = ["cpu", "ram", "volume", "network", "custom-updates", "systray", "notifications"] }
@@ -358,9 +356,9 @@ M_TITLE_BLOCK = {
 
 M_PORTAL = {
     "hyprland-workspaces": {"app-icons-show": "false", "active-indicator": '"background"', "workspace-map": WS_C137},
-    "clock": {"format": '"%H:%M:%S · C-137"', "icon-show": "true", "label-show": "true"},
+    "clock": {"format": '"%H:%M · C-137"', "icon-show": "true", "label-show": "true"},
     "media": {"icon-type": '"application-mapped"'},
-    "cava": {"bars": "14", "style": '"bars"', "bar-width": "3", "bar-gap": "2"},
+    "cava": {"bars": "10", "style": '"bars"', "bar-width": "3", "bar-gap": "2"},
     "volume": {"label-show": "true"},
     "network": {"label-show": "false"},
     "notifications": {"label-show": "true"},
@@ -368,7 +366,7 @@ M_PORTAL = {
 
 M_BAPHOMET = {
     "hyprland-workspaces": {"app-icons-show": "false", "active-indicator": '"underline"', "workspace-map": WS_ROMAN},
-    "clock": {"format": '"%H:%M:%S  ·  SOLVE ET COAGULA"', "icon-show": "true", "label-show": "true"},
+    "clock": {"format": '"%H:%M  ·  SOLVE ET COAGULA"', "icon-show": "true", "label-show": "true"},
     "media": {"icon-type": '"application-mapped"'},
     "cava": {"bars": "12", "style": '"bars"', "bar-width": "2", "bar-gap": "2"},
     "volume": {"label-show": "true"},
@@ -1192,16 +1190,16 @@ presets = {
             "blur_xray": False,
         },
     },
-    # 20. Portal C-137 Lab Capsules (Cápsulas Multiverso C1..C9 + Portal Gun HUD)
+    # 20. Portal C-137 Asymmetric Garage Rig (Bancada assimétrica à esquerda + Telemetria flutuante à direita)
     "20": {
         "bar": {
             "location": '"top"',
-            "scale": "0.93",
-            "inset-edge": "0.34",
-            "inset-ends": "0.45",
+            "scale": "0.94",
+            "inset-edge": "0.38",
+            "inset-ends": "0.52",
             "padding": "0.14",
             "padding-ends": "0.24",
-            "module-gap": "0.45",
+            "module-gap": "0.55",
             "bg": '"transparent"',
             "background-opacity": "0",
             "rounding": '"none"',
@@ -1209,17 +1207,17 @@ presets = {
             "border-width": "0",
             "shadow": '"none"',
             "button-variant": '"basic"',
-            "button-rounding": '"md"',
+            "button-rounding": '"lg"',
             "button-border-location": '"none"',
             "button-border-width": "0",
             "button-group-background": '"bg-surface"',
-            "button-group-opacity": "92",
+            "button-group-opacity": "93",
             "button-group-border-location": '"all"',
             "button-group-border-width": "1",
             "button-group-border-color": '"border-accent"',
-            "button-group-rounding": '"md"',
-            "button-group-padding": "0.20",
-            "button-group-module-gap": "0.28",
+            "button-group-rounding": '"lg"',
+            "button-group-padding": "0.22",
+            "button-group-module-gap": "0.32",
             "button-icon-size": "0.96",
             "button-icon-padding": "0.46",
             "button-label-size": "0.90",
@@ -1228,9 +1226,9 @@ presets = {
         "layout": L_PORTAL,
         "modules": M_PORTAL,
         "hypr": {
-            "gaps_in": 5,
-            "gaps_out": "{ top = 10, right = 12, bottom = 10, left = 12 }",
-            "rounding": 10,
+            "gaps_in": 6,
+            "gaps_out": "{ top = 12, right = 12, bottom = 10, left = 12 }",
+            "rounding": 12,
             "border_size": 2,
             "border_angle": 135,
             "inactive_opacity": 0.93,
@@ -1240,45 +1238,45 @@ presets = {
             "blur_xray": False,
         },
     },
-    # 21. Occult Sanctum Grimoire (Altar Romano I..IX + Ouro Alquímico & Sigil HUD)
+    # 21. Occult Sanctum Frieze (Barra contínua em obsidiana e ouro de ponta a ponta + Selo Central)
     "21": {
         "bar": {
             "location": '"top"',
-            "scale": "0.93",
-            "inset-edge": "0.36",
-            "inset-ends": "0.48",
-            "padding": "0.14",
-            "padding-ends": "0.24",
-            "module-gap": "0.44",
-            "bg": '"transparent"',
-            "background-opacity": "0",
+            "scale": "0.92",
+            "inset-edge": "0.0",
+            "inset-ends": "0.0",
+            "padding": "0.16",
+            "padding-ends": "0.45",
+            "module-gap": "0.40",
+            "bg": '"bg-surface"',
+            "background-opacity": "95",
             "rounding": '"none"',
-            "border-location": '"none"',
-            "border-width": "0",
+            "border-location": '"bottom"',
+            "border-width": "2",
+            "border-color": '"border-accent"',
             "shadow": '"none"',
             "button-variant": '"basic"',
             "button-rounding": '"none"',
             "button-border-location": '"none"',
             "button-border-width": "0",
-            "button-group-background": '"bg-surface"',
-            "button-group-opacity": "94",
-            "button-group-border-location": '"all"',
-            "button-group-border-width": "1",
-            "button-group-border-color": '"border-accent"',
-            "button-group-rounding": '"sm"',
-            "button-group-padding": "0.18",
-            "button-group-module-gap": "0.26",
-            "button-icon-size": "0.96",
-            "button-icon-padding": "0.45",
-            "button-label-size": "0.89",
-            "button-label-padding": "0.52",
+            "button-group-background": '"transparent"',
+            "button-group-opacity": "0",
+            "button-group-border-location": '"none"',
+            "button-group-border-width": "0",
+            "button-group-rounding": '"none"',
+            "button-group-padding": "0.10",
+            "button-group-module-gap": "0.22",
+            "button-icon-size": "0.95",
+            "button-icon-padding": "0.42",
+            "button-label-size": "0.88",
+            "button-label-padding": "0.48",
         },
         "layout": L_BAPHOMET,
         "modules": M_BAPHOMET,
         "hypr": {
             "gaps_in": 4,
             "gaps_out": "{ top = 10, right = 14, bottom = 10, left = 14 }",
-            "rounding": 2,
+            "rounding": 0,
             "border_size": 2,
             "border_angle": 90,
             "inactive_opacity": 0.94,
