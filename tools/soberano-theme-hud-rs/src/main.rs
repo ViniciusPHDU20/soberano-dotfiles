@@ -24,6 +24,8 @@ enum HudMode {
     Stealth,
     Zen,
     Aurora,
+    Portal,
+    Baphomet,
 }
 
 impl HudMode {
@@ -36,6 +38,8 @@ impl HudMode {
             "stealth" | "noir" => Some(Self::Stealth),
             "zen" | "japanese" => Some(Self::Zen),
             "aurora" | "soundstage" => Some(Self::Aurora),
+            "portal" | "c137" | "rickmorty" => Some(Self::Portal),
+            "baphomet" | "sigil" | "occult" | "sanctum" => Some(Self::Baphomet),
             _ => None,
         }
     }
@@ -49,6 +53,8 @@ impl HudMode {
             Self::Stealth => "stealth",
             Self::Zen => "zen",
             Self::Aurora => "aurora",
+            Self::Portal => "portal",
+            Self::Baphomet => "baphomet",
         }
     }
 }
@@ -343,6 +349,22 @@ fn kanji_ws(id: i64) -> &'static str {
         9 => "九",
         10 => "十",
         _ => "禅",
+    }
+}
+
+fn roman_ws(id: i64) -> &'static str {
+    match id {
+        1 => "I",
+        2 => "II",
+        3 => "III",
+        4 => "IV",
+        5 => "V",
+        6 => "VI",
+        7 => "VII",
+        8 => "VIII",
+        9 => "IX",
+        10 => "X",
+        _ => "XVIII",
     }
 }
 
@@ -724,6 +746,175 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
                 draw_text(cr, (w - ext.width()) * 0.5, h - 7.5, &tag, fr, fg_c, fb, 0.88, 9.0, true, true);
             }
         }
+        HudMode::Portal => {
+            // Split Portal Gun C-137 lab capsules at bottom corners (center open for garage portal)
+            let wing_w = (w * 0.30).clamp(260.0, 440.0);
+
+            // Left capsule: swirling portal ring + dimension coordinate
+            cr.set_source_rgba(0.025, 0.085, 0.042, 0.88);
+            cr.move_to(0.0, h - 1.0);
+            cr.line_to(0.0, 2.0);
+            cr.line_to(wing_w - 14.0, 2.0);
+            cr.line_to(wing_w, h - 1.0);
+            cr.close_path();
+            let _ = cr.fill();
+
+            cr.set_source_rgba(0.22, 1.00, 0.08, 0.88);
+            cr.set_line_width(1.3);
+            cr.move_to(0.0, 2.0);
+            cr.line_to(wing_w - 14.0, 2.0);
+            cr.line_to(wing_w, h - 1.0);
+            let _ = cr.stroke();
+
+            // Mini portal vortex glyph on left
+            let vx = 12.0;
+            let vy = h * 0.54;
+            cr.set_source_rgba(0.22, 1.00, 0.08, 0.95);
+            cr.set_line_width(1.4);
+            cr.arc(vx, vy, 5.2, 0.3, 4.8);
+            let _ = cr.stroke();
+            cr.set_source_rgba(0.00, 0.96, 0.83, 0.92);
+            cr.arc(vx, vy, 2.8, 2.1, 6.2);
+            let _ = cr.stroke();
+            cr.set_source_rgba(0.78, 1.00, 0.24, 0.98);
+            cr.arc(vx, vy, 1.3, 0.0, std::f64::consts::TAU);
+            let _ = cr.fill();
+
+            let ltxt = if st.has_win {
+                format!(
+                    "DIM C-137 // C{:02}  ·  {} [{}×{}]",
+                    st.active_ws.max(1),
+                    st.win_class.to_uppercase(),
+                    st.win_w,
+                    st.win_h
+                )
+            } else {
+                format!("PORTAL GUN // DIM C-137 · SETOR C{:02} · {}HZ", st.active_ws.max(1), st.mon_hz)
+            };
+            draw_text(cr, 23.0, 14.2, &ltxt, 0.86, 1.00, 0.72, 0.94, 9.1, true, true);
+
+            // Right capsule: portal fluid charge & garage reactor telemetry
+            cr.set_source_rgba(0.025, 0.085, 0.042, 0.88);
+            cr.move_to(w, h - 1.0);
+            cr.line_to(w, 2.0);
+            cr.line_to(w - wing_w + 14.0, 2.0);
+            cr.line_to(w - wing_w, h - 1.0);
+            cr.close_path();
+            let _ = cr.fill();
+
+            cr.set_source_rgba(0.00, 0.96, 0.83, 0.72);
+            cr.set_line_width(1.1);
+            cr.move_to(w - wing_w, h - 1.0);
+            cr.line_to(w - wing_w + 14.0, 2.0);
+            let _ = cr.stroke();
+
+            cr.set_source_rgba(0.22, 1.00, 0.08, 0.88);
+            cr.set_line_width(1.3);
+            cr.move_to(w - wing_w + 14.0, 2.0);
+            cr.line_to(w, 2.0);
+            let _ = cr.stroke();
+
+            let t_str = st.temp_c.map(|t| format!("{t:.0}°C")).unwrap_or_else(|| "—".into());
+            let rtxt = format!(
+                "FLUID {:02.0}%  ·  PLASMA {:.1}G  ·  CORE {}",
+                (100.0 - st.cpu_pct * 0.35).clamp(12.0, 100.0),
+                st.ram_used_g,
+                t_str
+            );
+            cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
+            cr.set_font_size(9.1);
+            if let Ok(ext) = cr.text_extents(&rtxt) {
+                draw_text(cr, w - ext.width() - 12.0, 14.2, &rtxt, 0.22, 1.00, 0.08, 0.95, 9.1, true, true);
+            }
+        }
+        HudMode::Baphomet => {
+            // Split Hermetic Altar Rails at bottom corners (center open for sanctum sigil)
+            let wing_w = (w * 0.31).clamp(270.0, 450.0);
+            let rom = roman_ws(st.active_ws.max(1));
+
+            // Left altar slab: obsidian + antique gold & crimson trim + inverted pentagram seal
+            cr.set_source_rgba(0.04, 0.02, 0.025, 0.90);
+            cr.move_to(0.0, h - 1.0);
+            cr.line_to(0.0, 1.5);
+            cr.line_to(wing_w - 12.0, 1.5);
+            cr.line_to(wing_w, h - 1.0);
+            cr.close_path();
+            let _ = cr.fill();
+
+            cr.set_source_rgba(0.83, 0.69, 0.22, 0.88);
+            cr.set_line_width(1.25);
+            cr.move_to(0.0, 1.5);
+            cr.line_to(wing_w - 12.0, 1.5);
+            cr.line_to(wing_w, h - 1.0);
+            let _ = cr.stroke();
+
+            // Mini inverted pentagram inside gold ring
+            let sx = 12.5;
+            let sy = h * 0.54;
+            cr.set_source_rgba(0.83, 0.69, 0.22, 0.92);
+            cr.set_line_width(1.0);
+            cr.arc(sx, sy, 5.4, 0.0, std::f64::consts::TAU);
+            let _ = cr.stroke();
+            let order = [0usize, 2, 4, 1, 3, 0];
+            cr.set_source_rgba(0.95, 0.16, 0.24, 0.95);
+            cr.set_line_width(1.05);
+            for (idx, &k) in order.iter().enumerate() {
+                let a = std::f64::consts::FRAC_PI_2 + (k as f64) * (std::f64::consts::TAU / 5.0);
+                let px = sx + 4.6 * a.cos();
+                let py = sy + 4.6 * a.sin();
+                if idx == 0 {
+                    cr.move_to(px, py);
+                } else {
+                    cr.line_to(px, py);
+                }
+            }
+            let _ = cr.stroke();
+
+            let ltxt = if st.has_win {
+                format!(
+                    "SANCTUM // CAPUT {}  ·  {} [{}×{}]",
+                    rom,
+                    st.win_class.to_uppercase(),
+                    st.win_w,
+                    st.win_h
+                )
+            } else {
+                format!("SOLVE ET COAGULA // CAPUT {} · {}HZ", rom, st.mon_hz)
+            };
+            draw_text(cr, 24.0, 14.2, &ltxt, 0.94, 0.85, 0.58, 0.95, 9.1, true, true);
+
+            // Right altar slab: alchemical sulfur / aether / ignis telemetry
+            cr.set_source_rgba(0.04, 0.02, 0.025, 0.90);
+            cr.move_to(w, h - 1.0);
+            cr.line_to(w, 1.5);
+            cr.line_to(w - wing_w + 12.0, 1.5);
+            cr.line_to(w - wing_w, h - 1.0);
+            cr.close_path();
+            let _ = cr.fill();
+
+            cr.set_source_rgba(0.90, 0.13, 0.21, 0.78);
+            cr.set_line_width(1.1);
+            cr.move_to(w - wing_w, h - 1.0);
+            cr.line_to(w - wing_w + 12.0, 1.5);
+            let _ = cr.stroke();
+
+            cr.set_source_rgba(0.83, 0.69, 0.22, 0.88);
+            cr.set_line_width(1.25);
+            cr.move_to(w - wing_w + 12.0, 1.5);
+            cr.line_to(w, 1.5);
+            let _ = cr.stroke();
+
+            let t_str = st.temp_c.map(|t| format!("{t:.0}°C")).unwrap_or_else(|| "—".into());
+            let rtxt = format!(
+                "SULFUR {:02.0}%  ·  AETHER {:.1}G  ·  IGNIS {}",
+                st.cpu_pct, st.ram_used_g, t_str
+            );
+            cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
+            cr.set_font_size(9.1);
+            if let Ok(ext) = cr.text_extents(&rtxt) {
+                draw_text(cr, w - ext.width() - 12.0, 14.2, &rtxt, 0.92, 0.78, 0.36, 0.95, 9.1, true, true);
+            }
+        }
     }
 }
 
@@ -901,7 +1092,7 @@ fn build_ui(app: &Application, mode: HudMode) {
             area.set_content_height(19);
             area.set_hexpand(true);
         }
-        HudMode::Retro | HudMode::Crimson => {
+        HudMode::Retro | HudMode::Crimson | HudMode::Portal | HudMode::Baphomet => {
             window.set_layer(Layer::Top);
             window.set_anchor(Edge::Bottom, true);
             window.set_anchor(Edge::Left, true);
@@ -1006,7 +1197,7 @@ fn build_ui(app: &Application, mode: HudMode) {
     }
 
     // Periodic lightweight system metric ticker for telemetry-bearing HUDs
-    if matches!(mode, HudMode::Cyberpunk | HudMode::Retro | HudMode::Crimson | HudMode::Stealth | HudMode::Zen) {
+    if matches!(mode, HudMode::Cyberpunk | HudMode::Retro | HudMode::Crimson | HudMode::Stealth | HudMode::Zen | HudMode::Portal | HudMode::Baphomet) {
         let prev_ref = Rc::new(RefCell::new(prev_cpu));
         let st_tick = Rc::clone(&state);
         let da_tick = area.clone();
@@ -1091,6 +1282,41 @@ fn run_watch(mode_str: &str) -> i32 {
                     format!("Temperatura CPU: {}\nCarga: {:.0}% · RAM {:.1}G", t, s.cpu_pct, s.ram_used_g),
                 )
             }
+            "portal" => {
+                let t = s.temp_c.map(|v| format!("{v:.0}°C")).unwrap_or_else(|| "—".into());
+                let txt = if s.has_win && !s.fullscreen {
+                    format!("C-137::{} [{}×{}]", s.win_class.to_uppercase(), s.win_w, s.win_h)
+                } else {
+                    format!("C-137::DIM C{:02} · {}", s.active_ws.max(1), t)
+                };
+                (
+                    txt,
+                    format!(
+                        "Portal Gun C-137 · Dimensão C{:02}\nReator: {} · CPU {:.0}% · Plasma {:.1}/{:.0} GiB",
+                        s.active_ws.max(1),
+                        t,
+                        s.cpu_pct,
+                        s.ram_used_g,
+                        s.ram_total_g
+                    ),
+                )
+            }
+            "baphomet" => {
+                let t = s.temp_c.map(|v| format!("{v:.0}°C")).unwrap_or_else(|| "—".into());
+                let rom = roman_ws(s.active_ws.max(1));
+                let txt = if s.has_win && !s.fullscreen {
+                    format!("COAGULA::{} [{}×{}]", s.win_class.to_uppercase(), s.win_w, s.win_h)
+                } else {
+                    format!("SOLVE::CAPUT {} · {}", rom, t)
+                };
+                (
+                    txt,
+                    format!(
+                        "Sanctum Hermeticum · Caput {}\nIgnis: {} · Sulfur {:.0}% · Aether {:.1}/{:.0} GiB",
+                        rom, t, s.cpu_pct, s.ram_used_g, s.ram_total_g
+                    ),
+                )
+            }
             _ => {
                 let t = if s.has_win && !s.fullscreen {
                     format!("// {} · {}×{}", s.win_class.to_uppercase(), s.win_w, s.win_h)
@@ -1141,7 +1367,7 @@ fn run_watch(mode_str: &str) -> i32 {
 fn main() -> glib::ExitCode {
     let args: Vec<String> = env::args().collect();
     if args.iter().any(|a| a == "--help" || a == "-h") {
-        println!("soberano-theme-hud-rs [--hud <cyberpunk|swiss|retro|crimson|stealth|zen|aurora>] [--watch <cyber|retro|eclipse>]");
+        println!("soberano-theme-hud-rs [--hud <cyberpunk|swiss|retro|crimson|stealth|zen|aurora|portal|baphomet>] [--watch <cyber|retro|eclipse|portal|baphomet>]");
         return glib::ExitCode::SUCCESS;
     }
 

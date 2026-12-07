@@ -25,7 +25,7 @@ const NOTIFY_MIN_GAP: Duration = Duration::from_millis(250);
 const DEFAULT_DEBOUNCE_MS: u64 = 110;
 const MAX_LOG_BYTES: u64 = 256_000;
 
-const FALLBACK_SLUGS: [&str; 16] = [
+const FALLBACK_SLUGS: [&str; 18] = [
     "nordic-slate",
     "cyberpunk-glow",
     "catppuccin-velvet",
@@ -42,6 +42,8 @@ const FALLBACK_SLUGS: [&str; 16] = [
     "macos-dock",
     "stealth-dark",
     "blueprint-cyanotype",
+    "portal-c137",
+    "baphomet-sigil",
 ];
 
 #[derive(Clone)]

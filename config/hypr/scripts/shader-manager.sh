@@ -46,6 +46,8 @@ apply_shader() {
         eclipse-corona) title="Eclipse Corona (Retícula Carmesim)" ;;
         swiss-grid) title="Swiss Grid (Marcas de Corte)" ;;
         stealth-noir) title="Stealth Noir (Noir Tático)" ;;
+        portal-c137) title="Portal C-137 (Lente Interdimensional)" ;;
+        baphomet-sigil) title="Baphomet Sigil (Grimório & Ouro Alquímico)" ;;
         *) title="$shader_name" ;;
     esac
 }
@@ -86,9 +88,9 @@ toggle_last() {
 show_menu() {
     local current=$(cat "$STATE_FILE" 2>/dev/null || echo "off")
     
-    local options="󰌪 Desativar (Off)\n󰏘 Vibrance Pop (Cores Vivas & Contraste)\n󰖔 Modo Noturno (Filtro Luz Azul 3600K)\n󰢩 Cyberpunk Neon (Chroma & Retícula)\n󰑋 Retro CRT (Scanlines & Distorção)\n󰄄 Cinema Monocromático (Black & White)\n󰔎 Soft Dream Glow (Bloom Suave)\n󰕮 Blueprint (Moldura Técnica de Prancha)\n󱗿 Washi Zen (Fibra & Borda Sumi)\n󰜗 Frost Lens (Lente Glacial)\n󰃜 Eclipse Corona (Retícula Carmesim)\n󰗆 Swiss Grid (Marcas de Corte Editorial)\n󰯈 Stealth Noir (Noir Tático)"
+    local options="󰌪 Desativar (Off)\n󰏘 Vibrance Pop (Cores Vivas & Contraste)\n󰖔 Modo Noturno (Filtro Luz Azul 3600K)\n󰢩 Cyberpunk Neon (Chroma & Retícula)\n󰑋 Retro CRT (Scanlines & Distorção)\n󰄄 Cinema Monocromático (Black & White)\n󰔎 Soft Dream Glow (Bloom Suave)\n󰕮 Blueprint (Moldura Técnica de Prancha)\n󱗿 Washi Zen (Fibra & Borda Sumi)\n󰜗 Frost Lens (Lente Glacial)\n󰃜 Eclipse Corona (Retícula Carmesim)\n󰗆 Swiss Grid (Marcas de Corte Editorial)\n󰯈 Stealth Noir (Noir Tático)\n🌀 Portal C-137 (Lente Interdimensional)\n⛧ Baphomet Sigil (Grimório & Ouro Alquímico)"
 
-    local choice=$(echo -e "$options" | fuzzel --dmenu -p "󰌪 Shaders GLSL [$current] ❯ " -w 58 -l 14)
+    local choice=$(echo -e "$options" | fuzzel --dmenu -p "󰌪 Shaders GLSL [$current] ❯ " -w 58 -l 16)
 
     case "$choice" in
         *"Desativar"*) apply_shader "off" ;;
@@ -104,11 +106,13 @@ show_menu() {
         *"Eclipse Corona"*) apply_shader "eclipse-corona" ;;
         *"Swiss Grid"*) apply_shader "swiss-grid" ;;
         *"Stealth Noir"*) apply_shader "stealth-noir" ;;
+        *"Portal C-137"*) apply_shader "portal-c137" ;;
+        *"Baphomet Sigil"*) apply_shader "baphomet-sigil" ;;
     esac
 }
 
 case "$1" in
-    vibrance|night-warm|crt-retro|cyberpunk|monochrome|soft-bloom|blueprint|washi-zen|frost-lens|eclipse-corona|swiss-grid|stealth-noir|off)
+    vibrance|night-warm|crt-retro|cyberpunk|monochrome|soft-bloom|blueprint|washi-zen|frost-lens|eclipse-corona|swiss-grid|stealth-noir|portal-c137|baphomet-sigil|off)
         apply_shader "$1"
         ;;
     toggle|toggle-last)
@@ -124,6 +128,6 @@ case "$1" in
         show_menu
         ;;
     *)
-        echo "Uso: $0 [vibrance|night-warm|crt-retro|cyberpunk|monochrome|soft-bloom|blueprint|washi-zen|frost-lens|eclipse-corona|swiss-grid|stealth-noir|off|toggle|toggle-vibrance|toggle-night|menu]"
+        echo "Uso: $0 [vibrance|night-warm|crt-retro|cyberpunk|monochrome|soft-bloom|blueprint|washi-zen|frost-lens|eclipse-corona|swiss-grid|stealth-noir|portal-c137|baphomet-sigil|off|toggle|toggle-vibrance|toggle-night|menu]"
         ;;
 esac

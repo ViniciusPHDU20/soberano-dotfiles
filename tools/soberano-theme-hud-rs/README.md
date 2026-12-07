@@ -10,6 +10,8 @@ Modos `--hud <modo>`:
 - `stealth` — Retículas mínimas monocromáticas e leitura de coordenadas sem desfoque
 - `zen` — Carimbo *Hanko* flutuante no canto do papel de parede (`Layer::Bottom`, sem reserva de espaço)
 - `aurora` — Fita espectral inferior integrada ao papel de parede (`Layer::Bottom`, sem reserva de espaço)
+- `portal` — Cápsulas chanfradas inferiores da Portal Gun C-137 (vórtice dimensional + fluido quântico e telemetria)
+- `baphomet` — Lajes herméticas inferiores de obsidiana e ouro alquímico (`SOLVE ET COAGULA`, pentagrama invertido e `CAPUT I..IX`)
 
 Modo `--watch <modo>` emite stream JSON via socket2 do Hyprland para módulos customizados do Wayle.
 

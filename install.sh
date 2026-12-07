@@ -472,6 +472,8 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
         "17" "Tactical Cyber-Blocks (4 Ilhas Quadradas • 0px Sharp)" "off"
         "18" "Cockpit Split Dual-Surface (Topo e Base • 4 Blocos)" "off"
         "19" "Drafting Title-Block (Carimbo Técnico Inferior • 0px CAD)" "off"
+        "20" "Portal C-137 Lab Capsules (Cápsulas C1..C9 + Portal Gun HUD)" "off"
+        "21" "Occult Sanctum Grimoire (Altar Romano I..IX + Ouro Alquímico)" "off"
     )
 
     CHOSEN_PRESET=$(dialog --colors \
@@ -1125,7 +1127,7 @@ if [ "$DRY_RUN" != true ] && command -v wayle >/dev/null 2>&1; then
     wayle icons sync >/dev/null 2>&1 || true
 fi
 
-# 11d. Gerar pacotes duais (Hyprcursor + Xcursor) dos 16 temas e aplicar cursor ativo
+# 11d. Gerar pacotes duais (Hyprcursor + Xcursor) dos 18 temas e aplicar cursor ativo
 if [ "$DRY_RUN" != true ] && [ -x "$DOTFILES_DIR/scripts/soberano-cursors-gen-rs" ]; then
     info "Gerando cursores vetoriais por tema (Hyprcursor + Xcursor)..."
     "$DOTFILES_DIR/scripts/soberano-cursors-gen-rs" --all --restore --quiet >/dev/null 2>&1 || true

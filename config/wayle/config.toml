@@ -2,67 +2,65 @@
 tearing-mode = false
 
 [bar]
-scale = 0.95
+scale = 0.93
 location = "top"
 exclusive = true
-inset-edge = 0.4
-inset-ends = 0.5
-padding = 0.2
-padding-ends = 0.3
-module-gap = 0.65
+inset-edge = 0.36
+inset-ends = 0.48
+padding = 0.14
+padding-ends = 0.24
+module-gap = 0.44
 bg = "transparent"
 background-opacity = 0
 border-location = "none"
 border-width = 0
-border-color = "border-accent"
+border-color = "border-subtle"
 rounding = "none"
-button-variant = "block-prefix"
+button-variant = "basic"
 button-opacity = 100
 button-bg-opacity = 90
-button-icon-size = 1.0
-button-icon-padding = 0.55
-button-label-size = 0.95
+button-icon-size = 0.96
+button-icon-padding = 0.45
+button-label-size = 0.89
 button-label-weight = "semibold"
-button-label-padding = 0.75
-button-rounding = "full"
+button-label-padding = 0.52
+button-rounding = "none"
 button-gap = 0.75
 button-border-location = "none"
 button-border-width = 0
-button-group-padding = 0.2
-button-group-module-gap = 0.3
-button-group-background = "bg-elevated"
-button-group-opacity = 90
-button-group-rounding = "full"
+button-group-padding = 0.18
+button-group-module-gap = 0.26
+button-group-background = "bg-surface"
+button-group-opacity = 94
+button-group-rounding = "sm"
 button-group-border-location = "all"
 dropdown-shadow = true
 dropdown-opacity = 96
 dropdown-autohide = true
 
 shadow = "none"
-button-group-border-color = "border-subtle"
+button-group-border-color = "border-accent"
 button-group-border-width = 1
 [[bar.layout]]
 monitor = "*"
 show = true
-left = ["dashboard", "hyprland-workspaces", "window-title"]
-center = ["clock", "media", "cava"]
+left = [
+    { name = "sanctum-arcana", modules = [{ module = "dashboard", class = "baphomet-emblem" }, "hyprland-workspaces"] },
+    { name = "sanctum-vessel", modules = [{ module = "custom-baphomet", class = "baphomet-sigil" }, "window-title"] }
+]
+center = [
+    { name = "sanctum-horologium", modules = ["clock"] }
+]
 right = [
-    { name = "hardware", modules = ["cpu", "ram", "storage"] },
-    "weather",
-    "volume",
-    "microphone",
-    "network",
-    "custom-updates",
-    "systray",
-    "notifications"
+    { name = "sanctum-athanor", modules = ["cpu", "ram", "volume", "network", "custom-updates", "systray", "notifications"] }
 ]
 [styling]
 scale = 1.0
-rounding = "lg"
+rounding = "sm"
 theme-provider = "matugen"
 theming-monitor = "DP-2"
-matugen-scheme = "content"
-matugen-contrast = 0.05
+matugen-scheme = "fidelity"
+matugen-contrast = 0.18
 matugen-source-color = 0
 matugen-light = false
 [styling.palette]
@@ -89,7 +87,7 @@ cycling-interval-mins = 30
 
 [[wallpaper.monitors]]
 name = "*"
-wallpaper = "/home/viniciusphdu/dotfiles/wallpapers/Fog-Forest-Everforest.webp"
+wallpaper = "/home/viniciusphdu/dotfiles/wallpapers/Baphomet-Sanctum.webp"
 fit-mode = "fill"
 
 [osd]
@@ -101,7 +99,7 @@ margin = 120.0
 border = true
 
 [modules.dashboard]
-icon-override = "cm-theme-everforest-symbolic"
+icon-override = "cm-theme-baphomet-symbolic"
 border-show = false
 icon-color = "auto"
 icon-bg-color = "accent"
@@ -119,16 +117,16 @@ show-special = false
 numbering = "absolute"
 display-mode = "label"
 urgent-show = true
-app-icons-show = true
-active-indicator = "background"
-workspace-map = {}
+app-icons-show = false
+active-indicator = "underline"
+workspace-map = { 1 = { label = "I" }, 2 = { label = "II" }, 3 = { label = "III" }, 4 = { label = "IV" }, 5 = { label = "V" }, 6 = { label = "VI" }, 7 = { label = "VII" }, 8 = { label = "VIII" }, 9 = { label = "IX" } }
 [modules.window-title]
 format = "{{ title }}"
 label-max-length = 40
 icon-show = true
 
 [modules.clock]
-format = "%H:%M  •  %a %d %b"
+format = "%H:%M:%S  ·  SOLVE ET COAGULA"
 icon-name = "cm-mod-clock-symbolic"
 icon-show = true
 icon-color = "auto"
@@ -148,7 +146,7 @@ icon-type = "application-mapped"
 bars = 12
 framerate = 30
 style = "bars"
-bar-width = 3
+bar-width = 2
 bar-gap = 2
 low-cutoff = 50
 high-cutoff = 10000
@@ -222,7 +220,7 @@ wired-connected-icon = "cm-mod-wired-symbolic"
 wired-acquiring-icon = "cm-mod-wired-acquiring-symbolic"
 wired-disconnected-icon = "cm-mod-wired-disconnected-symbolic"
 icon-show = true
-label-show = true
+label-show = false
 icon-color = "auto"
 icon-bg-color = "accent"
 label-color = "accent"
@@ -322,5 +320,33 @@ icon-color = "accent"
 icon-bg-color = "transparent"
 label-color = "accent"
 left-click = "bash -c '$HOME/dotfiles/scripts/soberano-hardware-menu-rs'"
+
+[[modules.custom]]
+id = "portal"
+command = "$HOME/dotfiles/scripts/soberano-theme-hud-rs --watch portal"
+mode = "watch"
+restart-policy = "on-failure"
+format = "{{ text }}"
+tooltip-format = "{{ tooltip }}"
+icon-name = "cm-mod-portal-symbolic"
+icon-color = "accent"
+icon-bg-color = "transparent"
+label-color = "accent"
+left-click = "bash -c '$HOME/dotfiles/scripts/soberano-overview.sh'"
+right-click = "bash -c '$HOME/dotfiles/scripts/soberano-hardware-menu-rs'"
+
+[[modules.custom]]
+id = "baphomet"
+command = "$HOME/dotfiles/scripts/soberano-theme-hud-rs --watch baphomet"
+mode = "watch"
+restart-policy = "on-failure"
+format = "{{ text }}"
+tooltip-format = "{{ tooltip }}"
+icon-name = "cm-mod-baphomet-symbolic"
+icon-color = "accent"
+icon-bg-color = "transparent"
+label-color = "accent"
+left-click = "bash -c '$HOME/dotfiles/scripts/soberano-overview.sh'"
+right-click = "bash -c '$HOME/dotfiles/scripts/soberano-hardware-menu-rs'"
 
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Soberano Interactive Sound Pack Generator
-# Builds a 10-event sound set for each of the 16 theme bundles.
+# Builds a 10-event sound set for each of the 18 theme bundles.
 #
 # Identity comes from the instrument, not from a filter. Each theme declares its
 # own harmonic ratios, envelope and tone — a temple bell and a marimba differ
@@ -65,6 +65,8 @@ THEMES=(
 "macos-dock|sine|2.00|1.50|0.004|0.70|1.60|6000|220|0|8|494"
 "stealth-dark|sine|1.00|2.00|0.006|1.20|1.80|1800|50|8|28|147"
 "blueprint-cyanotype|triangle|2.76|4.14|0.001|0.62|1.85|11000|420|0|4|587"
+"portal-c137|sawtooth|1.62|2.41|0.002|0.82|2.30|9600|240|16|24|370"
+"baphomet-sigil|sine|1.41|2.00|0.004|1.35|1.80|4200|80|12|38|147"
 )
 
 hz() { awk -v b="$1" -v r="$2" 'BEGIN{printf "%d", b*r}'; }

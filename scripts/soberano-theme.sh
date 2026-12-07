@@ -94,6 +94,8 @@ declare -a themes=(
     "14 — macOS Dock          (Dock Cápsula Base • Vibrant       • Bouncy-Spring)"
     "15 — Stealth Dark        (Wings P&B + HUD   • Neutral       • Stealth-Noir)"
     "16 — Blueprint Cyanotype (Carimbo Prancha   • Vibrant       • Plotter-Draft)"
+    "17 — Portal C-137        (Cápsulas Lab C137 • Vibrant       • Portal-Warp)"
+    "18 — Baphomet Sigil      (Altar Hermético   • Fidelity      • Ritual-Flame)"
 )
 
 options=()
@@ -110,13 +112,13 @@ if [[ $# -ge 1 && -n "$1" ]]; then
     chosen="$1"
 else
     if command -v fuzzel >/dev/null 2>&1 && [ -n "${WAYLAND_DISPLAY:-}" ]; then
-        chosen=$(printf '%s\n' "${options[@]}" | fuzzel --dmenu -p "󰏘 Tema Soberano ❯ " -w 82 -l 16 || true)
+        chosen=$(printf '%s\n' "${options[@]}" | fuzzel --dmenu -p "󰏘 Tema Soberano ❯ " -w 82 -l 18 || true)
     else
         printf "Selecione o Tema Soberano:\n"
         for entry in "${themes[@]}"; do
             printf " [%s] %s\n" "${entry%% *}" "${entry#*— }"
         done
-        read -rp "Opção [1-16]: " chosen
+        read -rp "Opção [1-18]: " chosen
     fi
 fi
 [ -z "$chosen" ] && exit 0
@@ -124,8 +126,8 @@ fi
 clean=$(echo "$chosen" | sed 's/^👉 //; s/^   //')
 id="${clean%% *}"
 
-# Text name fallbacks only when no valid numeric prefix [1..16] was parsed
-if ! [[ "$id" =~ ^[0-9]+$ ]] || [ "$id" -lt 1 ] || [ "$id" -gt 16 ]; then
+# Text name fallbacks only when no valid numeric prefix [1..18] was parsed
+if ! [[ "$id" =~ ^[0-9]+$ ]] || [ "$id" -lt 1 ] || [ "$id" -gt 18 ]; then
     case "$(echo "$chosen" | tr '[:upper:]' '[:lower:]')" in
         *nordic*)                        id="1"  ;;
         *cyberpunk*)                     id="2"  ;;
@@ -143,6 +145,8 @@ if ! [[ "$id" =~ ^[0-9]+$ ]] || [ "$id" -lt 1 ] || [ "$id" -gt 16 ]; then
         *macos*|*dock*)                  id="14" ;;
         *stealth*|*wings*)               id="15" ;;
         *blueprint*|*cyanotype*|*prancha*) id="16" ;;
+        *portal*|*rick*|*morty*|*c137*|*c-137*) id="17" ;;
+        *baphomet*|*sigil*|*occult*|*sanctum*|*altar*) id="18" ;;
     esac
 fi
 
@@ -328,6 +332,28 @@ case "$id" in
         SHADER="blueprint"
         ICON_THEME="Tela-blue-dark"
         ;;
+    17) # Portal C-137 — Garagem Interdimensional + Cápsulas C1..C9 + Portal Gun HUD (Preset 20)
+        THEME_NAME="Portal C-137"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Portal-C137-Lab.webp"
+        WAYLE_PRESET="20"
+        MATUGEN_SCHEME="vibrant"
+        MATUGEN_CONTRAST="0.18"
+        ANIM_PROFILE="7. Portal-Warp"
+        KITTY_OPACITY="0.86"
+        SHADER="portal-c137"
+        ICON_THEME="Tela-green-dark"
+        ;;
+    18) # Baphomet Sigil — Santuário Hermético + Altar Romano I..IX + Ouro & Brasa (Preset 21)
+        THEME_NAME="Baphomet Sigil"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Baphomet-Sanctum.webp"
+        WAYLE_PRESET="21"
+        MATUGEN_SCHEME="fidelity"
+        MATUGEN_CONTRAST="0.18"
+        ANIM_PROFILE="8. Ritual-Flame"
+        KITTY_OPACITY="0.90"
+        SHADER="baphomet-sigil"
+        ICON_THEME="Tela-red-dark"
+        ;;
     *)
         echo "Opção inválida: $id" >&2
         exit 1
@@ -340,6 +366,7 @@ declare -a sound_slugs=(
     "everforest-mist" "crimson-eclipse" "aurora-soundstage" "tokyo-sakura"
     "glassmorphism-frost" "rog-cyber-hud" "swiss-editorial" "retro-terminal"
     "archipelago-float" "macos-dock" "stealth-dark" "blueprint-cyanotype"
+    "portal-c137" "baphomet-sigil"
 )
 SOUND_THEME="${sound_slugs[$((id - 1))]}"
 
@@ -350,7 +377,7 @@ declare -a dash_icons=(
     "cm-theme-aurora-symbolic" "cm-theme-sakura-symbolic" "cm-theme-frost-symbolic"
     "cm-theme-rog-symbolic" "cm-theme-swiss-symbolic" "cm-theme-retro-symbolic"
     "cm-theme-archipelago-symbolic" "cm-theme-macos-symbolic" "cm-theme-stealth-symbolic"
-    "cm-theme-blueprint-symbolic"
+    "cm-theme-blueprint-symbolic" "cm-theme-portal-symbolic" "cm-theme-baphomet-symbolic"
 )
 DASH_ICON="${dash_icons[$((id - 1))]}"
 
@@ -370,6 +397,7 @@ CURSOR_NAMES=(
     "Soberano-Everforest" "Soberano-Eclipse" "Soberano-Aurora" "Soberano-Sakura"
     "Soberano-Frost" "Soberano-ROG" "Soberano-Swiss" "Soberano-Retro"
     "Soberano-Archipelago" "Soberano-macOS" "Soberano-Stealth" "Soberano-Blueprint"
+    "Soberano-Portal" "Soberano-Baphomet"
 )
 CURSOR_THEME="${CURSOR_NAMES[$id]:-Soberano-Everforest}"
 if [ -x "$DOTFILES_DIR/scripts/soberano-cursors-gen-rs" ]; then
@@ -437,7 +465,8 @@ BAR_NAMES=(
     "Wings HUD"      "Island Capsule" "Ilhas Float"  "CAVA Audiofilo"
     "Vidro Fosco"    "Zen Mínimo"     "Vertical"     "ROG Telemetry"
     "Notch"          "Swiss Bottom"   "Retro Synth"  "Archipelago"
-    "Blocos Táticos" "Cockpit"        "Drafting Title-Block"
+    "Blocos Táticos" "Cockpit"        "Drafting Title-Block" "Portal C-137"
+    "Altar Hermético"
 )
 BAR_LABEL="${BAR_NAMES[$WAYLE_PRESET]:-Preset $WAYLE_PRESET}"
 

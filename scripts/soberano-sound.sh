@@ -96,7 +96,8 @@ if [ -z "$theme" ]; then
     fallback_slugs=(nordic-slate cyberpunk-glow catppuccin-velvet japanese-minimalist
                     everforest-mist crimson-eclipse aurora-soundstage tokyo-sakura
                     glassmorphism-frost rog-cyber-hud swiss-editorial retro-terminal
-                    archipelago-float macos-dock stealth-dark blueprint-cyanotype)
+                    archipelago-float macos-dock stealth-dark blueprint-cyanotype
+                    portal-c137 baphomet-sigil)
     id="$(cat "${CACHE_DIR}/soberano_active_theme.txt" 2>/dev/null || echo 1)"
     case "$id" in ''|*[!0-9]*) id=1 ;; esac
     if [ "$id" -lt 1 ] || [ "$id" -gt "${#fallback_slugs[@]}" ]; then id=1; fi

@@ -27,7 +27,7 @@ for p in "$ANIMS_DIR"/*.lua; do
     fi
 done
 
-chosen=$(printf '%s\n' "${options[@]}" | fuzzel --dmenu -p "󰑮 Animações ❯ " -w 42 -l 6 || true)
+chosen=$(printf '%s\n' "${options[@]}" | fuzzel --dmenu -p "󰑮 Animações ❯ " -w 42 -l "${#options[@]}" || true)
 [ -z "$chosen" ] && exit 0
 
 clean_name=$(echo "$chosen" | sed 's/^👉 //; s/^   //')

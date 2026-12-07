@@ -16,6 +16,8 @@ pub enum PointerStyle {
     Macos,
     Stealth,
     Blueprint,
+    Portal,
+    Baphomet,
 }
 
 #[derive(Clone, Copy)]
@@ -262,6 +264,34 @@ pub const THEMES: &[CursorSpec] = &[
         accent2: "#38bdf8",
         shadow_tint: "#02040a",
         danger: "#ff4d6d",
+    },
+    CursorSpec {
+        key: "portal",
+        theme_name: "Soberano-Portal",
+        description: "Portal C-137 radioactive green plasma emitter & dimensional vortex cursors",
+        pointer_style: PointerStyle::Portal,
+        angular: false,
+        fill: "#061509",
+        fill2: "#0f3116",
+        stroke: "#39ff14",
+        accent: "#c8ff3d",
+        accent2: "#00f5d4",
+        shadow_tint: "#010804",
+        danger: "#ff3b6b",
+    },
+    CursorSpec {
+        key: "baphomet",
+        theme_name: "Soberano-Baphomet",
+        description: "Baphomet Sigil obsidian ritual athame dagger with alchemical gold & crimson ember",
+        pointer_style: PointerStyle::Baphomet,
+        angular: true,
+        fill: "#090506",
+        fill2: "#1d0a0f",
+        stroke: "#d4af37",
+        accent: "#ff243c",
+        accent2: "#f6e27f",
+        shadow_tint: "#030102",
+        danger: "#ff1744",
     },
 ];
 
@@ -564,7 +594,7 @@ pub const SHAPES: &[ShapeDef] = &[
     },
 ];
 
-/// Resolve numeric ID (`1..=16`), lowercase key (`blueprint`), or full theme name (`Soberano-Blueprint`).
+/// Resolve numeric ID (`1..=18`), lowercase key (`blueprint`, `portal`, `baphomet`), or full theme name.
 pub fn resolve_spec(selector: &str) -> Result<&'static CursorSpec, String> {
     let s = selector.trim();
     if let Ok(idx) = s.parse::<usize>() {

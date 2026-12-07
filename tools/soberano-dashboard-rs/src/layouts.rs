@@ -4,10 +4,10 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::cairo_art::{
-    draw_aurora_spectrum_canvas, draw_blueprint_cad_canvas, draw_contour_canvas,
-    draw_corona_orbital_canvas, draw_cyber_deck_canvas, draw_retro_sparkline_canvas,
-    draw_rings_trio_canvas, draw_sakura_canopy_canvas, draw_swiss_poster_pillar,
-    draw_zen_hanko_canvas,
+    draw_aurora_spectrum_canvas, draw_baphomet_sigil_canvas, draw_blueprint_cad_canvas,
+    draw_contour_canvas, draw_corona_orbital_canvas, draw_cyber_deck_canvas,
+    draw_portal_vortex_canvas, draw_retro_sparkline_canvas, draw_rings_trio_canvas,
+    draw_sakura_canopy_canvas, draw_swiss_poster_pillar, draw_zen_hanko_canvas,
 };
 use crate::metrics::LiveTelemetry;
 use crate::widgets::{build_av_card, build_header_row, make_stat_box, DashControls};
@@ -25,6 +25,8 @@ pub enum DashArchetype {
     ZenShoji,
     NordicBotanical,
     BlueprintCAD,
+    PortalLab,
+    OccultSanctum,
 }
 
 #[derive(Clone, Copy)]
@@ -149,6 +151,20 @@ pub fn theme_meta(id: u8) -> ThemeMeta {
             subtitle: "FOLHA SOB-016 // ESCALA 1:1",
             icon_file: "cm-theme-blueprint-symbolic.svg",
             archetype: DashArchetype::BlueprintCAD,
+        },
+        17 => ThemeMeta {
+            id: 17,
+            name: "Portal C-137",
+            subtitle: "LAB GARAGEM // MULTIVERSO C-137",
+            icon_file: "cm-theme-portal-symbolic.svg",
+            archetype: DashArchetype::PortalLab,
+        },
+        18 => ThemeMeta {
+            id: 18,
+            name: "Baphomet Sigil",
+            subtitle: "SOLVE ET COAGULA // SANCTUM XVIII",
+            icon_file: "cm-theme-baphomet-symbolic.svg",
+            archetype: DashArchetype::OccultSanctum,
         },
         _ => ThemeMeta {
             id: 1,
@@ -305,6 +321,30 @@ pub fn build_css(meta: ThemeMeta, colors_css: &str) -> String {
             "'JetBrainsMono Nerd Font', monospace",
             "uppercase",
         ),
+        DashArchetype::PortalLab => (
+            "rgba(6, 18, 9, 0.94)",
+            "rgba(57, 255, 20, 0.78)",
+            2,
+            10,
+            "rgba(12, 34, 17, 0.66)",
+            "rgba(57, 255, 20, 0.34)",
+            8,
+            7,
+            "'JetBrainsMono Nerd Font', monospace",
+            "uppercase",
+        ),
+        DashArchetype::OccultSanctum => (
+            "rgba(10, 6, 8, 0.96)",
+            "rgba(212, 175, 55, 0.80)",
+            2,
+            2,
+            "rgba(20, 10, 13, 0.72)",
+            "rgba(212, 175, 55, 0.34)",
+            2,
+            2,
+            "'JetBrainsMono Nerd Font', monospace",
+            "uppercase",
+        ),
     };
 
     let extra_css = match meta.id {
@@ -409,6 +449,32 @@ pub fn build_css(meta: ThemeMeta, colors_css: &str) -> String {
             outline-offset: -6px;
         }
         .dash-header { border-bottom-style: dashed; }
+        ",
+        17 => "
+        .dash-shell {
+            background-image: radial-gradient(circle at 14% 18%, rgba(57, 255, 20, 0.14), transparent 54%);
+            border-bottom: 3px solid #39ff14;
+            outline: 1px solid rgba(0, 245, 212, 0.28);
+            outline-offset: 2px;
+        }
+        .dash-card { border-left: 2px solid rgba(57, 255, 20, 0.72); }
+        ",
+        18 => "
+        @define-color accent_color #e5c158;
+        @define-color accent_bg_color #b91c2c;
+        @define-color accent_fg_color #0a0506;
+        .dash-shell {
+            background-image: radial-gradient(circle at 15% 18%, rgba(201, 24, 43, 0.16), transparent 56%);
+            border-bottom: 3px solid #c9182b;
+            outline: 1px solid rgba(212, 175, 55, 0.35);
+            outline-offset: -5px;
+        }
+        .dash-subtitle { color: #e5c158; }
+        .dash-theme-pill {
+            border-color: rgba(212, 175, 55, 0.68);
+            color: #f0cf6e;
+        }
+        .dash-card { border-left: 2px solid rgba(212, 175, 55, 0.65); }
         ",
         _ => "",
     };
@@ -1085,6 +1151,54 @@ pub fn compose_dashboard(
             let l = make_section("[ CAMADAS // LANÇADORES ]", &attach_grid(&ctrl.launchers, 2));
             l.set_hexpand(true);
             let r = make_section("[ INSTRUMENTOS // MODO ]", &attach_grid(&ctrl.toggles, 2));
+            r.set_hexpand(true);
+            split.append(&l);
+            split.append(&r);
+            shell.append(&split);
+
+            shell.append(&build_av_card(ctrl, true));
+            shell.append(&attach_power_row(&ctrl.power_btns));
+            hit_regions.push(shell.clone().upcast());
+            (shell, hit_regions, canvases)
+        }
+        DashArchetype::PortalLab => {
+            let shell = GtkBox::new(Orientation::Vertical, 10);
+            shell.add_css_class("dash-shell");
+            shell.set_size_request(568, -1);
+            shell.append(&build_header_row(meta.name, meta.subtitle, ctrl));
+
+            let da = make_canvas(538, 96, telemetry, draw_portal_vortex_canvas);
+            canvases.push(da.clone());
+            shell.append(&da);
+
+            let split = GtkBox::new(Orientation::Horizontal, 8);
+            let l = make_section("[ BANCADA // PORTAIS ]", &attach_grid(&ctrl.launchers, 2));
+            l.set_hexpand(true);
+            let r = make_section("[ REATORES // MODOS ]", &attach_grid(&ctrl.toggles, 2));
+            r.set_hexpand(true);
+            split.append(&l);
+            split.append(&r);
+            shell.append(&split);
+
+            shell.append(&build_av_card(ctrl, true));
+            shell.append(&attach_power_row(&ctrl.power_btns));
+            hit_regions.push(shell.clone().upcast());
+            (shell, hit_regions, canvases)
+        }
+        DashArchetype::OccultSanctum => {
+            let shell = GtkBox::new(Orientation::Vertical, 10);
+            shell.add_css_class("dash-shell");
+            shell.set_size_request(568, -1);
+            shell.append(&build_header_row(meta.name, meta.subtitle, ctrl));
+
+            let da = make_canvas(538, 96, telemetry, draw_baphomet_sigil_canvas);
+            canvases.push(da.clone());
+            shell.append(&da);
+
+            let split = GtkBox::new(Orientation::Horizontal, 8);
+            let l = make_section("[ GRIMÓRIO // PORTAIS ]", &attach_grid(&ctrl.launchers, 2));
+            l.set_hexpand(true);
+            let r = make_section("[ ALTAR // ARCANOS ]", &attach_grid(&ctrl.toggles, 2));
             r.set_hexpand(true);
             split.append(&l);
             split.append(&r);

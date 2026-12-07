@@ -735,3 +735,377 @@ pub fn draw_blueprint_cad_canvas(cr: &cairo::Context, w: i32, h: i32, st: &LiveT
         false,
     );
 }
+
+/// Portal C-137 Interdimensional Vortex & Quantum Fluid Oscilloscope Widget (Theme 17)
+pub fn draw_portal_vortex_canvas(cr: &cairo::Context, w: i32, h: i32, st: &LiveTelemetry) {
+    let w = w as f64;
+    let h = h as f64;
+    let (fr, fg, fb) = st.fg_rgb;
+
+    // Deep garage-lab containment chamber background
+    cr.set_source_rgba(0.024, 0.075, 0.038, 0.84);
+    cr.rectangle(0.5, 0.5, w - 1.0, h - 1.0);
+    let _ = cr.fill();
+
+    // Faint quantum coordinate grid
+    cr.set_source_rgba(0.22, 1.00, 0.08, 0.08);
+    cr.set_line_width(0.75);
+    let mut gx = 18.0;
+    while gx < w {
+        cr.move_to(gx, 1.0);
+        cr.line_to(gx, h - 1.0);
+        gx += 18.0;
+    }
+    let mut gy = 18.0;
+    while gy < h {
+        cr.move_to(1.0, gy);
+        cr.line_to(w - 1.0, gy);
+        gy += 18.0;
+    }
+    let _ = cr.stroke();
+
+    // Outer toxic-lime containment border + cyan corner brackets
+    cr.set_source_rgba(0.22, 1.00, 0.08, 0.72);
+    cr.set_line_width(1.15);
+    cr.rectangle(0.5, 0.5, w - 1.0, h - 1.0);
+    let _ = cr.stroke();
+
+    cr.set_source_rgba(0.00, 0.96, 0.83, 0.85);
+    cr.set_line_width(1.6);
+    for &(cx_b, cy_b, sx, sy) in &[
+        (1.5, 1.5, 1.0, 1.0),
+        (w - 1.5, 1.5, -1.0, 1.0),
+        (1.5, h - 1.5, 1.0, -1.0),
+        (w - 1.5, h - 1.5, -1.0, -1.0),
+    ] {
+        cr.move_to(cx_b, cy_b + sy * 9.0);
+        cr.line_to(cx_b, cy_b);
+        cr.line_to(cx_b + sx * 9.0, cy_b);
+    }
+    let _ = cr.stroke();
+
+    // Left swirling C-137 interdimensional portal vortex
+    let vx = 48.0;
+    let vy = h * 0.50;
+    let rad = cairo::RadialGradient::new(vx, vy, 2.0, vx, vy, 31.0);
+    rad.add_color_stop_rgba(0.0, 0.88, 1.00, 0.35, 0.95);
+    rad.add_color_stop_rgba(0.45, 0.22, 1.00, 0.12, 0.62);
+    rad.add_color_stop_rgba(0.82, 0.03, 0.42, 0.16, 0.30);
+    rad.add_color_stop_rgba(1.0, 0.02, 0.10, 0.04, 0.0);
+    let _ = cr.set_source(&rad);
+    cr.arc(vx, vy, 31.0, 0.0, 2.0 * PI);
+    let _ = cr.fill();
+
+    let phase = (st.cpu_pct * 0.045) + (st.active_ws as f64 * 0.55);
+    for arm in 0..3 {
+        let base_a = phase + (arm as f64) * (2.0 * PI / 3.0);
+        if arm == 2 {
+            cr.set_source_rgba(0.00, 0.96, 0.83, 0.82);
+        } else if arm == 1 {
+            cr.set_source_rgba(0.78, 1.00, 0.24, 0.92);
+        } else {
+            cr.set_source_rgba(0.22, 1.00, 0.08, 0.92);
+        }
+        cr.set_line_width(1.7);
+        for step in 0..=26 {
+            let t = step as f64 / 26.0;
+            let r = 2.5 + t * 25.5;
+            let ang = base_a + t * 4.1;
+            let px = vx + r * ang.cos();
+            let py = vy + r * ang.sin();
+            if step == 0 {
+                cr.move_to(px, py);
+            } else {
+                cr.line_to(px, py);
+            }
+        }
+        let _ = cr.stroke();
+    }
+
+    // Divider line
+    cr.set_source_rgba(0.22, 1.00, 0.08, 0.42);
+    cr.set_line_width(1.0);
+    cr.move_to(94.0, 5.0);
+    cr.line_to(94.0, h - 5.0);
+    let _ = cr.stroke();
+
+    // Right Portal Gun telemetry readout
+    let dim_txt = if st.has_win {
+        format!(
+            "DIM C-137 :: SETOR C{:02}  •  ALVO: {} [{}x{}]",
+            st.active_ws.max(1),
+            st.win_class.to_uppercase(),
+            st.win_w,
+            st.win_h
+        )
+    } else {
+        format!(
+            "DIM C-137 :: SETOR C{:02}  •  GARAGEM {}x{} @ {}HZ",
+            st.active_ws.max(1),
+            st.mon_w,
+            st.mon_h,
+            st.mon_hz
+        )
+    };
+    draw_mono(cr, 106.0, 17.0, &dim_txt, 0.78, 1.00, 0.24, 0.96, 8.8, true);
+
+    draw_mono(cr, 106.0, 38.0, &format!("FLUID {:02.0}%", st.cpu_pct), fr, fg, fb, 0.90, 8.9, true);
+    draw_segmented_meter(
+        cr,
+        176.0,
+        29.0,
+        w - 190.0,
+        8.0,
+        st.cpu_pct / 100.0,
+        18,
+        0.22,
+        1.00,
+        0.08,
+        fr,
+        fg,
+        fb,
+    );
+
+    draw_mono(cr, 106.0, 56.0, &format!("PLASMA {:.1}G", st.ram_used_g), fr, fg, fb, 0.90, 8.9, true);
+    draw_segmented_meter(
+        cr,
+        176.0,
+        47.0,
+        w - 190.0,
+        8.0,
+        st.ram_used_g / st.ram_total_g.max(1.0),
+        18,
+        0.00,
+        0.96,
+        0.83,
+        fr,
+        fg,
+        fb,
+    );
+
+    // Mini wormhole harmonic wave along bottom right
+    let wx0 = 106.0;
+    let ww = 128.0;
+    let wy = h - 13.5;
+    cr.set_source_rgba(0.22, 1.00, 0.08, 0.80);
+    cr.set_line_width(1.25);
+    let amp = 2.4 + (st.cpu_pct / 100.0) * 3.8;
+    for i in 0..=32 {
+        let t = i as f64 / 32.0;
+        let x = wx0 + t * ww;
+        let y = wy + (t * 4.0 * PI + phase).sin() * amp * (1.0 - (2.0 * t - 1.0).powi(2));
+        if i == 0 {
+            cr.move_to(x, y);
+        } else {
+            cr.line_to(x, y);
+        }
+    }
+    let _ = cr.stroke();
+
+    let tmp_txt = st.temp_c.map(|c| format!("{c:.0}°C")).unwrap_or_else(|| "—".into());
+    draw_mono(
+        cr,
+        244.0,
+        h - 10.0,
+        &format!("PORTAL GUN OK // {} // UP {}", tmp_txt, st.uptime),
+        0.00,
+        0.96,
+        0.83,
+        0.86,
+        8.5,
+        true,
+    );
+}
+
+fn roman_numeral(id: i64) -> &'static str {
+    match id {
+        1 => "I",
+        2 => "II",
+        3 => "III",
+        4 => "IV",
+        5 => "V",
+        6 => "VI",
+        7 => "VII",
+        8 => "VIII",
+        9 => "IX",
+        10 => "X",
+        _ => "XVIII",
+    }
+}
+
+/// Baphomet Sigil Hermetic Pentagram & Alchemical Grimoire Widget (Theme 18)
+pub fn draw_baphomet_sigil_canvas(cr: &cairo::Context, w: i32, h: i32, st: &LiveTelemetry) {
+    let w = w as f64;
+    let h = h as f64;
+
+    // Deep obsidian sanctum slab
+    cr.set_source_rgba(0.035, 0.020, 0.024, 0.88);
+    cr.rectangle(0.5, 0.5, w - 1.0, h - 1.0);
+    let _ = cr.fill();
+
+    // Subtle sacred geometry orthographic guidelines
+    cr.set_source_rgba(0.83, 0.69, 0.22, 0.07);
+    cr.set_line_width(0.75);
+    let mut gx = 22.0;
+    while gx < w {
+        cr.move_to(gx, 1.0);
+        cr.line_to(gx, h - 1.0);
+        gx += 22.0;
+    }
+    cr.move_to(1.0, h * 0.5);
+    cr.line_to(w - 1.0, h * 0.5);
+    let _ = cr.stroke();
+
+    // Double grimoire border: antique gold outer + crimson inner hairline
+    cr.set_source_rgba(0.83, 0.69, 0.22, 0.78);
+    cr.set_line_width(1.15);
+    cr.rectangle(0.5, 0.5, w - 1.0, h - 1.0);
+    let _ = cr.stroke();
+
+    cr.set_source_rgba(0.88, 0.12, 0.20, 0.52);
+    cr.set_line_width(0.9);
+    cr.rectangle(3.5, 3.5, w - 7.0, h - 7.0);
+    let _ = cr.stroke();
+
+    // Left Hermetic Inverted Pentagram Seal
+    let sx = 48.0;
+    let sy = h * 0.50;
+    let r_outer = 29.5;
+    let r_inner = 24.5;
+
+    let glow = cairo::RadialGradient::new(sx, sy, 2.0, sx, sy, 31.0);
+    glow.add_color_stop_rgba(0.0, 0.94, 0.16, 0.24, 0.44);
+    glow.add_color_stop_rgba(0.55, 0.83, 0.69, 0.22, 0.18);
+    glow.add_color_stop_rgba(1.0, 0.05, 0.02, 0.03, 0.0);
+    let _ = cr.set_source(&glow);
+    cr.arc(sx, sy, 31.0, 0.0, 2.0 * PI);
+    let _ = cr.fill();
+
+    // Double astrological ring + 12 zodiac ticks
+    cr.set_source_rgba(0.83, 0.69, 0.22, 0.86);
+    cr.set_line_width(1.1);
+    cr.arc(sx, sy, r_outer, 0.0, 2.0 * PI);
+    let _ = cr.stroke();
+    cr.set_source_rgba(0.83, 0.69, 0.22, 0.52);
+    cr.arc(sx, sy, r_inner, 0.0, 2.0 * PI);
+    let _ = cr.stroke();
+
+    for i in 0..12 {
+        let a = (i as f64) * (PI / 6.0);
+        cr.move_to(sx + r_inner * a.cos(), sy + r_inner * a.sin());
+        cr.line_to(sx + r_outer * a.cos(), sy + r_outer * a.sin());
+    }
+    let _ = cr.stroke();
+
+    // Inverted Pentagram (point straight down at +PI/2, star order 0->2->4->1->3->0)
+    let pts: Vec<(f64, f64)> = (0..5)
+        .map(|k| {
+            let a = (PI * 0.5) + (k as f64) * (2.0 * PI / 5.0);
+            (sx + (r_inner - 1.2) * a.cos(), sy + (r_inner - 1.2) * a.sin())
+        })
+        .collect();
+    let order = [0usize, 2, 4, 1, 3, 0];
+    cr.set_source_rgba(0.95, 0.15, 0.23, 0.94);
+    cr.set_line_width(1.55);
+    for (idx, &vi) in order.iter().enumerate() {
+        let (px, py) = pts[vi];
+        if idx == 0 {
+            cr.move_to(px, py);
+        } else {
+            cr.line_to(px, py);
+        }
+    }
+    let _ = cr.stroke();
+
+    cr.set_source_rgba(0.96, 0.84, 0.45, 0.95);
+    for &(px, py) in &pts {
+        cr.arc(px, py, 1.5, 0.0, 2.0 * PI);
+        let _ = cr.fill();
+    }
+
+    // Vertical divider
+    cr.set_source_rgba(0.83, 0.69, 0.22, 0.42);
+    cr.set_line_width(1.0);
+    cr.move_to(94.0, 6.0);
+    cr.line_to(94.0, h - 6.0);
+    let _ = cr.stroke();
+
+    // Right Hermetic Sanctum Telemetry
+    let caput = roman_numeral(st.active_ws.max(1));
+    let hdr_txt = if st.has_win {
+        format!(
+            "ARCANUM XVIII :: CAPUT {}  •  VAS: {} [{}x{}]",
+            caput,
+            st.win_class.to_uppercase(),
+            st.win_w,
+            st.win_h
+        )
+    } else {
+        format!(
+            "ARCANUM XVIII :: CAPUT {}  •  ALTARE {}x{} @ {}HZ",
+            caput, st.mon_w, st.mon_h, st.mon_hz
+        )
+    };
+    draw_mono(cr, 106.0, 17.5, &hdr_txt, 0.94, 0.82, 0.44, 0.96, 8.8, true);
+
+    draw_mono(cr, 106.0, 38.0, &format!("SULFUR {:02.0}%", st.cpu_pct), 0.94, 0.90, 0.84, 0.90, 8.8, true);
+    draw_segmented_meter(
+        cr,
+        182.0,
+        29.0,
+        w - 196.0,
+        8.0,
+        st.cpu_pct / 100.0,
+        18,
+        0.92,
+        0.14,
+        0.22,
+        0.94,
+        0.90,
+        0.84,
+    );
+
+    draw_mono(cr, 106.0, 56.0, &format!("AETHER {:.1}G", st.ram_used_g), 0.94, 0.90, 0.84, 0.90, 8.8, true);
+    draw_segmented_meter(
+        cr,
+        182.0,
+        47.0,
+        w - 196.0,
+        8.0,
+        st.ram_used_g / st.ram_total_g.max(1.0),
+        18,
+        0.85,
+        0.70,
+        0.24,
+        0.94,
+        0.90,
+        0.84,
+    );
+
+    // Five lunar phases row (waxing -> full -> waning) on bottom-left of right pane
+    let ly = h - 13.5;
+    for (idx, lx) in [112.0, 126.0, 140.0, 154.0, 168.0].into_iter().enumerate() {
+        cr.set_source_rgba(0.85, 0.70, 0.24, if idx == 2 { 0.95 } else { 0.55 });
+        cr.set_line_width(1.0);
+        cr.arc(lx, ly, 3.6, 0.0, 2.0 * PI);
+        if idx == 2 {
+            let _ = cr.fill();
+        } else {
+            let _ = cr.stroke();
+        }
+    }
+
+    let tmp_txt = st.temp_c.map(|c| format!("{c:.0}°C")).unwrap_or_else(|| "—".into());
+    draw_mono(
+        cr,
+        184.0,
+        h - 10.0,
+        &format!("SOLVE ET COAGULA  //  IGNIS {}  //  VIGILIA {}", tmp_txt, st.uptime),
+        0.88,
+        0.74,
+        0.34,
+        0.88,
+        8.4,
+        true,
+    );
+}

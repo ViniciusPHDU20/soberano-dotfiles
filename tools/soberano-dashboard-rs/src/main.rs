@@ -32,7 +32,10 @@ fn build_ui(app: &Application, sock_path: PathBuf) {
     let theme_id = read_active_theme_id();
     let preset_id = read_active_preset_id();
     let meta = theme_meta(theme_id);
-    let (colors_css, accent_hex, accent_rgb, fg_rgb) = load_matugen_colors();
+    let (colors_css, mut accent_hex, accent_rgb, fg_rgb) = load_matugen_colors();
+    if theme_id == 18 {
+        accent_hex = "#e5c158".to_string();
+    }
 
     let provider = CssProvider::new();
     provider.load_from_string(&build_css(meta, &colors_css));

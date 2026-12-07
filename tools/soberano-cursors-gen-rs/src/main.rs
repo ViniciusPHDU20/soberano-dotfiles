@@ -18,8 +18,8 @@ fn print_help() {
     println!(
         "soberano-cursors-gen-rs — Gerador nativo de cursores Hyprcursor + Xcursor\n\
          Uso: soberano-cursors-gen-rs [OPÇÕES]\n\
-           --theme <id|nome>   Compila o tema especificado (1..16 ou chave)\n\
-           --all               Compila todos os 16 temas em paralelo\n\
+           --theme <id|nome>   Compila o tema especificado (1..18 ou chave)\n\
+           --all               Compila todos os 18 temas em paralelo\n\
            --apply             Aplica o cursor em runtime (Hyprland/GTK/gsettings)\n\
            --restore           Garante e aplica o cursor do tema salvo ativo\n\
            --size <px>         Tamanho do cursor (padrão: 24)\n\

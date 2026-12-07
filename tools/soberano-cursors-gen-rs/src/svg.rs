@@ -60,6 +60,24 @@ fn pointer_geometry(spec: &CursorSpec, mirror_x: bool) -> (String, String) {
                 ),
             )
         }
+        PointerStyle::Portal => {
+            let base = "M3.5 2.5 C8.6 4.4 14.8 8.8 18.2 12.4 L12.2 13.1 L15.3 19.8 L12.6 21.0 L9.5 14.2 L5.0 18.0 C3.8 13.2 3.4 7.6 3.5 2.5 Z";
+            (
+                format!(r#"<path d="{base}" fill="{sh_c}"/>"#),
+                format!(
+                    r#"<path d="{base}" fill="{fl}" stroke="{st}" stroke-width="1.55" stroke-linejoin="round"/><path d="M4.6 4.4 L15.4 11.8 L10.6 12.4 L5.4 15.8 Z" fill="{f2}"/><path d="M7.0 9.6 A2.3 2.3 0 1 1 9.6 12.0" fill="none" stroke="{a2}" stroke-width="1.15" stroke-linecap="round"/><circle cx="8.2" cy="10.8" r="1.35" fill="{ac}"/>"#
+                ),
+            )
+        }
+        PointerStyle::Baphomet => {
+            let base = "M3.5 2.5 L18.4 12.2 L12.2 12.8 L15.5 20.0 L12.7 21.1 L9.5 14.0 L4.6 18.2 L5.2 12.2 Z";
+            (
+                format!(r#"<path d="{base}" fill="{sh_c}"/>"#),
+                format!(
+                    r#"<path d="{base}" fill="{fl}" stroke="{st}" stroke-width="1.5" stroke-linejoin="miter"/><path d="M4.6 4.2 L15.8 11.8 L10.6 12.3 L5.7 15.8 Z" fill="{f2}"/><path d="M8.4 8.7 L9.8 11.8 L7.0 10.0 L10.2 10.0 L7.4 11.8 Z" fill="none" stroke="{ac}" stroke-width="0.95" stroke-linejoin="miter"/><circle cx="4.8" cy="4.4" r="0.85" fill="{a2}"/>"#
+                ),
+            )
+        }
         PointerStyle::Swiss => {
             let base = "M3.5 2.5 L18.2 12.4 L11.8 13.0 L15.0 19.8 L12.4 20.9 L9.2 14.1 L4.9 17.9 Z";
             (

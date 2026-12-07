@@ -64,9 +64,9 @@ const SHORTCUTS: &[ShortcutDef] = &[
     ShortcutDef {
         category: CategoryId::Rice,
         name: "Temas Soberano",
-        desc: "Alterna entre 16 bundles completos (barra, cores, ícones, som e shader)",
+        desc: "Alterna entre 18 bundles completos (barra, cores, cursores, som e shader)",
         keys: &[("SUPER", "+"), ("CTRL", "+"), ("B", "")],
-        search_tags: "temas bundles completos soberano barra layout cores wallpaper sons",
+        search_tags: "temas bundles completos soberano barra layout cores wallpaper sons cursores portal baphomet",
         requires_live_wallpaper: false,
     },
     ShortcutDef {
@@ -80,17 +80,17 @@ const SHORTCUTS: &[ShortcutDef] = &[
     ShortcutDef {
         category: CategoryId::Rice,
         name: "Perfis de Animação",
-        desc: "Fast, Smooth, Bouncy Spring, Cozy, Instant e Plotter Draft",
+        desc: "Fast, Smooth, Bouncy, Cozy, Instant, Plotter, Portal Warp e Ritual Flame",
         keys: &[("SUPER", "+"), ("ALT", "+"), ("A", "")],
-        search_tags: "animacoes fisica molas bounce fast smooth snappy zero plotter",
+        search_tags: "animacoes fisica molas bounce fast smooth snappy zero plotter portal warp ritual flame",
         requires_live_wallpaper: false,
     },
     ShortcutDef {
         category: CategoryId::Rice,
         name: "Shaders GLSL de Tela",
-        desc: "Pós-processamento visual em tempo real (Night, Vibrance, Blueprint)",
+        desc: "Pós-processamento visual em tempo real (Vibrance, Blueprint, Portal, Baphomet)",
         keys: &[("SUPER", "+"), ("ALT", "+"), ("S", "")],
-        search_tags: "shaders glsl tela noturno vibrance cyberpunk bloom blueprint",
+        search_tags: "shaders glsl tela noturno vibrance cyberpunk bloom blueprint portal c137 baphomet sigil",
         requires_live_wallpaper: false,
     },
     ShortcutDef {

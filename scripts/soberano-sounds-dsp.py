@@ -589,6 +589,63 @@ def synthesize(slug: str, event: str) -> np.ndarray:
             return _lp1(_concat_gaps([_noise_burst(0.012, 1600, 220), _wood_hit(260, 140, 0.05)], 0.015), 1400)
         return _reverb(_lp1(_fm_tone(180, 55, 1.0, 0.4, 0.0, 0.40, 0.004, 5.0), 850), 0.22)
 
+    if slug == "portal-c137":
+        # Portal Gun C-137 quantum chirp + swirling interdimensional plasma shimmer
+        if event == "theme":
+            chirp = _fm_tone(290, 1520, 2.41, 3.2, 0.35, 0.14, 0.002, 4.2)
+            vortex = _shimmer_chord(369.99, [1.0, 1.414, 1.5, 2.0], 0.44, 0.025, 11.0, 0.45)
+            drop = _fm_tone(1240, 440, 1.62, 1.8, 0.2, 0.12, 0.003, 5.5)
+            return _reverb(_mix(_mix(chirp, vortex, 0.05, 0.78), drop, 0.24, 0.55), 0.28, 1.15)
+        if event == "open":
+            return _reverb(_fm_tone(260, 1180, 2.41, 2.6, 0.25, 0.082, 0.002, 5.2), 0.20)
+        if event == "close":
+            return _reverb(_fm_tone(1040, 185, 2.41, 1.9, 0.15, 0.092, 0.002, 5.6), 0.18)
+        if event == "workspace":
+            s1 = _fm_tone(480, 920, 2.14, 1.8, 0.2, 0.044, 0.0015, 6.0)
+            s2 = _fm_tone(720, 1360, 2.14, 1.6, 0.2, 0.052, 0.0015, 5.8)
+            return _reverb(_concat_gaps([s1, s2], 0.014), 0.18)
+        if event == "notify":
+            b1 = _fm_tone(740, 1108.7, 1.62, 1.5, 0.2, 0.085, 0.002, 5.0)
+            b2 = _fm_tone(1108.7, 1480.0, 1.62, 1.3, 0.15, 0.13, 0.002, 4.5)
+            return _reverb(_concat_gaps([b1, b2], 0.022), 0.24)
+        if event == "error":
+            e1 = _fm_tone(310, 155, 2.76, 3.8, 1.2, 0.085, 0.001, 4.5)
+            e2 = _fm_tone(220, 108, 2.76, 4.2, 1.4, 0.115, 0.001, 4.2)
+            return _concat_gaps([e1, e2], 0.025)
+        if event == "volume":
+            return _fm_tone(640, 1080, 2.14, 1.4, 0.1, 0.032, 0.001, 7.5)
+        if event == "mute":
+            return _reverb(_mix(_noise_burst(0.06, 2800, 320, seed=137), _fm_tone(520, 160, 2.41, 2.2, 0.3, 0.075), 0.0, 0.75), 0.16)
+        if event == "shot":
+            return _reverb(_concat_gaps([_noise_burst(0.012, 6800, 1200, seed=137), _fm_tone(620, 1680, 2.14, 2.0, 0.2, 0.065)], 0.012), 0.20)
+        return _reverb(_mix(_fm_tone(960, 240, 2.41, 2.4, 0.2, 0.22, 0.003, 4.8), _shimmer_chord(246.94, [1.0, 1.5], 0.34, 0.02, 8.0, 0.3), 0.05, 0.7), 0.26)
+
+    if slug == "baphomet-sigil":
+        # Liturgical bronze sanctum bell + Diabolus in Musica (tritone sqrt(2)) stone-crypt drone
+        bell_p = [(1.0, 0.95, 2.6), (1.4142, 0.44, 3.8), (2.0, 0.60, 4.8), (2.98, 0.26, 7.5)]
+        if event == "theme":
+            b_low = _modal(146.83, bell_p, 0.62, 0.004)
+            b_tri = _modal(207.65, bell_p, 0.56, 0.006)
+            drone = _shimmer_chord(73.42, [1.0, 1.5, 2.0], 0.66, 0.05, 8.0, 0.35)
+            return _reverb(_mix(_mix(drone, b_low, 0.02, 0.85), b_tri, 0.14, 0.72), 0.38, 1.45)
+        if event == "open":
+            return _reverb(_mix(_modal(220.0, bell_p, 0.14, 0.002), _fm_tone(110, 220, 1.414, 1.4, 0.2, 0.10), 0.0, 0.6), 0.28, 1.2)
+        if event == "close":
+            return _reverb(_mix(_modal(155.56, bell_p, 0.16, 0.002), _fm_tone(220, 98, 1.414, 1.5, 0.2, 0.11), 0.0, 0.65), 0.28, 1.2)
+        if event == "workspace":
+            return _reverb(_concat_gaps([_modal(196.0, bell_p, 0.06, 0.002), _modal(277.18, bell_p, 0.08, 0.002)], 0.016), 0.24)
+        if event == "notify":
+            return _reverb(_mix(_modal(293.66, bell_p, 0.28, 0.003), _modal(415.30, bell_p, 0.34, 0.003), 0.11, 0.82), 0.34, 1.3)
+        if event == "error":
+            return _reverb(_concat_gaps([_fm_tone(130.8, 92.5, 1.414, 2.8, 0.9, 0.10), _fm_tone(98.0, 65.4, 1.414, 3.2, 1.0, 0.14)], 0.028), 0.22)
+        if event == "volume":
+            return _reverb(_modal(329.63, [(1.0, 0.9, 28.0), (1.4142, 0.38, 36.0)], 0.042, 0.0015), 0.16)
+        if event == "mute":
+            return _reverb(_lp1(_mix(_noise_burst(0.07, 1400, 120, seed=18), _fm_tone(164.8, 73.4, 1.414, 1.6, 0.2, 0.09), 0.0, 0.75), 1400), 0.24)
+        if event == "shot":
+            return _reverb(_concat_gaps([_noise_burst(0.014, 3400, 420, seed=18), _modal(440.0, bell_p, 0.13, 0.002)], 0.014), 0.26)
+        return _reverb(_mix(_modal(207.65, bell_p, 0.34, 0.004), _modal(146.83, bell_p, 0.52, 0.004), 0.12, 0.92), 0.36, 1.4)
+
     # Default / 16: blueprint-cyanotype — Drafting pen stroke + crisp steel scale resonance
     bp_partials = [(1.0, 0.9, 20.0), (2.76, 0.45, 28.0), (4.14, 0.22, 36.0)]
     if event == "theme":

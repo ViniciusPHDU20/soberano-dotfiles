@@ -96,7 +96,7 @@ pub fn read_active_theme_id() -> u8 {
     fs::read_to_string(cache_dir().join("soberano_active_theme.txt"))
         .ok()
         .and_then(|s| s.trim().parse::<u8>().ok())
-        .filter(|&n| (1..=16).contains(&n))
+        .filter(|&n| (1..=18).contains(&n))
         .unwrap_or(1)
 }
 
