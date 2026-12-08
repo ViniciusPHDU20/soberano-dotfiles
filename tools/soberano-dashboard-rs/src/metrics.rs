@@ -187,7 +187,23 @@ pub fn spawn_detached(cmd: &str, args: &[&str]) {
     let base_path = env::var("PATH").unwrap_or_else(|_| "/usr/local/bin:/usr/bin:/bin".to_string());
     let enriched_path = format!("{home}/.local/bin:{home}/dotfiles/scripts:{base_path}");
 
-    // Launch via setsid -f so overlays/fuzzel get an independent session cleanly
+    // Escape wayle.service cgroup into a transient user scope so actions that stop or restart
+    // wayle.service (Temas, Barras, Modo Gamer) are never SIGTERM'd mid-execution.
+    let scope_res = Command::new("systemd-run")
+        .args(["--user", "--scope", "--quiet", "--"])
+        .arg(cmd)
+        .args(args)
+        .env("PATH", &enriched_path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn();
+
+    if scope_res.is_ok() {
+        return;
+    }
+
+    // Fallback via setsid -f when user systemd manager is unavailable
     let res = Command::new("setsid")
         .arg("-f")
         .arg(cmd)
