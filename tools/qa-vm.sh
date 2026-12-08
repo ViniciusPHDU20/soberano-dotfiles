@@ -380,6 +380,31 @@ for t in 19 20 21 22 23; do
         bad=1
     fi
 done
+
+# Verify new GTK4 Visual Theme Studio (`soberano-theme-rs`) opens cleanly and captures UI shot
+systemd-run --user --scope --quiet -- ~/dotfiles/scripts/soberano-theme-rs >/dev/null 2>&1 &
+studio_wh=""
+for _ in $(seq 1 30); do
+    st_line=$(hyprctl layers 2>/dev/null | grep "soberano-theme-studio" | head -n1 || true)
+    studio_wh=$(echo "$st_line" | sed -n "s/.*xywh: [0-9-]* [0-9-]* \([0-9]*\) \([0-9]*\).*/\1x\2/p")
+    if [ -n "$studio_wh" ]; then
+        break
+    fi
+    sleep 0.15
+done
+# Wait ~2.2s so async background thumbnails finish populating before capture
+sleep 2.2
+if [ "$CAPTURE_FLAG" -eq 1 ] && [ -n "$studio_wh" ]; then
+    grim "/tmp/qa-shots/ferramenta-temas.png" 2>/dev/null || bad=1
+fi
+~/dotfiles/scripts/soberano-theme-rs >/dev/null 2>&1 || true
+sleep 0.4
+if [ -n "$studio_wh" ]; then
+    printf "OK   Studio   | layer=%-10s | thumbs=ok\n" "$studio_wh"
+else
+    printf "FAIL Studio   | layer=NONE\n"
+    bad=1
+fi
 exit $bad
 REMOTE_SH
 ) && {

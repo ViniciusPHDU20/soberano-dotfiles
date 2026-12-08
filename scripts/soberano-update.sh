@@ -314,6 +314,7 @@ LOCAL_BINARIES=(
     "scripts/soberano-cockpit-bar-rs"
     "scripts/soberano-draft-ruler-rs"
     "scripts/soberano-theme-hud-rs"
+    "scripts/soberano-theme-rs"
     "scripts/soberano-overview-rs"
     "scripts/soberano-soundd-rs"
     "scripts/soberano-keybinds-rs"
