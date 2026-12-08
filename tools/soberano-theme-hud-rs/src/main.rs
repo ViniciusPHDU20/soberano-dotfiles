@@ -1214,31 +1214,35 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
             let _ = cr.fill();
 
             let ltxt = format!("@{:05.1}  ·  UTC {}:{:02}", ch.beats, ch.utc_hm, ch.utc_sec);
-            draw_text(cr, 46.0, 16.5, &ltxt, hi.0, hi.1, hi.2, 0.94, 9.2, true, true);
+            draw_text(cr, 46.0, 18.0, &ltxt, hi.0, hi.1, hi.2, 0.96, 9.4, true, true);
 
             // Center: Engraved Celestial Meridian Ruler (0°..360° with GMST diamond index)
             let rw = (w * 0.34).clamp(180.0, 420.0);
             let rx0 = (w - rw) * 0.5;
-            cr.set_source_rgba(ar, ag, ab, 0.42);
-            cr.set_line_width(0.8);
+            cr.set_source_rgba(ar, ag, ab, 0.48);
+            cr.set_line_width(0.85);
             for i in 0..=36 {
                 let tx = rx0 + (i as f64 / 36.0) * rw;
                 let major = i % 6 == 0;
-                let th = if major { 7.5 } else { 3.5 };
-                cr.move_to(tx, 3.0);
-                cr.line_to(tx, 3.0 + th);
+                let th = if major { 7.0 } else { 3.5 };
+                cr.move_to(tx, 2.5);
+                cr.line_to(tx, 2.5 + th);
             }
             let _ = cr.stroke();
             let gmst_x = rx0 + (ch.gmst_deg / 360.0) * rw;
-            cr.set_source_rgba(ar, ag, ab, 0.95);
+            cr.set_source_rgba(ar, ag, ab, 0.96);
             cr.move_to(gmst_x, 2.0);
-            cr.line_to(gmst_x + 4.5, 9.5);
-            cr.line_to(gmst_x, 15.0);
-            cr.line_to(gmst_x - 4.5, 9.5);
+            cr.line_to(gmst_x + 4.2, 8.2);
+            cr.line_to(gmst_x, 13.0);
+            cr.line_to(gmst_x - 4.2, 8.2);
             cr.close_path();
             let _ = cr.fill();
             let mtxt = format!("GMST {:05.1}°", ch.gmst_deg);
-            draw_text(cr, rx0 + rw * 0.5 - 32.0, 22.0, &mtxt, fr, fg_c, fb, 0.78, 7.8, true, true);
+            cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
+            cr.set_font_size(8.2);
+            if let Ok(ext) = cr.text_extents(&mtxt) {
+                draw_text(cr, rx0 + (rw - ext.width()) * 0.5, 22.0, &mtxt, fr, fg_c, fb, 0.84, 8.2, true, true);
+            }
 
             // Right: Horological Telemetry & Active Focus
             let focus = if st.has_win {
@@ -1248,9 +1252,9 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
             };
             let rtxt = format!("{}  ·  CPU {:02.0}%  ·  MEM {:.1}G", focus, st.cpu_pct, st.ram_used_g);
             cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
-            cr.set_font_size(8.8);
+            cr.set_font_size(9.0);
             if let Ok(ext) = cr.text_extents(&rtxt) {
-                draw_text(cr, w - ext.width() - 22.0, 16.5, &rtxt, fr, fg_c, fb, 0.88, 8.8, true, true);
+                draw_text(cr, w - ext.width() - 22.0, 18.0, &rtxt, fr, fg_c, fb, 0.90, 9.0, true, true);
             }
         }
         HudMode::Sonar => {
@@ -1571,11 +1575,14 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
             cr.rectangle(0.0, 0.0, w, h);
             let _ = cr.fill();
 
-            // 3 interwoven bioluminescent jellyfish/coral filaments spanning width
+            // 3 interwoven bioluminescent jellyfish/coral filaments confined cleanly to central open span
+            let fx0 = 190.0_f64.min(w * 0.20);
+            let fx1 = (w - 220.0).max(w * 0.80);
+            let fspan = (fx1 - fx0).max(160.0);
             let layers = [
-                (1.6, 5.2, 0.0, 2.4, 0.24, (ar, ag, ab)),
-                (2.3, 4.0, 1.4, 1.3, 0.72, (ar, ag, ab)),
-                (3.1, 2.8, 2.7, 0.95, 0.82, hi),
+                (1.6, 5.4, 0.0, 2.6, 0.28, (ar, ag, ab)),
+                (2.3, 4.2, 1.4, 1.4, 0.76, (ar, ag, ab)),
+                (3.1, 3.0, 2.7, 1.0, 0.86, hi),
             ];
             let steps = 96;
             for (harm, amp, ph_off, lw, alpha, (lr, lg, lb)) in layers {
@@ -1583,40 +1590,60 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
                 cr.set_line_width(lw);
                 for i in 0..=steps {
                     let xn = i as f64 / steps as f64;
-                    let px = 18.0 + xn * (w - 36.0);
-                    let py = h * 0.58 + creative_fx::filament_wave(xn, bio.phase + ph_off, harm, amp);
+                    let env = (xn * std::f64::consts::PI).sin().powf(0.65);
+                    let px = fx0 + xn * fspan;
+                    let py = h * 0.56 + creative_fx::filament_wave(xn, bio.phase + ph_off, harm, amp) * env;
                     if i == 0 { cr.move_to(px, py); } else { cr.line_to(px, py); }
                 }
                 let _ = cr.stroke();
             }
 
             // 9 pulsing bioluminescent cellular sector nodes along center reef
-            let n_span = (w * 0.34).clamp(180.0, 380.0);
+            let n_span = (fspan * 0.52).clamp(180.0, 420.0);
             let nx0 = (w - n_span) * 0.5;
             for i in 1..=9 {
                 let xn = (i - 1) as f64 / 8.0;
                 let nx = nx0 + xn * n_span;
-                let ny = h * 0.56 + creative_fx::filament_wave(0.33 + xn * 0.34, bio.phase, 2.3, 4.0);
+                let fxn = ((nx - fx0) / fspan).clamp(0.0, 1.0);
+                let env = (fxn * std::f64::consts::PI).sin().powf(0.65);
+                let ny = h * 0.56 + creative_fx::filament_wave(fxn, bio.phase + 1.4, 2.3, 4.2) * env;
                 let active = st.active_ws == i;
                 let pulse = 0.5 + 0.5 * (bio.phase + i as f64 * 0.7).sin();
                 let halo_r = if active { 8.5 + pulse * 2.5 } else { 4.2 + pulse * 1.2 };
-                cr.set_source_rgba(ar, ag, ab, if active { 0.32 } else { 0.14 });
+                cr.set_source_rgba(ar, ag, ab, if active { 0.34 } else { 0.16 });
                 cr.arc(nx, ny, halo_r, 0.0, std::f64::consts::TAU);
                 let _ = cr.fill();
-                cr.set_source_rgba(hi.0, hi.1, hi.2, if active { 0.98 } else { 0.55 });
+                cr.set_source_rgba(hi.0, hi.1, hi.2, if active { 0.98 } else { 0.58 });
                 cr.arc(nx, ny, if active { 3.2 } else { 1.8 }, 0.0, std::f64::consts::TAU);
                 let _ = cr.fill();
             }
 
-            // Translucent floating bio-telemetry labels on left & right
+            // Translucent organic membrane pill capsules for left & right telemetry labels
             let ltxt = format!("{}  ·  {}m", bio.zone, bio.depth_m);
-            draw_text(cr, 22.0, 17.0, &ltxt, hi.0, hi.1, hi.2, 0.88, 8.6, true, true);
+            cr.set_source_rgba(0.02, 0.05, 0.10, 0.72);
+            cr.rectangle(12.0, 5.0, 158.0, h - 9.0);
+            let _ = cr.fill();
+            cr.set_source_rgba(ar, ag, ab, 0.42);
+            cr.set_line_width(0.9);
+            cr.rectangle(12.0, 5.0, 158.0, h - 9.0);
+            let _ = cr.stroke();
+            draw_text(cr, 22.0, 18.0, &ltxt, hi.0, hi.1, hi.2, 0.94, 8.8, true, true);
+
             let t_s = st.temp_c.map(|t| format!("{t:.0}°C")).unwrap_or_else(|| "—".into());
             let rtxt = format!("{} bpm  ·  {}  ·  CPU {:02.0}%", bio.bpm, t_s, st.cpu_pct);
             cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
-            cr.set_font_size(8.6);
+            cr.set_font_size(8.8);
             if let Ok(ext) = cr.text_extents(&rtxt) {
-                draw_text(cr, w - ext.width() - 22.0, 17.0, &rtxt, fr, fg_c, fb, 0.86, 8.6, true, true);
+                let rw = ext.width() + 20.0;
+                let rx = w - rw - 12.0;
+                cr.set_source_rgba(0.02, 0.05, 0.10, 0.72);
+                cr.rectangle(rx, 5.0, rw, h - 9.0);
+                let _ = cr.fill();
+                cr.set_source_rgba(ar, ag, ab, 0.42);
+                cr.set_line_width(0.9);
+                cr.rectangle(rx, 5.0, rw, h - 9.0);
+                let _ = cr.stroke();
+                draw_text(cr, rx + 10.0, 18.0, &rtxt, fr, fg_c, fb, 0.92, 8.8, true, true);
             }
         }
     }
@@ -1877,7 +1904,7 @@ fn build_ui(app: &Application, mode: HudMode) {
             window.set_margin(Edge::Left, 18);
             window.set_margin(Edge::Right, 18);
             window.auto_exclusive_zone_enable();
-            area.set_content_height(26);
+            area.set_content_height(30);
             area.set_hexpand(true);
         }
         HudMode::Sonar => {

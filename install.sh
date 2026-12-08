@@ -620,8 +620,20 @@ if [ "$REMOVE_CACHYOS_APPS" = true ] && [ ${#CACHYOS_GUI_APPS[@]} -gt 0 ]; then
     sudo pacman -Rns --noconfirm "${CACHYOS_GUI_APPS[@]}" || sudo pacman -R --noconfirm "${CACHYOS_GUI_APPS[@]}" || true
 fi
 
-# 4. Base Packages
-info "[1/6] Sincronizando ferramentas essenciais..."
+# 4. Base Packages & Full Pacman Sync (avoids 404 mirror skew & partial-upgrade ABI breaks on clean Arch installs)
+pacman_install() {
+    sudo pacman -S --needed --noconfirm "$@" || {
+        warn "Pacman retornou erro (possível mirror 404/dessincronizado) — forçando sincronização completa (-Syyu) e tentando novamente..."
+        sudo pacman -Syyu --noconfirm
+        sudo pacman -S --needed --noconfirm "$@"
+    }
+}
+
+info "[1/6] Atualizando base de pacotes e sincronizando ferramentas essenciais..."
+sudo pacman -Syu --noconfirm || {
+    warn "Sincronização inicial falhou — forçando refresh completo dos repositórios (-Syyu)..."
+    sudo pacman -Syyu --noconfirm
+}
 BASE_PKGS=(
     base-devel
     git
@@ -635,7 +647,7 @@ BASE_PKGS=(
 if [ "$BUILD_MODE" = "source" ]; then
     BASE_PKGS+=(devtools rust)
 fi
-sudo pacman -S --needed --noconfirm "${BASE_PKGS[@]}"
+pacman_install "${BASE_PKGS[@]}"
 
 # 4.1 Native Compilation Optimization (makepkg Multi-CPU & Anti-OOM)
 if [ "$INSTALL_OPTIMIZE" = true ]; then
@@ -776,7 +788,7 @@ if [ ${#GPU_PKGS[@]} -gt 0 ]; then
             warn "Pacote de vídeo '$_gp' indisponível nos repositórios atuais — ignorando."
         fi
     done
-    [ ${#VALID_GPU_PKGS[@]} -gt 0 ] && sudo pacman -S --needed --noconfirm "${VALID_GPU_PKGS[@]}"
+    [ ${#VALID_GPU_PKGS[@]} -gt 0 ] && pacman_install "${VALID_GPU_PKGS[@]}"
 fi
 
 # 7. Desktop System Stack (Minimal vs Full)
@@ -884,7 +896,7 @@ if [ "$INSTALL_GREETD" = true ]; then
 fi
 
 # Install dependencies needed before compiling desktop core from source
-sudo pacman -S --needed --noconfirm "${SYSTEM_STACK[@]}"
+pacman_install "${SYSTEM_STACK[@]}"
 
 # 8. AUR & Maximum Native Source Compilation
 info "[5/6] Configurando Wayle Shell e Matugen (${BUILD_MODE})..."

@@ -6,7 +6,7 @@
 # wallpaper-driven Matugen color adaptation before tagging a release.
 #
 # Usage:
-#   tools/qa-vm.sh [--repo PATH] [--base-qcow PATH] [--port 2224] [--static-only]
+#   tools/qa-vm.sh [--repo PATH] [--base-qcow PATH] [--port 2224] [--static-only] [--screenshots DIR]
 # ==============================================================================
 set -euo pipefail
 
@@ -16,6 +16,7 @@ BASE_QCOW="${HOME}/VMs/soberano-test/base-arch.qcow2"
 SSH_PORT="2224"
 STATIC_ONLY=false
 KEEP_VM=false
+SHOTS_DIR=""
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -24,6 +25,7 @@ while [ $# -gt 0 ]; do
         --port)        SSH_PORT="$2"; shift 2 ;;
         --static-only) STATIC_ONLY=true; shift ;;
         --keep-vm)     KEEP_VM=true; shift ;;
+        --screenshots) SHOTS_DIR="$2"; shift 2 ;;
         -h|--help)
             sed -n '2,11p' "$0"
             exit 0
@@ -159,7 +161,7 @@ setsid qemu-system-x86_64 \
     -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:${SSH_PORT}-:22" \
     -device virtio-net-pci,netdev=net0 \
     -device qemu-xhci -device usb-tablet \
-    -device virtio-vga -display none \
+    -device virtio-vga,xres=1920,yres=1080 -display none \
     -pidfile "$TMP_VM/qemu.pid" \
     >"$TMP_VM/qemu.log" 2>&1 </dev/null &
 
@@ -305,6 +307,92 @@ exit $bad
 } || {
     printf "%s\n" "$THEME_REPORT" >&2
     fail "Um ou mais dos 23 temas falharam no check ao vivo da VM"
+}
+
+# Verify Rust HUD (soberano-theme-hud) + Rust Dashboard (soberano-dashboard) on the 5 new creative themes (19..23)
+# and optionally capture real 1920x1080 showcase screenshots via grim.
+CAPTURE_FLAG=0
+[ -n "$SHOTS_DIR" ] && CAPTURE_FLAG=1
+HUD_DASH_REPORT=$(vm_ssh "CAPTURE_FLAG=$CAPTURE_FLAG bash -s" <<'REMOTE_SH'
+export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+export HYPRLAND_INSTANCE_SIGNATURE=$(ls -1t "$XDG_RUNTIME_DIR/hypr" | head -n1)
+export WAYLAND_DISPLAY=$(ls -1 "$XDG_RUNTIME_DIR"/wayland-* | grep -v "\.lock$" | head -n1 | xargs -r basename)
+mkdir -p /tmp/qa-shots
+bad=0
+declare -A SLUGS=(
+    [19]="chronos-astrolabe"
+    [20]="radar-sonar"
+    [21]="origami-paper"
+    [22]="synthwave-tape"
+    [23]="biolum-reef"
+)
+for t in 19 20 21 22 23; do
+    systemd-run --user --scope --quiet -- ~/dotfiles/scripts/soberano-theme.sh "$t" >/dev/null 2>&1 || true
+    if [ "$CAPTURE_FLAG" -eq 1 ]; then
+        sleep 6.2
+    else
+        sleep 1.4
+    fi
+    hud_line=$(hyprctl layers 2>/dev/null | grep "soberano-theme-hud" | head -n1 || true)
+    hud_wh=$(echo "$hud_line" | sed -n "s/.*xywh: [0-9-]* [0-9-]* \([0-9]*\) \([0-9]*\).*/\1x\2/p")
+    hw="${hud_wh%x*}"; hh="${hud_wh#*x}"
+
+    # Open Rust GTK4 Dashboard and confirm overlay layer renders
+    systemd-run --user --scope --quiet -- ~/dotfiles/scripts/soberano-dashboard-rs >/dev/null 2>&1 &
+    dash_wh=""
+    for _ in $(seq 1 25); do
+        dash_line=$(hyprctl layers 2>/dev/null | grep "soberano-dashboard" | head -n1 || true)
+        dash_wh=$(echo "$dash_line" | sed -n "s/.*xywh: [0-9-]* [0-9-]* \([0-9]*\) \([0-9]*\).*/\1x\2/p")
+        if [ -n "$dash_wh" ]; then
+            break
+        fi
+        sleep 0.15
+    done
+    sleep 1.2
+
+    shot_status="skip"
+    if [ "$CAPTURE_FLAG" -eq 1 ]; then
+        out="/tmp/qa-shots/tema-${SLUGS[$t]}.png"
+        if grim "$out" 2>/dev/null && [ -s "$out" ]; then
+            shot_status="ok"
+        else
+            shot_status="FAIL"
+            bad=1
+        fi
+    fi
+
+    # Close dashboard via socket toggle
+    ~/dotfiles/scripts/soberano-dashboard-rs >/dev/null 2>&1 || true
+    sleep 0.4
+
+    ok_hud=0
+    if [ -n "$hw" ] && [ -n "$hh" ] && [ "$hw" -ge 18 ] && [ "$hh" -ge 18 ]; then
+        ok_hud=1
+    fi
+    ok_dash=0
+    if [ -n "$dash_wh" ]; then
+        ok_dash=1
+    fi
+    if [ "$ok_hud" -eq 1 ] && [ "$ok_dash" -eq 1 ] && [ "$shot_status" != "FAIL" ]; then
+        printf "OK   Theme %2d | hud=%-10s | dash=%-10s | shot=%s\n" "$t" "$hud_wh" "$dash_wh" "$shot_status"
+    else
+        printf "FAIL Theme %2d | hud=%-10s | dash=%-10s | shot=%s\n" "$t" "${hud_wh:-NONE}" "${dash_wh:-NONE}" "$shot_status"
+        bad=1
+    fi
+done
+exit $bad
+REMOTE_SH
+) && {
+    printf "%s\n" "$HUD_DASH_REPORT"
+    pass "HUD Rust Cairo e Dashboard GTK4 validados ao vivo nos 5 temas novos (19..23)"
+    if [ -n "$SHOTS_DIR" ]; then
+        mkdir -p "$SHOTS_DIR"
+        vm_ssh 'tar -C /tmp/qa-shots -cf - .' | tar -xf - -C "$SHOTS_DIR"
+        pass "5 screenshots reais 1920x1080 exportados para $SHOTS_DIR"
+    fi
+} || {
+    printf "%s\n" "$HUD_DASH_REPORT" >&2
+    fail "Falha na validação de HUD/Dashboard/screenshots nos temas 19..23"
 }
 
 # Test live wallpaper color adaptation across the 5 new creative themes (19..23) + Theme 18
