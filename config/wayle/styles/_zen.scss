@@ -1,6 +1,6 @@
 // Theme 4 / Preset 11 — Japanese Minimalist: vertical Shoji lattice rail
 .bar.left {
-  background-color: color-mix(in srgb, #10100e 86%, transparent);
+  background-color: color-mix(in srgb, var(--bg-base) 88%, transparent);
   background-image: repeating-linear-gradient(
     to bottom,
     color-mix(in srgb, var(--fg-default) 8%, transparent) 0px,

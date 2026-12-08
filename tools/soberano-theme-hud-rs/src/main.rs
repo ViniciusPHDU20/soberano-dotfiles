@@ -649,17 +649,17 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
             draw_text(cr, 25.0, 13.5, "//  CHAMBER", fr, fg_c, fb, 0.85, 9.0, true, true);
             draw_text_face(cr, 100.0, 14.0, kanji_ws(st.active_ws), fr, fg_c, fb, 0.95, 10.5, true, "Noto Sans CJK JP");
 
-            // Right miniature crimson Hanko square seal + telemetry
+            // Right miniature adaptive Hanko square seal + telemetry
             let seal_sz = h - 4.0;
             let seal_x = w - seal_sz - 6.0;
-            cr.set_source_rgba(0.82, 0.27, 0.23, 0.94);
+            cr.set_source_rgba(ar, ag, ab, 0.94);
             cr.rectangle(seal_x, 2.0, seal_sz, seal_sz);
             let _ = cr.fill();
             let k = kanji_ws(st.active_ws);
             cr.select_font_face("Noto Sans CJK JP", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
             cr.set_font_size(10.5);
             let kx = cr.text_extents(k).map(|e| seal_x + (seal_sz - e.width()) * 0.5 - e.x_bearing()).unwrap_or(seal_x + 2.5);
-            draw_text_face(cr, kx, 14.0, k, 0.98, 0.96, 0.92, 0.98, 10.5, true, "Noto Sans CJK JP");
+            draw_text_face(cr, kx, 14.0, k, 0.06, 0.06, 0.07, 0.96, 10.5, true, "Noto Sans CJK JP");
 
             let rtxt = if st.has_win {
                 format!("{} {}×{} · {}HZ", st.win_class.to_uppercase(), st.win_w, st.win_h, st.mon_hz)
@@ -674,16 +674,19 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
         }
         HudMode::Aurora => {
             // Luminous bottom soundstage horizon with live PipeWire Goertzel stereo spectrum
-            cr.set_source_rgba(0.04, 0.05, 0.10, 0.68);
+            let mix = |a: f64, b: f64, t: f64| (a * (1.0 - t) + b * t).clamp(0.0, 1.0);
+            let hi = (mix(ar, fr, 0.45), mix(ag, fg_c, 0.45), mix(ab, fb, 0.45));
+            let comp = (mix(ab, fr, 0.25), mix(ar, fg_c, 0.25), mix(ag, fb, 0.25));
+            cr.set_source_rgba(ar * 0.06, ag * 0.06, ab * 0.08, 0.72);
             cr.rectangle(0.0, 2.0, w, h - 2.0);
             let _ = cr.fill();
 
             let bass_glow = (0.35 + st.audio_peak * 0.65).clamp(0.35, 1.0);
             let grad = cairo::LinearGradient::new(0.0, 0.0, w, 0.0);
             grad.add_color_stop_rgba(0.0, ar, ag, ab, 0.10 * bass_glow);
-            grad.add_color_stop_rgba(0.28, 0.24, 0.90, 0.68, 0.82 * bass_glow);
+            grad.add_color_stop_rgba(0.28, hi.0, hi.1, hi.2, 0.82 * bass_glow);
             grad.add_color_stop_rgba(0.50, ar, ag, ab, 0.98 * bass_glow);
-            grad.add_color_stop_rgba(0.72, 0.56, 0.48, 0.98, 0.82 * bass_glow);
+            grad.add_color_stop_rgba(0.72, comp.0, comp.1, comp.2, 0.82 * bass_glow);
             grad.add_color_stop_rgba(1.0, ar, ag, ab, 0.10 * bass_glow);
             let _ = cr.set_source(&grad);
             cr.set_line_width(1.4 + st.audio_peak * 1.4);
@@ -691,7 +694,7 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
             cr.line_to(w, 1.5);
             let _ = cr.stroke();
 
-            // Live 14-band stereo frequency wings left & right (low -> high outward/inward)
+            // Live 14-band stereo frequency wings left & right (harmonized with wallpaper accent)
             let active_audio = st.audio_peak >= 0.015;
             for (i, &band_raw) in st.audio_bands.iter().enumerate() {
                 let band = if active_audio { band_raw } else { 0.0 };
@@ -703,15 +706,15 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
                 let alpha = if active_audio { 0.55 + band * 0.43 } else { 0.28 };
                 let t = i as f64 / 13.0;
 
-                // Left wing: emerald -> cyan -> accent
+                // Left wing: accent -> highlight
                 let lx = 10.0 + i as f64 * 6.5;
-                cr.set_source_rgba(0.18 + t * 0.14, 0.88 - t * 0.12, 0.66 + t * 0.30, alpha);
+                cr.set_source_rgba(mix(ar, hi.0, t), mix(ag, hi.1, t), mix(ab, hi.2, t), alpha);
                 cr.rectangle(lx, h - bar_h - 2.5, 3.5, bar_h);
                 let _ = cr.fill();
 
-                // Right wing mirrored: violet -> cobalt -> emerald
+                // Right wing mirrored: harmonic complement -> accent
                 let rx = w - 13.5 - i as f64 * 6.5;
-                cr.set_source_rgba(0.58 - t * 0.20, 0.46 + t * 0.32, 0.98, alpha);
+                cr.set_source_rgba(mix(comp.0, ar, t), mix(comp.1, ag, t), mix(comp.2, ab, t), alpha);
                 cr.rectangle(rx, h - bar_h - 2.5, 3.5, bar_h);
                 let _ = cr.fill();
             }
@@ -756,17 +759,25 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
                 cr.close_path();
             };
 
+            let mix = |a: f64, b: f64, t: f64| (a * (1.0 - t) + b * t).clamp(0.0, 1.0);
+            let hi = (mix(ar, fr, 0.44), mix(ag, fg_c, 0.44), mix(ab, fb, 0.44));
+            let bg_p = (ar * 0.07, ag * 0.07, ab * 0.07);
+
             // 1. Left capsule: Portal-Gun emitter prongs + Dimension coordinate
             draw_capsule(0.5, 1.5, left_w, h - 3.0, r);
-            cr.set_source_rgba(0.022, 0.088, 0.044, 0.90);
+            cr.set_source_rgba(bg_p.0, bg_p.1, bg_p.2, 0.90);
             let _ = cr.fill_preserve();
-            cr.set_source_rgba(0.22, 1.00, 0.08, 0.88);
+            cr.set_source_rgba(ar, ag, ab, 0.88);
             cr.set_line_width(1.25);
             let _ = cr.stroke();
 
-            // 3 glowing cyan/lime emitter prongs on far left
+            // 3 glowing adaptive emitter prongs on far left
             for (idx, py) in [h * 0.28, h * 0.50, h * 0.72].into_iter().enumerate() {
-                cr.set_source_rgba(if idx == 1 { 0.00 } else { 0.22 }, 1.00, if idx == 1 { 0.86 } else { 0.14 }, 0.94);
+                if idx == 1 {
+                    cr.set_source_rgba(hi.0, hi.1, hi.2, 0.94);
+                } else {
+                    cr.set_source_rgba(ar, ag, ab, 0.94);
+                }
                 cr.set_line_width(1.4);
                 cr.move_to(6.0, py);
                 cr.line_to(if idx == 1 { 15.0 } else { 12.5 }, py);
@@ -784,19 +795,19 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
             } else {
                 format!("PORTAL GUN // C-137 · C{:02} · {}HZ", st.active_ws.max(1), st.mon_hz)
             };
-            draw_text(cr, 20.0, 14.5, &ltxt, 0.86, 1.00, 0.72, 0.95, 9.0, true, true);
+            draw_text(cr, 20.0, 14.5, &ltxt, hi.0, hi.1, hi.2, 0.95, 9.0, true, true);
 
             // 2. Center compact capsule: Portal Fluid vial segmented bar
             let cx = (w - center_w) * 0.5;
             draw_capsule(cx, 2.0, center_w, h - 4.0, 8.0);
-            cr.set_source_rgba(0.018, 0.068, 0.036, 0.88);
+            cr.set_source_rgba(bg_p.0 * 0.8, bg_p.1 * 0.8, bg_p.2 * 0.8, 0.88);
             let _ = cr.fill_preserve();
-            cr.set_source_rgba(0.00, 0.96, 0.83, 0.75);
+            cr.set_source_rgba(hi.0, hi.1, hi.2, 0.75);
             cr.set_line_width(1.1);
             let _ = cr.stroke();
 
             let fluid_pct = (100.0 - st.cpu_pct * 0.35).clamp(12.0, 100.0);
-            draw_text(cr, cx + 10.0, 14.2, "FLUID", 0.00, 0.96, 0.83, 0.94, 8.6, true, true);
+            draw_text(cr, cx + 10.0, 14.2, "FLUID", hi.0, hi.1, hi.2, 0.94, 8.6, true, true);
             let bars_x = cx + 48.0;
             let bar_n = 8;
             let bar_w = 8.0;
@@ -805,9 +816,9 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
             for bi in 0..bar_n {
                 let bx = bars_x + bi as f64 * (bar_w + bar_gap);
                 if bi < filled {
-                    cr.set_source_rgba(0.22, 1.00, 0.08, 0.92);
+                    cr.set_source_rgba(ar, ag, ab, 0.92);
                 } else {
-                    cr.set_source_rgba(0.22, 1.00, 0.08, 0.16);
+                    cr.set_source_rgba(ar, ag, ab, 0.16);
                 }
                 cr.rectangle(bx, 6.0, bar_w, h - 12.0);
                 let _ = cr.fill();
@@ -817,9 +828,9 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
                 cx + center_w - 38.0,
                 14.2,
                 &format!("{fluid_pct:02.0}%"),
-                0.78,
-                1.00,
-                0.24,
+                hi.0,
+                hi.1,
+                hi.2,
                 0.95,
                 8.8,
                 true,
@@ -829,9 +840,9 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
             // 3. Right capsule: Plasma & Thermal Reactor telemetry
             let rx = w - right_w - 0.5;
             draw_capsule(rx, 1.5, right_w, h - 3.0, r);
-            cr.set_source_rgba(0.022, 0.088, 0.044, 0.90);
+            cr.set_source_rgba(bg_p.0, bg_p.1, bg_p.2, 0.90);
             let _ = cr.fill_preserve();
-            cr.set_source_rgba(0.00, 0.96, 0.83, 0.80);
+            cr.set_source_rgba(hi.0, hi.1, hi.2, 0.80);
             cr.set_line_width(1.2);
             let _ = cr.stroke();
 
@@ -845,9 +856,9 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
                     (rx + (right_w - ext.width()) * 0.5).max(rx + 8.0),
                     14.5,
                     &rtxt,
-                    0.22,
-                    1.00,
-                    0.08,
+                    ar,
+                    ag,
+                    ab,
                     0.96,
                     9.0,
                     true,
@@ -856,21 +867,25 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
             }
         }
         HudMode::Baphomet => {
-            // 32px Hermetic Altar Spine with Elevated Center Oraculum Medallion (Moon + Planetary Hour)
+            // 32px Hermetic Altar Spine with Elevated Center Oraculum Medallion (live Matugen adaptive palette)
             let wing_w = (w * 0.27).clamp(245.0, 368.0);
             let dial_w = 344.0_f64.min((w - wing_w * 2.0 - 28.0).max(0.0));
             let ws = st.active_ws.max(1);
             let oracle = hermetic::current_oracle(st.cpu_pct, st.temp_c);
+            let mix = |a: f64, b: f64, t: f64| (a * (1.0 - t) + b * t).clamp(0.0, 1.0);
+            let hi = (mix(ar, fr, 0.42), mix(ag, fg_c, 0.42), mix(ab, fb, 0.42));
+            let (er_c, eg_c, eb_c) = st.err;
+            let bg_b = (ar * 0.055, ag * 0.048, ab * 0.055);
 
-            // Continuous thin antique-gold ley-line along bottom + brass graduations
-            cr.set_source_rgba(0.83, 0.69, 0.22, 0.56);
+            // Continuous thin ley-line along bottom + graduations
+            cr.set_source_rgba(ar, ag, ab, 0.56);
             cr.set_line_width(1.1);
             cr.move_to(0.0, h - 1.5);
             cr.line_to(w, h - 1.5);
             let _ = cr.stroke();
 
             let mut gx = 48.0;
-            cr.set_source_rgba(0.83, 0.69, 0.22, 0.26);
+            cr.set_source_rgba(ar, ag, ab, 0.26);
             cr.set_line_width(0.85);
             while gx < w - 24.0 {
                 cr.move_to(gx, h - 5.5);
@@ -880,36 +895,36 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
             let _ = cr.stroke();
 
             // Left sharp 90-degree obsidian stele
-            cr.set_source_rgba(0.036, 0.018, 0.024, 0.94);
+            cr.set_source_rgba(bg_b.0, bg_b.1, bg_b.2, 0.94);
             cr.rectangle(0.5, 1.5, wing_w, h - 3.0);
             let _ = cr.fill();
-            cr.set_source_rgba(0.83, 0.69, 0.22, 0.88);
+            cr.set_source_rgba(ar, ag, ab, 0.88);
             cr.set_line_width(1.15);
             cr.rectangle(0.5, 1.5, wing_w, h - 3.0);
             let _ = cr.stroke();
 
-            cr.set_source_rgba(0.90, 0.13, 0.21, 0.84);
+            cr.set_source_rgba(hi.0, hi.1, hi.2, 0.72);
             cr.set_line_width(1.2);
             cr.move_to(2.0, 4.2);
             cr.line_to(wing_w - 2.0, 4.2);
             let _ = cr.stroke();
 
-            cr.set_source_rgba(0.88, 0.74, 0.30, 0.95);
+            cr.set_source_rgba(hi.0, hi.1, hi.2, 0.95);
             cr.move_to(wing_w + 0.5, h * 0.5 - 4.5);
             cr.line_to(wing_w + 6.0, h * 0.5);
             cr.line_to(wing_w + 0.5, h * 0.5 + 4.5);
             cr.close_path();
             let _ = cr.fill();
 
-            // Inverted pentagram inside gold circle
+            // Inverted pentagram inside adaptive circle
             let sx = 17.0;
             let sy = h * 0.54;
-            cr.set_source_rgba(0.83, 0.69, 0.22, 0.92);
+            cr.set_source_rgba(ar, ag, ab, 0.92);
             cr.set_line_width(1.05);
             cr.arc(sx, sy, 6.2, 0.0, std::f64::consts::TAU);
             let _ = cr.stroke();
             let order = [0usize, 2, 4, 1, 3, 0];
-            cr.set_source_rgba(0.95, 0.16, 0.24, 0.96);
+            cr.set_source_rgba(hi.0, hi.1, hi.2, 0.96);
             cr.set_line_width(1.05);
             for (idx, &k) in order.iter().enumerate() {
                 let a = std::f64::consts::FRAC_PI_2 + (k as f64) * (std::f64::consts::TAU / 5.0);
@@ -935,14 +950,14 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
                 "TABULA ",
                 ws,
                 &lsuffix,
-                0.94,
-                0.85,
-                0.58,
+                hi.0,
+                hi.1,
+                hi.2,
                 0.96,
                 8.7,
             );
             let lsub = format!("OPUS: {}  ·  LOAD {}", oracle.opus_stage, st.load_1m);
-            draw_text(cr, 30.0, 25.5, &lsub, 0.84, 0.72, 0.42, 0.82, 7.6, true, true);
+            draw_text(cr, 30.0, 25.5, &lsub, ar, ag, ab, 0.84, 7.6, true, true);
 
             // Center Elevated Oraculum Hermeticum plaque (Moon Phase + Chaldean Planetary Hour)
             if dial_w >= 260.0 {
@@ -959,28 +974,28 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
                 cr.line_to(dx + bev, dy + dh);
                 cr.line_to(dx, dy + dh * 0.5);
                 cr.close_path();
-                cr.set_source_rgba(0.040, 0.018, 0.026, 0.95);
+                cr.set_source_rgba(bg_b.0, bg_b.1, bg_b.2, 0.95);
                 let _ = cr.fill_preserve();
-                cr.set_source_rgba(0.85, 0.71, 0.26, 0.92);
+                cr.set_source_rgba(ar, ag, ab, 0.92);
                 cr.set_line_width(1.15);
                 let _ = cr.stroke();
 
-                cr.set_source_rgba(0.90, 0.14, 0.22, 0.78);
+                cr.set_source_rgba(hi.0, hi.1, hi.2, 0.68);
                 cr.set_line_width(1.0);
                 cr.move_to(dx + bev + 4.0, dy + 3.0);
                 cr.line_to(dx + dial_w - bev - 4.0, dy + 3.0);
                 let _ = cr.stroke();
 
                 // Astronomical Moon Phase Vector Disc
-                hermetic::draw_moon_disc(cr, dx + 21.0, h * 0.53, 8.2, oracle.moon_phase);
+                hermetic::draw_moon_disc(cr, dx + 21.0, h * 0.53, 8.2, oracle.moon_phase, (ar, ag, ab), hi);
                 draw_text(
                     cr,
                     dx + 35.0,
                     14.2,
                     &format!("LUNA {} {}%", oracle.moon_short, oracle.moon_illum),
-                    0.96,
-                    0.87,
-                    0.56,
+                    hi.0,
+                    hi.1,
+                    hi.2,
                     0.96,
                     8.3,
                     true,
@@ -991,18 +1006,18 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
                     dx + 35.0,
                     25.2,
                     oracle.moon_latin,
+                    ar,
+                    ag,
+                    ab,
                     0.82,
-                    0.69,
-                    0.38,
-                    0.80,
                     7.4,
                     true,
                     true,
                 );
 
-                // Center crimson diamond separator
+                // Center diamond separator
                 let mid = w * 0.5;
-                cr.set_source_rgba(0.95, 0.16, 0.24, 0.95);
+                cr.set_source_rgba(ar, ag, ab, 0.95);
                 cr.move_to(mid, h * 0.5 - 5.5);
                 cr.line_to(mid + 4.5, h * 0.5);
                 cr.line_to(mid, h * 0.5 + 5.5);
@@ -1011,15 +1026,15 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
                 let _ = cr.fill();
 
                 // Chaldean Planetary Hour & Ruling Alchemical Metal (pure vector planet glyph)
-                hermetic::draw_planet_symbol(cr, mid + 15.0, 11.2, 4.4, oracle.planet_genitive);
+                hermetic::draw_planet_symbol(cr, mid + 15.0, 11.2, 4.4, oracle.planet_genitive, hi);
                 draw_text(
                     cr,
                     mid + 24.0,
                     14.2,
                     &format!("HORA {}", oracle.planet_genitive),
-                    0.96,
-                    0.87,
-                    0.56,
+                    hi.0,
+                    hi.1,
+                    hi.2,
                     0.96,
                     8.3,
                     true,
@@ -1030,9 +1045,9 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
                     mid + 12.0,
                     25.2,
                     &format!("METALLUM {}", oracle.planet_metal),
-                    0.90,
-                    0.34,
-                    0.38,
+                    ar,
+                    ag,
+                    ab,
                     0.86,
                     7.4,
                     true,
@@ -1042,21 +1057,21 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
 
             // Right sharp 90-degree obsidian stele
             let rx = w - wing_w - 0.5;
-            cr.set_source_rgba(0.036, 0.018, 0.024, 0.94);
+            cr.set_source_rgba(bg_b.0, bg_b.1, bg_b.2, 0.94);
             cr.rectangle(rx, 1.5, wing_w, h - 3.0);
             let _ = cr.fill();
-            cr.set_source_rgba(0.83, 0.69, 0.22, 0.88);
+            cr.set_source_rgba(ar, ag, ab, 0.88);
             cr.set_line_width(1.15);
             cr.rectangle(rx, 1.5, wing_w, h - 3.0);
             let _ = cr.stroke();
 
-            cr.set_source_rgba(0.90, 0.13, 0.21, 0.84);
+            cr.set_source_rgba(hi.0, hi.1, hi.2, 0.72);
             cr.set_line_width(1.2);
             cr.move_to(rx + 2.0, 4.2);
             cr.line_to(w - 2.5, 4.2);
             let _ = cr.stroke();
 
-            cr.set_source_rgba(0.95, 0.16, 0.24, 0.95);
+            cr.set_source_rgba(ar, ag, ab, 0.95);
             cr.move_to(rx, h * 0.5 - 4.5);
             cr.line_to(rx - 6.0, h * 0.5);
             cr.line_to(rx, h * 0.5 + 4.5);
@@ -1071,20 +1086,20 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
             cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
             cr.set_font_size(8.7);
             if let Ok(ext) = cr.text_extents(&rtxt) {
-                draw_text(cr, w - ext.width() - 12.0, 14.5, &rtxt, 0.92, 0.78, 0.36, 0.96, 8.7, true, true);
+                draw_text(cr, w - ext.width() - 12.0, 14.5, &rtxt, hi.0, hi.1, hi.2, 0.96, 8.7, true, true);
             }
 
-            // Four miniature elemental equilibrium slits (Ignis, Aqua/RAM, Aer/CPU) + Uptime
+            // Three miniature elemental equilibrium slits (Ignis, Aether/RAM, Sulfur/CPU) + Uptime
             let ram_pct = (st.ram_used_g / st.ram_total_g.max(1.0)).clamp(0.0, 1.0);
             let ign_pct = st.temp_c.map(|t| ((t - 30.0) / 60.0).clamp(0.0, 1.0)).unwrap_or(0.25);
             let elems = [
-                (ign_pct, (0.94, 0.18, 0.25)),
-                (ram_pct, (0.85, 0.70, 0.24)),
-                ((st.cpu_pct / 100.0).clamp(0.0, 1.0), (0.92, 0.45, 0.24)),
+                (ign_pct, (er_c, eg_c, eb_c)),
+                (ram_pct, (ar, ag, ab)),
+                ((st.cpu_pct / 100.0).clamp(0.0, 1.0), hi),
             ];
             let mut ex = rx + 12.0;
             for (val, (er, eg, eb)) in elems {
-                cr.set_source_rgba(0.83, 0.69, 0.22, 0.18);
+                cr.set_source_rgba(ar, ag, ab, 0.18);
                 cr.rectangle(ex, 21.5, 38.0, 4.0);
                 let _ = cr.fill();
                 cr.set_source_rgba(er, eg, eb, 0.92);
@@ -1096,7 +1111,7 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
             cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
             cr.set_font_size(7.6);
             if let Ok(ext) = cr.text_extents(&rsub) {
-                draw_text(cr, w - ext.width() - 12.0, 25.5, &rsub, 0.84, 0.72, 0.42, 0.82, 7.6, true, true);
+                draw_text(cr, w - ext.width() - 12.0, 25.5, &rsub, ar, ag, ab, 0.84, 7.6, true, true);
             }
         }
     }
@@ -1404,16 +1419,23 @@ fn build_ui(app: &Application, mode: HudMode) {
         });
     }
 
-    // Periodic lightweight system metric ticker for telemetry-bearing HUDs
-    if matches!(mode, HudMode::Cyberpunk | HudMode::Retro | HudMode::Crimson | HudMode::Stealth | HudMode::Zen | HudMode::Portal | HudMode::Baphomet) {
+    // Periodic lightweight system metric + live Matugen palette reload ticker
+    {
         let prev_ref = Rc::new(RefCell::new(prev_cpu));
         let st_tick = Rc::clone(&state);
         let da_tick = area.clone();
+        let track_sys = matches!(mode, HudMode::Cyberpunk | HudMode::Retro | HudMode::Crimson | HudMode::Stealth | HudMode::Zen | HudMode::Portal | HudMode::Baphomet);
         glib::timeout_add_local(std::time::Duration::from_millis(2000), move || {
             let mut cur = st_tick.borrow_mut();
             let prev_val = cur.clone();
-            let mut pc = prev_ref.borrow_mut();
-            update_sys_metrics(&mut cur, &mut pc);
+            let (acc, fgc, errc) = load_palette();
+            cur.accent = acc;
+            cur.fg = fgc;
+            cur.err = errc;
+            if track_sys {
+                let mut pc = prev_ref.borrow_mut();
+                update_sys_metrics(&mut cur, &mut pc);
+            }
             if *cur != prev_val {
                 da_tick.queue_draw();
             }

@@ -6,6 +6,46 @@
 SHADER_DIR="$HOME/.config/hypr/shaders"
 STATE_FILE="$HOME/.config/hypr/.current_shader"
 LAST_FILE="$HOME/.config/hypr/.last_shader"
+RENDERED_SHADER="${XDG_CACHE_HOME:-$HOME/.cache}/soberano_active_shader.frag"
+
+# Adapt accent/secondary border constants in themed GLSL shaders to the live Matugen palette
+render_adaptive_shader() {
+    local src="$1"
+    local colors_css="$HOME/.config/gtk-4.0/colors.css"
+    if [ ! -f "$colors_css" ] || ! grep -qE 'ALCHEMY_GOLD|PORTAL_LIME|const vec3[[:space:]]+INK' "$src"; then
+        echo "$src"
+        return 0
+    fi
+    local acc_hex fg_hex
+    acc_hex=$(awk '/^@define-color accent_color /{gsub(/[#;]/,"",$3); print $3; exit}' "$colors_css" 2>/dev/null || true)
+    fg_hex=$(awk '/^@define-color window_fg_color /{gsub(/[#;]/,"",$3); print $3; exit}' "$colors_css" 2>/dev/null || true)
+    if [[ ! "$acc_hex" =~ ^[0-9a-fA-F]{6}$ ]]; then
+        echo "$src"
+        return 0
+    fi
+    [[ "$fg_hex" =~ ^[0-9a-fA-F]{6}$ ]] || fg_hex="e8ecf2"
+
+    local ar ag ab fr fg fb hr hg hb
+    ar=$(awk -v h="$((16#${acc_hex:0:2}))" 'BEGIN{printf "%.4f", h/255.0}')
+    ag=$(awk -v h="$((16#${acc_hex:2:2}))" 'BEGIN{printf "%.4f", h/255.0}')
+    ab=$(awk -v h="$((16#${acc_hex:4:2}))" 'BEGIN{printf "%.4f", h/255.0}')
+    fr=$(awk -v h="$((16#${fg_hex:0:2}))" 'BEGIN{printf "%.4f", h/255.0}')
+    fg=$(awk -v h="$((16#${fg_hex:2:2}))" 'BEGIN{printf "%.4f", h/255.0}')
+    fb=$(awk -v h="$((16#${fg_hex:4:2}))" 'BEGIN{printf "%.4f", h/255.0}')
+    hr=$(awk -v a="$ar" -v b="$fr" 'BEGIN{printf "%.4f", a*0.58 + b*0.42}')
+    hg=$(awk -v a="$ag" -v b="$fg" 'BEGIN{printf "%.4f", a*0.58 + b*0.42}')
+    hb=$(awk -v a="$ab" -v b="$fb" 'BEGIN{printf "%.4f", a*0.58 + b*0.42}')
+
+    mkdir -p "$(dirname "$RENDERED_SHADER")"
+    sed -E \
+        -e "s|^const vec3 ALCHEMY_GOLD = .*|const vec3 ALCHEMY_GOLD = vec3(${hr}, ${hg}, ${hb});|" \
+        -e "s|^const vec3 EMBER_CRIMSON = .*|const vec3 EMBER_CRIMSON = vec3(${ar}, ${ag}, ${ab});|" \
+        -e "s|^const vec3 PORTAL_LIME = .*|const vec3 PORTAL_LIME = vec3(${ar}, ${ag}, ${ab});|" \
+        -e "s|^const vec3 PORTAL_CYAN = .*|const vec3 PORTAL_CYAN = vec3(${hr}, ${hg}, ${hb});|" \
+        -e "s|^const vec3[[:space:]]+INK[[:space:]]+= .*|const vec3  INK          = vec3(${hr}, ${hg}, ${hb});|" \
+        "$src" > "$RENDERED_SHADER"
+    echo "$RENDERED_SHADER"
+}
 
 apply_shader() {
     local shader_name="$1"
@@ -28,7 +68,9 @@ apply_shader() {
         return 1
     fi
 
-    hyprctl eval "hl.config({ decoration = { screen_shader = \"$shader_path\" } })" >/dev/null 2>&1
+    local effective_path
+    effective_path=$(render_adaptive_shader "$shader_path")
+    hyprctl eval "hl.config({ decoration = { screen_shader = \"$effective_path\" } })" >/dev/null 2>&1
     echo "$shader_name" > "$STATE_FILE"
     echo "$shader_name" > "$LAST_FILE"
     
@@ -123,6 +165,12 @@ case "$1" in
         ;;
     toggle-night)
         toggle_night
+        ;;
+    refresh)
+        cur=$(cat "$STATE_FILE" 2>/dev/null || echo "off")
+        if [ -n "$cur" ] && [ "$cur" != "off" ] && [ -f "$SHADER_DIR/$cur.frag" ]; then
+            apply_shader "$cur"
+        fi
         ;;
     menu|"")
         show_menu

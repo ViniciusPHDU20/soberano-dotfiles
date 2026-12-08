@@ -219,7 +219,7 @@ pub fn build_css(meta: ThemeMeta, colors_css: &str) -> String {
             "uppercase",
         ),
         DashArchetype::RogArmory => (
-            "rgba(10, 6, 8, 0.96)",
+            "alpha(@window_bg_color, 0.96)",
             "alpha(@accent_color, 0.85)",
             2,
             0,
@@ -231,7 +231,7 @@ pub fn build_css(meta: ThemeMeta, colors_css: &str) -> String {
             "uppercase",
         ),
         DashArchetype::CoronaOrbital => (
-            "alpha(#080406, 0.95)",
+            "alpha(@window_bg_color, 0.95)",
             "alpha(@accent_color, 0.72)",
             2,
             0,
@@ -243,12 +243,12 @@ pub fn build_css(meta: ThemeMeta, colors_css: &str) -> String {
             "uppercase",
         ),
         DashArchetype::StealthRibbon => (
-            "rgba(6, 6, 8, 0.96)",
-            "rgba(255, 255, 255, 0.22)",
+            "alpha(@window_bg_color, 0.96)",
+            "alpha(@accent_color, 0.36)",
             1,
             0,
-            "rgba(14, 14, 18, 0.80)",
-            "rgba(255, 255, 255, 0.14)",
+            "alpha(@card_bg_color, 0.80)",
+            "alpha(@accent_color, 0.22)",
             0,
             0,
             "'JetBrainsMono Nerd Font', monospace",
@@ -424,14 +424,14 @@ pub fn build_css(meta: ThemeMeta, colors_css: &str) -> String {
         ",
         4 => "
         .dash-shell {
-            border-left: 3px solid alpha(#d1483c, 0.85);
+            border-left: 3px solid alpha(@accent_color, 0.85);
             outline: 1px solid alpha(@window_fg_color, 0.12);
             outline-offset: -5px;
         }
         .dash-theme-pill {
-            background-color: alpha(#d1483c, 0.92);
-            border-color: #d1483c;
-            color: #faf6ee;
+            background-color: alpha(@accent_color, 0.92);
+            border-color: @accent_color;
+            color: @accent_fg_color;
         }
         ",
         6 => "
@@ -465,8 +465,8 @@ pub fn build_css(meta: ThemeMeta, colors_css: &str) -> String {
         ",
         9 => "
         .dash-island {
-            background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, transparent 38%);
-            box-shadow: 0 18px 42px rgba(0, 12, 32, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+            background-image: linear-gradient(180deg, alpha(@accent_color, 0.14) 0%, transparent 38%);
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.45);
         }
         ",
         10 => "
@@ -506,7 +506,7 @@ pub fn build_css(meta: ThemeMeta, colors_css: &str) -> String {
         }
         ",
         15 => "
-        .dash-shell { border-top: 2px solid rgba(255, 255, 255, 0.56); }
+        .dash-shell { border-top: 2px solid alpha(@accent_color, 0.62); }
         ",
         16 => "
         .dash-shell {
@@ -517,29 +517,26 @@ pub fn build_css(meta: ThemeMeta, colors_css: &str) -> String {
         ",
         17 => "
         .dash-shell {
-            background-image: radial-gradient(circle at 14% 18%, rgba(57, 255, 20, 0.14), transparent 54%);
-            border-bottom: 3px solid #39ff14;
-            outline: 1px solid rgba(0, 245, 212, 0.28);
+            background-image: radial-gradient(circle at 14% 18%, alpha(@accent_color, 0.16), transparent 54%);
+            border-bottom: 3px solid @accent_color;
+            outline: 1px solid alpha(@accent_color, 0.34);
             outline-offset: 2px;
         }
-        .dash-card { border-left: 2px solid rgba(57, 255, 20, 0.72); }
+        .dash-card { border-left: 2px solid alpha(@accent_color, 0.72); }
         ",
         18 => "
-        @define-color accent_color #e5c158;
-        @define-color accent_bg_color #b91c2c;
-        @define-color accent_fg_color #0a0506;
         .dash-shell {
-            background-image: radial-gradient(circle at 15% 18%, rgba(201, 24, 43, 0.16), transparent 56%);
-            border-bottom: 3px solid #c9182b;
-            outline: 1px solid rgba(212, 175, 55, 0.35);
+            background-image: radial-gradient(circle at 15% 18%, alpha(@accent_color, 0.18), transparent 56%);
+            border-bottom: 3px solid @accent_color;
+            outline: 1px solid alpha(@accent_color, 0.40);
             outline-offset: -5px;
         }
-        .dash-subtitle { color: #e5c158; }
+        .dash-subtitle { color: @accent_color; }
         .dash-theme-pill {
-            border-color: rgba(212, 175, 55, 0.68);
-            color: #f0cf6e;
+            border-color: alpha(@accent_color, 0.68);
+            color: @accent_color;
         }
-        .dash-card { border-left: 2px solid rgba(212, 175, 55, 0.65); }
+        .dash-card { border-left: 2px solid alpha(@accent_color, 0.65); }
         ",
         _ => "",
     };

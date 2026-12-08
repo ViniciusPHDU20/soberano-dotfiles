@@ -562,8 +562,9 @@ pub fn draw_zen_hanko_canvas(cr: &cairo::Context, w: i32, h: i32, st: &LiveTelem
     let w = w as f64;
     let h = h as f64;
     let sz = w.min(h) - 2.0;
+    let (ar, ag, ab) = st.accent_rgb;
 
-    cr.set_source_rgba(0.82, 0.27, 0.23, 0.95);
+    cr.set_source_rgba(ar, ag, ab, 0.94);
     cr.rectangle(1.0, 1.0, sz, sz);
     let _ = cr.fill();
 
@@ -743,13 +744,17 @@ pub fn draw_blueprint_cad_canvas(cr: &cairo::Context, w: i32, h: i32, st: &LiveT
 pub fn draw_portal_fluid_tube_canvas(cr: &cairo::Context, w: i32, h: i32, st: &LiveTelemetry) {
     let w = w as f64;
     let h = h as f64;
+    let (ar, ag, ab) = st.accent_rgb;
     let (fr, fg, fb) = st.fg_rgb;
+    let mix = |a: f64, b: f64, t: f64| (a * (1.0 - t) + b * t).clamp(0.0, 1.0);
+    let (hr, hg, hb) = (mix(ar, fr, 0.48), mix(ag, fg, 0.48), mix(ab, fb, 0.48));
+    let (dr, dg, db) = (ar * 0.52, ag * 0.52, ab * 0.52);
 
-    // Metal chassis backing
-    cr.set_source_rgba(0.025, 0.068, 0.036, 0.88);
+    // Metal chassis backing tinted by live wallpaper accent
+    cr.set_source_rgba(ar * 0.08, ag * 0.08, ab * 0.08, 0.90);
     cr.rectangle(0.5, 0.5, w - 1.0, h - 1.0);
     let _ = cr.fill();
-    cr.set_source_rgba(0.22, 1.00, 0.08, 0.65);
+    cr.set_source_rgba(ar, ag, ab, 0.68);
     cr.set_line_width(1.2);
     cr.rectangle(0.5, 0.5, w - 1.0, h - 1.0);
     let _ = cr.stroke();
@@ -763,10 +768,10 @@ pub fn draw_portal_fluid_tube_canvas(cr: &cairo::Context, w: i32, h: i32, st: &L
     let tube_bot = h - 78.0;
 
     // Metal cap rings & emitter prongs at bottom of glass tube
-    cr.set_source_rgba(0.58, 0.66, 0.62, 0.85);
+    cr.set_source_rgba(mix(0.54, ar, 0.22), mix(0.58, ag, 0.22), mix(0.58, ab, 0.22), 0.85);
     cr.rectangle(tube_x - 4.0, dome_cy + (tube_bot - dome_cy) - 4.0, tube_w + 8.0, 9.0);
     let _ = cr.fill();
-    cr.set_source_rgba(0.22, 1.00, 0.08, 0.90);
+    cr.set_source_rgba(ar, ag, ab, 0.92);
     cr.rectangle(cx - 18.0, dome_cy + (tube_bot - dome_cy) + 5.0, 6.0, 4.0);
     cr.rectangle(cx - 3.0, dome_cy + (tube_bot - dome_cy) + 5.0, 6.0, 5.0);
     cr.rectangle(cx + 12.0, dome_cy + (tube_bot - dome_cy) + 5.0, 6.0, 4.0);
@@ -780,24 +785,24 @@ pub fn draw_portal_fluid_tube_canvas(cr: &cairo::Context, w: i32, h: i32, st: &L
     cr.close_path();
     cr.clip();
 
-    cr.set_source_rgba(0.02, 0.04, 0.03, 0.92);
+    cr.set_source_rgba(ar * 0.05, ag * 0.05, ab * 0.05, 0.94);
     cr.paint().ok();
 
-    // Dynamic green fluid fill driven by RAM + load
+    // Dynamic fluid fill driven by RAM + Matugen accent
     let fluid_frac = (0.35 + (st.ram_used_g / st.ram_total_g.max(1.0)) * 0.52).clamp(0.28, 0.92);
     let full_h = (tube_bot - 4.0) - (dome_cy - dome_r);
     let level_y = (tube_bot - 4.0) - full_h * fluid_frac;
 
     let fgrad = cairo::LinearGradient::new(tube_x, level_y, tube_x, tube_bot);
-    fgrad.add_color_stop_rgba(0.0, 0.78, 1.00, 0.24, 0.96);
-    fgrad.add_color_stop_rgba(0.35, 0.22, 1.00, 0.08, 0.92);
-    fgrad.add_color_stop_rgba(1.0, 0.00, 0.72, 0.45, 0.95);
+    fgrad.add_color_stop_rgba(0.0, hr, hg, hb, 0.96);
+    fgrad.add_color_stop_rgba(0.35, ar, ag, ab, 0.92);
+    fgrad.add_color_stop_rgba(1.0, dr, dg, db, 0.95);
     let _ = cr.set_source(&fgrad);
     cr.rectangle(tube_x, level_y, tube_w, tube_bot - level_y);
     let _ = cr.fill();
 
-    // Meniscus cyan highlight + swirling portal bubbles inside fluid
-    cr.set_source_rgba(0.00, 0.96, 0.83, 0.92);
+    // Meniscus highlight + swirling portal bubbles inside fluid
+    cr.set_source_rgba(hr, hg, hb, 0.94);
     cr.set_line_width(1.6);
     cr.move_to(tube_x, level_y);
     cr.line_to(tube_x + tube_w, level_y);
@@ -816,7 +821,7 @@ pub fn draw_portal_fluid_tube_canvas(cr: &cairo::Context, w: i32, h: i32, st: &L
     {
         let px = tube_x + bx * tube_w + (phase + i as f64).sin() * 2.5;
         let py = level_y + 10.0 + by_off * (tube_bot - level_y - 18.0).max(16.0);
-        cr.set_source_rgba(0.90, 1.00, 0.78, 0.75);
+        cr.set_source_rgba(mix(ar, 1.0, 0.70), mix(ag, 1.0, 0.70), mix(ab, 1.0, 0.70), 0.75);
         cr.arc(px, py, br, 0.0, 2.0 * PI);
         let _ = cr.fill();
     }
@@ -830,7 +835,7 @@ pub fn draw_portal_fluid_tube_canvas(cr: &cairo::Context, w: i32, h: i32, st: &L
     cr.restore().ok();
 
     // Glass dome outline + graduation ticks
-    cr.set_source_rgba(0.00, 0.96, 0.83, 0.85);
+    cr.set_source_rgba(hr, hg, hb, 0.85);
     cr.set_line_width(1.4);
     cr.arc(cx, dome_cy, dome_r, PI, 2.0 * PI);
     cr.line_to(tube_x + tube_w, tube_bot - 4.0);
@@ -838,7 +843,7 @@ pub fn draw_portal_fluid_tube_canvas(cr: &cairo::Context, w: i32, h: i32, st: &L
     cr.close_path();
     let _ = cr.stroke();
 
-    cr.set_source_rgba(0.92, 1.00, 0.85, 0.55);
+    cr.set_source_rgba(fr, fg, fb, 0.55);
     cr.set_line_width(0.9);
     for t in 1..6 {
         let ty = dome_cy + (t as f64 / 6.0) * (tube_bot - dome_cy - 6.0);
@@ -849,9 +854,9 @@ pub fn draw_portal_fluid_tube_canvas(cr: &cairo::Context, w: i32, h: i32, st: &L
 
     // Compact readout beneath tube
     let tmp_txt = st.temp_c.map(|c| format!("{c:.0}°C")).unwrap_or_else(|| "—".into());
-    draw_mono(cr, 12.0, h - 54.0, &format!("DIM  C-{:02} · C137", st.active_ws.max(1)), 0.78, 1.00, 0.24, 0.96, 8.8, true);
-    draw_mono(cr, 12.0, h - 38.0, &format!("FLUID  {:02.0}%", st.cpu_pct), 0.22, 1.00, 0.08, 0.94, 8.8, true);
-    draw_mono(cr, 12.0, h - 23.0, &format!("PLASMA {:.1}G", st.ram_used_g), 0.00, 0.96, 0.83, 0.92, 8.8, true);
+    draw_mono(cr, 12.0, h - 54.0, &format!("DIM  C-{:02} · C137", st.active_ws.max(1)), hr, hg, hb, 0.96, 8.8, true);
+    draw_mono(cr, 12.0, h - 38.0, &format!("FLUID  {:02.0}%", st.cpu_pct), ar, ag, ab, 0.94, 8.8, true);
+    draw_mono(cr, 12.0, h - 23.0, &format!("PLASMA {:.1}G", st.ram_used_g), hr, hg, hb, 0.92, 8.8, true);
     draw_mono(cr, 12.0, h - 8.0, &format!("CORE   {}", tmp_txt), fr, fg, fb, 0.78, 8.4, false);
 }
 
@@ -860,18 +865,23 @@ pub fn draw_baphomet_altar_canvas(cr: &cairo::Context, w: i32, h: i32, st: &Live
     let w = w as f64;
     let h = h as f64;
     let oracle = current_oracle(st.cpu_pct, st.temp_c);
+    let (ar, ag, ab) = st.accent_rgb;
+    let (fr, fg, fb) = st.fg_rgb;
+    let mix = |a: f64, b: f64, t: f64| (a * (1.0 - t) + b * t).clamp(0.0, 1.0);
+    let hi = (mix(ar, fr, 0.42), mix(ag, fg, 0.42), mix(ab, fb, 0.42));
+    let deep = (ar * 0.72, ag * 0.58, ab * 0.78);
 
-    // Deep obsidian altar slab
-    cr.set_source_rgba(0.032, 0.016, 0.020, 0.94);
+    // Deep obsidian altar slab subtly tinted by active wallpaper
+    cr.set_source_rgba(ar * 0.06, ag * 0.05, ab * 0.06, 0.94);
     cr.rectangle(0.5, 0.5, w - 1.0, h - 1.0);
     let _ = cr.fill();
 
-    // Double gold/crimson grimoire rule
-    cr.set_source_rgba(0.85, 0.69, 0.22, 0.86);
+    // Double grimoire rule in live Matugen accent
+    cr.set_source_rgba(ar, ag, ab, 0.86);
     cr.set_line_width(1.2);
     cr.rectangle(0.5, 0.5, w - 1.0, h - 1.0);
     let _ = cr.stroke();
-    cr.set_source_rgba(0.86, 0.12, 0.20, 0.54);
+    cr.set_source_rgba(deep.0, deep.1, deep.2, 0.62);
     cr.set_line_width(0.9);
     cr.rectangle(3.5, 3.5, w - 7.0, h - 7.0);
     let _ = cr.stroke();
@@ -883,29 +893,29 @@ pub fn draw_baphomet_altar_canvas(cr: &cairo::Context, w: i32, h: i32, st: &Live
     let r_inner = 40.0;
 
     let glow = cairo::RadialGradient::new(cx, cy, 4.0, cx, cy, 56.0);
-    glow.add_color_stop_rgba(0.0, 0.92, 0.14, 0.22, 0.44);
-    glow.add_color_stop_rgba(0.55, 0.85, 0.69, 0.22, 0.20);
-    glow.add_color_stop_rgba(1.0, 0.04, 0.02, 0.02, 0.0);
+    glow.add_color_stop_rgba(0.0, ar, ag, ab, 0.42);
+    glow.add_color_stop_rgba(0.55, hi.0, hi.1, hi.2, 0.18);
+    glow.add_color_stop_rgba(1.0, ar * 0.05, ag * 0.05, ab * 0.05, 0.0);
     let _ = cr.set_source(&glow);
     cr.arc(cx, cy, 56.0, 0.0, 2.0 * PI);
     let _ = cr.fill();
 
     // Flame crown atop the medallion
-    cr.set_source_rgba(0.98, 0.82, 0.34, 0.94);
+    cr.set_source_rgba(hi.0, hi.1, hi.2, 0.94);
     cr.move_to(cx, 10.0);
     cr.curve_to(cx + 6.5, 17.5, cx + 4.2, 23.5, cx, 25.5);
     cr.curve_to(cx - 4.2, 23.5, cx - 6.5, 17.5, cx, 10.0);
     let _ = cr.fill();
-    cr.set_source_rgba(0.94, 0.20, 0.24, 0.90);
+    cr.set_source_rgba(ar, ag, ab, 0.92);
     cr.arc(cx, 20.5, 2.4, 0.0, 2.0 * PI);
     let _ = cr.fill();
 
     // Concentric zodiac rings
-    cr.set_source_rgba(0.85, 0.69, 0.22, 0.90);
+    cr.set_source_rgba(ar, ag, ab, 0.90);
     cr.set_line_width(1.25);
     cr.arc(cx, cy, r_outer, 0.0, 2.0 * PI);
     let _ = cr.stroke();
-    cr.set_source_rgba(0.85, 0.69, 0.22, 0.50);
+    cr.set_source_rgba(ar, ag, ab, 0.50);
     cr.arc(cx, cy, r_inner, 0.0, 2.0 * PI);
     let _ = cr.stroke();
     for i in 0..12 {
@@ -915,7 +925,7 @@ pub fn draw_baphomet_altar_canvas(cr: &cairo::Context, w: i32, h: i32, st: &Live
     }
     let _ = cr.stroke();
 
-    // Inverted pentagram star + gold vertex nodes
+    // Inverted pentagram star + highlight vertex nodes
     let pts: Vec<(f64, f64)> = (0..5)
         .map(|k| {
             let a = (PI * 0.5) + (k as f64) * (2.0 * PI / 5.0);
@@ -923,7 +933,7 @@ pub fn draw_baphomet_altar_canvas(cr: &cairo::Context, w: i32, h: i32, st: &Live
         })
         .collect();
     let order = [0usize, 2, 4, 1, 3, 0];
-    cr.set_source_rgba(0.94, 0.14, 0.22, 0.96);
+    cr.set_source_rgba(ar, ag, ab, 0.96);
     cr.set_line_width(1.85);
     for (idx, &vi) in order.iter().enumerate() {
         let (px, py) = pts[vi];
@@ -935,7 +945,7 @@ pub fn draw_baphomet_altar_canvas(cr: &cairo::Context, w: i32, h: i32, st: &Live
     }
     let _ = cr.stroke();
 
-    cr.set_source_rgba(0.96, 0.84, 0.45, 0.96);
+    cr.set_source_rgba(hi.0, hi.1, hi.2, 0.96);
     for &(px, py) in &pts {
         cr.arc(px, py, 2.0, 0.0, 2.0 * PI);
         let _ = cr.fill();
@@ -945,21 +955,21 @@ pub fn draw_baphomet_altar_canvas(cr: &cairo::Context, w: i32, h: i32, st: &Live
     let ws = st.active_ws.max(1);
     let tmp_txt = st.temp_c.map(|c| format!("{c:.0}°C")).unwrap_or_else(|| "—".into());
 
-    draw_tabula_cuneiform(cr, 12.0, 21.0, "TABULA ", ws, &format!(" · {}HZ", st.mon_hz), 0.94, 0.82, 0.44, 0.96, 8.8);
-    draw_moon_disc(cr, 23.0, 48.0, 10.0, oracle.moon_phase);
-    draw_mono(cr, 39.0, 45.0, &format!("LUNA {}%", oracle.moon_illum), 0.96, 0.89, 0.62, 0.96, 8.6, true);
-    draw_mono(cr, 39.0, 57.5, oracle.moon_short, 0.85, 0.69, 0.22, 0.82, 7.6, true);
-    draw_mono(cr, 12.0, 86.0, &format!("SULFUR {:02.0}%", st.cpu_pct), 0.94, 0.90, 0.84, 0.92, 8.4, true);
-    draw_segmented_meter(cr, 12.0, 93.0, 124.0, 7.0, st.cpu_pct / 100.0, 10, 0.94, 0.16, 0.24, 0.94, 0.90, 0.84);
-    draw_mono(cr, 12.0, 123.0, &format!("OPUS // {}", oracle.opus_stage), 0.92, 0.32, 0.36, 0.90, 8.0, true);
+    draw_tabula_cuneiform(cr, 12.0, 21.0, "TABULA ", ws, &format!(" · {}HZ", st.mon_hz), hi.0, hi.1, hi.2, 0.96, 8.8);
+    draw_moon_disc(cr, 23.0, 48.0, 10.0, oracle.moon_phase, (ar, ag, ab), hi);
+    draw_mono(cr, 39.0, 45.0, &format!("LUNA {}%", oracle.moon_illum), hi.0, hi.1, hi.2, 0.96, 8.6, true);
+    draw_mono(cr, 39.0, 57.5, oracle.moon_short, ar, ag, ab, 0.84, 7.6, true);
+    draw_mono(cr, 12.0, 86.0, &format!("SULFUR {:02.0}%", st.cpu_pct), fr, fg, fb, 0.92, 8.4, true);
+    draw_segmented_meter(cr, 12.0, 93.0, 124.0, 7.0, st.cpu_pct / 100.0, 10, ar, ag, ab, fr, fg, fb);
+    draw_mono(cr, 12.0, 123.0, &format!("OPUS // {}", oracle.opus_stage), hi.0, hi.1, hi.2, 0.90, 8.0, true);
 
     // Right column anchored to right margin so it stays symmetric at any container width
     let rx = w - 140.0;
-    draw_mono(cr, rx, 21.0, &format!("IGNIS {tmp_txt}"), 0.94, 0.82, 0.44, 0.96, 8.8, true);
-    draw_planet_symbol(cr, rx + 5.5, 42.2, 4.8, oracle.planet_genitive);
-    draw_mono(cr, rx + 14.5, 45.0, &format!("HORA {}", oracle.planet_genitive), 0.96, 0.89, 0.62, 0.96, 8.6, true);
-    draw_mono(cr, rx, 57.5, &format!("METALLUM {}", oracle.planet_metal), 0.92, 0.32, 0.36, 0.74, 7.6, true);
-    draw_mono(cr, rx, 86.0, &format!("AETHER {:.1}G", st.ram_used_g), 0.94, 0.90, 0.84, 0.92, 8.4, true);
+    draw_mono(cr, rx, 21.0, &format!("IGNIS {tmp_txt}"), hi.0, hi.1, hi.2, 0.96, 8.8, true);
+    draw_planet_symbol(cr, rx + 5.5, 42.2, 4.8, oracle.planet_genitive, hi);
+    draw_mono(cr, rx + 14.5, 45.0, &format!("HORA {}", oracle.planet_genitive), hi.0, hi.1, hi.2, 0.96, 8.6, true);
+    draw_mono(cr, rx, 57.5, &format!("METALLUM {}", oracle.planet_metal), ar, ag, ab, 0.82, 7.6, true);
+    draw_mono(cr, rx, 86.0, &format!("AETHER {:.1}G", st.ram_used_g), fr, fg, fb, 0.92, 8.4, true);
     draw_segmented_meter(
         cr,
         rx,
@@ -968,23 +978,23 @@ pub fn draw_baphomet_altar_canvas(cr: &cairo::Context, w: i32, h: i32, st: &Live
         7.0,
         st.ram_used_g / st.ram_total_g.max(1.0),
         10,
-        0.85,
-        0.69,
-        0.22,
-        0.94,
-        0.90,
-        0.84,
+        hi.0,
+        hi.1,
+        hi.2,
+        fr,
+        fg,
+        fb,
     );
-    draw_mono(cr, rx, 123.0, &format!("UP {}", st.uptime), 0.94, 0.90, 0.84, 0.78, 8.0, false);
+    draw_mono(cr, rx, 123.0, &format!("UP {}", st.uptime), fr, fg, fb, 0.78, 8.0, false);
 
     // Bottom Hermetic Motto & Full Lunar Phase Strip
-    cr.set_source_rgba(0.85, 0.69, 0.22, 0.36);
+    cr.set_source_rgba(ar, ag, ab, 0.36);
     cr.set_line_width(0.85);
     cr.move_to(10.0, h - 28.0);
     cr.line_to(w - 10.0, h - 28.0);
     let _ = cr.stroke();
 
-    draw_mono(cr, 12.0, h - 11.0, "SOLVE", 0.85, 0.69, 0.22, 0.86, 8.1, true);
+    draw_mono(cr, 12.0, h - 11.0, "SOLVE", ar, ag, ab, 0.86, 8.1, true);
     cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
     cr.set_font_size(8.0);
     if let Ok(ext) = cr.text_extents(oracle.moon_latin) {
@@ -993,13 +1003,13 @@ pub fn draw_baphomet_altar_canvas(cr: &cairo::Context, w: i32, h: i32, st: &Live
             (w - ext.width()) * 0.5,
             h - 11.0,
             oracle.moon_latin,
-            0.94,
-            0.84,
-            0.52,
+            hi.0,
+            hi.1,
+            hi.2,
             0.88,
             8.0,
             true,
         );
     }
-    draw_mono(cr, w - 78.0, h - 11.0, "ET COAGULA", 0.85, 0.69, 0.22, 0.86, 8.1, true);
+    draw_mono(cr, w - 78.0, h - 11.0, "ET COAGULA", ar, ag, ab, 0.86, 8.1, true);
 }

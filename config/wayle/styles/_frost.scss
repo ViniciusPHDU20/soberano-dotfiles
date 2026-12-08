@@ -1,36 +1,36 @@
 // Theme 9 / Preset 9 — Glassmorphism Frost: arctic refraction bevel & ice crystal tabs
 .bar.top {
-  background-color: color-mix(in srgb, #dff0ff 12%, transparent);
+  background-color: color-mix(in srgb, var(--bg-surface) 24%, color-mix(in srgb, var(--accent) 12%, transparent));
   background-image: linear-gradient(
     to bottom,
-    color-mix(in srgb, white 18%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 16%, white 14%) 0%,
     transparent 45%
   );
-  border: 1px solid color-mix(in srgb, white 34%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, white 28%);
   box-shadow:
     inset 0 1px 0 0 color-mix(in srgb, white 48%, transparent),
-    0 10px 28px rgba(0, 12, 32, 0.36);
+    0 10px 28px rgba(0, 0, 0, 0.36);
 }
 
 .bar.top menubutton.bar-button > button.toggle {
-  background-color: color-mix(in srgb, white 8%, transparent);
-  border: 1px solid color-mix(in srgb, white 22%, transparent);
+  background-color: color-mix(in srgb, var(--bg-surface) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, white 18%);
 }
 .bar.top menubutton.bar-button > button.toggle image {
   color: var(--accent);
 }
 .bar.top menubutton.bar-button:hover > button.toggle {
-  background-color: color-mix(in srgb, white 18%, transparent);
-  border-color: color-mix(in srgb, white 48%, transparent);
+  background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 55%, white 25%);
 }
 
 .bar.top .workspaces {
-  background-color: color-mix(in srgb, white 6%, transparent);
-  border: 1px solid color-mix(in srgb, white 22%, transparent);
+  background-color: color-mix(in srgb, var(--bg-surface) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, white 16%);
   border-radius: 10px;
   padding: 1px 4px;
 }
 .bar.top .workspace.active {
-  background-color: color-mix(in srgb, white 24%, transparent);
-  box-shadow: inset 0 1px 0 0 color-mix(in srgb, white 55%, transparent);
+  background-color: color-mix(in srgb, var(--accent) 32%, transparent);
+  box-shadow: inset 0 1px 0 0 color-mix(in srgb, var(--accent) 55%, white 40%);
 }

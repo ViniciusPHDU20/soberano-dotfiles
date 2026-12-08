@@ -413,8 +413,8 @@ fn draw_ruler(cr: &cairo::Context, width: i32, height: i32, st: &DraftState) {
                 let pad = 6.0;
                 let gap_half = ext.width() * 0.5 + pad;
                 if x2 - x1 > ext.width() + 28.0 {
-                    // Knockout backing around label
-                    cr.set_source_rgba(0.055, 0.145, 0.282, 0.88);
+                    // Knockout backing around label tinted by active Matugen accent
+                    cr.set_source_rgba(ar * 0.12, ag * 0.12, ab * 0.14, 0.90);
                     cr.rectangle(mid_x - gap_half, 16.5, gap_half * 2.0, 10.5);
                     let _ = cr.fill();
 
@@ -457,7 +457,7 @@ fn draw_ruler(cr: &cairo::Context, width: i32, height: i32, st: &DraftState) {
         if let Ok(ext) = cr.text_extents(&tag) {
             let mid_x = w * 0.5;
             let pad = 8.0;
-            cr.set_source_rgba(0.055, 0.145, 0.282, 0.86);
+            cr.set_source_rgba(ar * 0.12, ag * 0.12, ab * 0.14, 0.88);
             cr.rectangle(
                 mid_x - ext.width() * 0.5 - pad,
                 16.0,
@@ -541,6 +541,21 @@ fn build_ui(app: &Application) {
                 *cur = next;
                 da_boot.queue_draw();
             }
+        });
+    }
+
+    // Periodic Matugen palette refresh so live wallpaper swaps recolor the ruler immediately
+    {
+        let st_pal = Rc::clone(&state);
+        let da_pal = area.clone();
+        glib::timeout_add_local(std::time::Duration::from_millis(2000), move || {
+            let acc = load_accent_rgb();
+            let mut cur = st_pal.borrow_mut();
+            if cur.accent != acc {
+                cur.accent = acc;
+                da_pal.queue_draw();
+            }
+            glib::ControlFlow::Continue
         });
     }
 

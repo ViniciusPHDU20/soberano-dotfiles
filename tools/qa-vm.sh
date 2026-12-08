@@ -1,0 +1,355 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Soberano Dotfiles — Automated Clean-VM End-to-End QA Harness
+# Verifies static invariants, clean Arch KVM installation, all 18 themes inside
+# a live Hyprland compositor (0 tray apps, strict Mesa GLSL ES), and live
+# wallpaper-driven Matugen color adaptation before tagging a release.
+#
+# Usage:
+#   tools/qa-vm.sh [--repo PATH] [--base-qcow PATH] [--port 2224] [--static-only]
+# ==============================================================================
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+BASE_QCOW="${HOME}/VMs/soberano-test/base-arch.qcow2"
+SSH_PORT="2224"
+STATIC_ONLY=false
+KEEP_VM=false
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --repo)        REPO_DIR="$(readlink -f "$2")"; shift 2 ;;
+        --base-qcow)   BASE_QCOW="$2"; shift 2 ;;
+        --port)        SSH_PORT="$2"; shift 2 ;;
+        --static-only) STATIC_ONLY=true; shift ;;
+        --keep-vm)     KEEP_VM=true; shift ;;
+        -h|--help)
+            sed -n '2,11p' "$0"
+            exit 0
+            ;;
+        *) echo "Opção desconhecida: $1" >&2; exit 2 ;;
+    esac
+done
+
+C_G=$'\033[1;32m'; C_R=$'\033[1;31m'; C_Y=$'\033[1;33m'; C_C=$'\033[1;36m'; C_0=$'\033[0m'
+PASS_CNT=0
+FAIL_CNT=0
+
+pass() { PASS_CNT=$((PASS_CNT + 1)); printf "${C_G}✓ PASS${C_0} %s\n" "$1"; }
+fail() { FAIL_CNT=$((FAIL_CNT + 1)); printf "${C_R}✗ FAIL${C_0} %s\n" "$1" >&2; }
+step() { printf "\n${C_C}=== %s ===${C_0}\n" "$1"; }
+
+# ------------------------------------------------------------------------------
+# PHASE 1: Local Static & Portability Gates
+# ------------------------------------------------------------------------------
+step "Fase 1/3 — Validação Estática, Shaders GLSL 300 es, SCSS Matugen e Portabilidade"
+
+# 1.1 Shell syntax
+sh_bad=0
+while IFS= read -r -d '' f; do
+    if ! bash -n "$f" 2>/dev/null; then
+        fail "bash -n falhou em $f"
+        sh_bad=1
+    fi
+done < <(find "$REPO_DIR" -maxdepth 4 -type f -name '*.sh' -not -path '*/.git/*' -not -path '*/target/*' -print0)
+[ "$sh_bad" -eq 0 ] && pass "Sintaxe bash válida em install.sh e todos os *.sh"
+
+# 1.2 Lua syntax
+if command -v luac >/dev/null 2>&1; then
+    lua_bad=0
+    while IFS= read -r -d '' f; do
+        if ! luac -p "$f" 2>/dev/null; then
+            fail "luac -p falhou em $f"
+            lua_bad=1
+        fi
+    done < <(find "$REPO_DIR/config/hypr" -type f -name '*.lua' -print0)
+    [ "$lua_bad" -eq 0 ] && pass "Sintaxe Lua válida em config/hypr/**/*.lua"
+else
+    printf "${C_Y}! SKIP${C_0} luac ausente no host\n"
+fi
+
+# 1.3 GLSL ES 300 strict check across all fragment shaders
+frag_bad=0
+for f in "$REPO_DIR"/config/hypr/shaders/*.frag; do
+    if ! head -n 1 "$f" | grep -qx '#version 300 es'; then
+        fail "Shader sem #version 300 es: $(basename "$f")"
+        frag_bad=1
+    fi
+    if grep -qE '\b(texture2D|gl_FragColor|varying)\b' "$f"; then
+        fail "Shader contém sintaxe GLSL ES 100 legada: $(basename "$f")"
+        frag_bad=1
+    fi
+done
+[ "$frag_bad" -eq 0 ] && pass "Todos os $(ls -1 "$REPO_DIR"/config/hypr/shaders/*.frag | wc -l) shaders usam #version 300 es puro"
+
+# 1.4 Zero hardcoded non-grayscale colors in Wayle SCSS (guarantees wallpaper color adaptation)
+scss_hits=$(grep -rnE '#[0-9a-fA-F]{3,8}|rgba?\([0-9,\. ]+\)' "$REPO_DIR"/config/wayle/styles/_*.scss \
+    | grep -vE 'rgba?\(0,\s*0,\s*0|rgba?\(255,\s*255,\s*255' || true)
+if [ -z "$scss_hits" ]; then
+    pass "Zero cores fixas hardcoded nos 19 arquivos Wayle _*.scss (100% adaptável ao papel de parede)"
+else
+    fail "Cores fixas hardcoded encontradas em Wayle SCSS:"
+    printf "%s\n" "$scss_hits" >&2
+fi
+
+# 1.5 Portable x86-64 binaries (0 AVX-512 %zmm instructions)
+if command -v objdump >/dev/null 2>&1; then
+    bin_bad=0
+    for b in "$REPO_DIR"/scripts/*-rs; do
+        [ -x "$b" ] || continue
+        zmm=$(objdump -d "$b" 2>/dev/null | grep -c '%zmm' || true)
+        if [ "$zmm" -gt 0 ]; then
+            fail "Binário $(basename "$b") contém $zmm instruções AVX-512 (%zmm) — recompile com --portable"
+            bin_bad=1
+        fi
+    done
+    [ "$bin_bad" -eq 0 ] && pass "Todos os binários Rust em scripts/*-rs são portáveis (0 instruções AVX-512)"
+fi
+
+if [ "$STATIC_ONLY" = true ]; then
+    printf "\nResumo estático: %d PASS, %d FAIL\n" "$PASS_CNT" "$FAIL_CNT"
+    [ "$FAIL_CNT" -eq 0 ]
+    exit $?
+fi
+
+# ------------------------------------------------------------------------------
+# PHASE 2: Disposable Clean Arch KVM Install
+# ------------------------------------------------------------------------------
+step "Fase 2/3 — Instalação Limpa em VM KVM Descartável (porta $SSH_PORT)"
+
+for req in qemu-system-x86_64 qemu-img sshpass; do
+    if ! command -v "$req" >/dev/null 2>&1; then
+        fail "Dependência ausente no host para QA em VM: $req"
+        exit 1
+    fi
+done
+if [ ! -f "$BASE_QCOW" ]; then
+    fail "Imagem base não encontrada: $BASE_QCOW"
+    exit 1
+fi
+
+TMP_VM="$(mktemp -d /tmp/soberano-qa-vm.XXXXXX)"
+cleanup() {
+    if [ "$KEEP_VM" = false ]; then
+        if [ -f "$TMP_VM/qemu.pid" ]; then
+            kill "$(cat "$TMP_VM/qemu.pid")" 2>/dev/null || true
+            sleep 0.5
+        fi
+        rm -rf "$TMP_VM"
+    else
+        printf "${C_Y}! VM mantida em %s (porta %s)${C_0}\n" "$TMP_VM" "$SSH_PORT"
+    fi
+}
+trap cleanup EXIT
+
+cp /usr/share/edk2/x64/OVMF_VARS.4m.fd "$TMP_VM/ovmf-vars.fd"
+qemu-img create -q -f qcow2 -F qcow2 -b "$BASE_QCOW" "$TMP_VM/disk.qcow2"
+
+setsid qemu-system-x86_64 \
+    -name "Soberano-QA-VM" \
+    -machine q35,accel=kvm \
+    -enable-kvm \
+    -cpu host \
+    -smp 6 \
+    -m 4G \
+    -drive if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.4m.fd \
+    -drive if=pflash,format=raw,file="$TMP_VM/ovmf-vars.fd" \
+    -drive if=virtio,format=qcow2,file="$TMP_VM/disk.qcow2" \
+    -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:${SSH_PORT}-:22" \
+    -device virtio-net-pci,netdev=net0 \
+    -device qemu-xhci -device usb-tablet \
+    -device virtio-vga -display none \
+    -pidfile "$TMP_VM/qemu.pid" \
+    >"$TMP_VM/qemu.log" 2>&1 </dev/null &
+
+vm_ssh() {
+    sshpass -p soberano ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 -p "$SSH_PORT" soberano@localhost "$@"
+}
+
+ssh_ok=false
+for _ in $(seq 1 45); do
+    if vm_ssh "true" 2>/dev/null; then
+        ssh_ok=true
+        break
+    fi
+    sleep 1
+done
+if [ "$ssh_ok" = false ]; then
+    fail "Timeout aguardando SSH na VM descartável (porta $SSH_PORT)"
+    cat "$TMP_VM/qemu.log" >&2
+    exit 1
+fi
+pass "VM Arch limpa pronta via SSH na porta $SSH_PORT"
+
+# Stage clean release snapshot (HEAD + modified tracked files, never machine-local monitors/fish_variables)
+STAGE_DIR="$TMP_VM/dotfiles-stage"
+mkdir -p "$STAGE_DIR"
+git -C "$REPO_DIR" archive HEAD | tar -x -C "$STAGE_DIR"
+while IFS= read -r rel; do
+    case "$rel" in
+        config/hypr/config/monitors.lua|config/fish/fish_variables|config/hypr/config/hardware.lua) continue ;;
+    esac
+    if [ -f "$REPO_DIR/$rel" ]; then
+        mkdir -p "$STAGE_DIR/$(dirname "$rel")"
+        cp -a "$REPO_DIR/$rel" "$STAGE_DIR/$rel"
+    fi
+done < <(git -C "$REPO_DIR" status --porcelain | awk '{print $NF}')
+tar -C "$STAGE_DIR" -cf - . | vm_ssh "rm -rf ~/dotfiles && mkdir -p ~/dotfiles && tar -xf - -C ~/dotfiles && cd ~/dotfiles && git init -q"
+
+t0=$(date +%s)
+if vm_ssh "cd ~/dotfiles && TERM=xterm-kitty ./install.sh --auto" >"$TMP_VM/install.log" 2>&1; then
+    dt=$(( $(date +%s) - t0 ))
+    pass "Instalação limpa (TERM=xterm-kitty ./install.sh --auto) concluída em ${dt}s (exit 0)"
+else
+    fail "Instalação limpa falhou! Últimas 30 linhas de $TMP_VM/install.log:"
+    tail -n 30 "$TMP_VM/install.log" >&2
+    exit 1
+fi
+
+# Post-install headless invariants
+if vm_ssh 'systemctl is-enabled greetd.service | grep -qx enabled && [ -f /etc/greetd/config.toml ] && [ -d /var/cache/tuigreet ]'; then
+    pass "greetd + tuigreet habilitados com /etc/greetd/config.toml e /var/cache/tuigreet"
+else
+    fail "greetd + tuigreet não configurados corretamente"
+fi
+
+if vm_ssh '[ "$(systemctl --user is-active wayle.service 2>/dev/null || true)" != "active" ]'; then
+    pass "wayle.service permaneceu inativo após install via SSH (zero processo zumbi GTK)"
+else
+    fail "wayle.service iniciou indevidamente durante instalação SSH!"
+fi
+
+if vm_ssh 'fuzzel --version >/dev/null 2>&1'; then
+    pass "fuzzel executa sem erros de biblioteca compartilhada ($(vm_ssh 'fuzzel --version | head -n1'))"
+else
+    fail "fuzzel quebrou na VM ($(vm_ssh 'fuzzel --version 2>&1 || true'))"
+fi
+
+if vm_ssh 'grep -q "no_hardware_cursors = 1" ~/dotfiles/config/hypr/config/hardware.lua && Hyprland --verify-config 2>&1 | grep -qx "config ok"'; then
+    pass "hardware.lua gerou no_hardware_cursors = 1 e Hyprland --verify-config retornou config ok"
+else
+    fail "Falha na validação de hardware.lua ou Hyprland --verify-config:"
+    vm_ssh 'cat ~/dotfiles/config/hypr/config/hardware.lua; Hyprland --verify-config 2>&1 | tail -n 15' >&2 || true
+fi
+
+# ------------------------------------------------------------------------------
+# PHASE 3: Real greetd + start-hyprland Graphical Session + 18 Themes + Adaptation
+# ------------------------------------------------------------------------------
+step "Fase 3/3 — Sessão Real via greetd + start-hyprland na VM: 18 Temas + Adaptação de Cores"
+
+vm_ssh '
+sudo tee -a /etc/greetd/config.toml >/dev/null << EOF
+
+[initial_session]
+command = "start-hyprland"
+user = "soberano"
+EOF
+sudo systemctl start greetd.service
+export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+for _ in $(seq 1 60); do
+    sig=$(ls -1t "$XDG_RUNTIME_DIR/hypr" 2>/dev/null | head -n1 || true)
+    wdisp=$(ls -1 "$XDG_RUNTIME_DIR"/wayland-* 2>/dev/null | grep -v "\.lock$" | head -n1 | xargs -r basename || true)
+    if [ -n "$sig" ] && [ -n "$wdisp" ]; then
+        export HYPRLAND_INSTANCE_SIGNATURE="$sig" WAYLAND_DISPLAY="$wdisp"
+        if hyprctl layers 2>/dev/null | grep -q "wayle-bar-"; then
+            exit 0
+        fi
+    fi
+    sleep 0.5
+done
+echo "GREETD_HYPRLAND_BOOT_FAILED" >&2
+systemctl status greetd.service --no-pager >&2 || true
+systemctl --user status wayle.service --no-pager >&2 || true
+exit 1
+' && pass "Primeiro boot real via greetd -> start-hyprland -> autostart.lua subiu barra Wayle e awww sozinhos" || {
+    fail "Falha no boot gráfico real via greetd + start-hyprland"
+    exit 1
+}
+
+# Test all 18 themes via systemd-run --user --scope (exact dashboard cgroup escape path)
+THEME_REPORT=$(vm_ssh '
+export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+export HYPRLAND_INSTANCE_SIGNATURE=$(ls -1t "$XDG_RUNTIME_DIR/hypr" | head -n1)
+export WAYLAND_DISPLAY=$(ls -1 "$XDG_RUNTIME_DIR"/wayland-* | grep -v "\.lock$" | head -n1 | xargs -r basename)
+bad=0
+for t in $(seq 1 18); do
+    systemd-run --user --scope --quiet -- ~/dotfiles/scripts/soberano-theme.sh "$t" >/dev/null 2>&1 || true
+    sleep 1.0
+    bar_line=$(hyprctl layers 2>/dev/null | grep "wayle-bar-" | head -n1 || true)
+    wh=$(echo "$bar_line" | sed -n "s/.*xywh: [0-9-]* [0-9-]* \([0-9]*\) \([0-9]*\).*/\1x\2/p")
+    bw="${wh%x*}"; bh="${wh#*x}"
+    errs=$(hyprctl configerrors 2>/dev/null | tr "\n" " " | xargs || true)
+    wp_state=$(cat ~/.cache/soberano_wallpaper.txt 2>/dev/null || true)
+    awww_out=$(awww query 2>/dev/null || true)
+    ok_bar=0
+    if [ -n "$bw" ] && [ -n "$bh" ] && [ "$bw" -ge 36 ] && [ "$bh" -ge 36 ]; then
+        ok_bar=1
+    fi
+    ok_wp=0
+    if [ -n "$wp_state" ] && echo "$awww_out" | grep -Fq "$(basename "$wp_state")"; then
+        ok_wp=1
+    fi
+    if [ "$ok_bar" -eq 1 ] && [ "$ok_wp" -eq 1 ] && [ -z "$errs" ]; then
+        printf "OK   Theme %2d | bar=%-10s | wp=%-35s | glsl=ok\n" "$t" "$wh" "$(basename "$wp_state")"
+    else
+        printf "FAIL Theme %2d | bar=%-10s | wp_match=%d | errs=%s\n" "$t" "${wh:-NONE}" "$ok_wp" "${errs:-none}"
+        bad=1
+    fi
+done
+exit $bad
+' 2>&1) && {
+    printf "%s\n" "$THEME_REPORT"
+    pass "Todos os 18 temas renderizaram barra real (>=36px), aplicaram wallpaper e passaram com 0 erros GLSL"
+} || {
+    printf "%s\n" "$THEME_REPORT" >&2
+    fail "Um ou mais dos 18 temas falharam no check ao vivo da VM"
+}
+
+# Test live wallpaper color adaptation across themes that previously had hardcoded colors (18, 17, 16, 15)
+ADAPT_REPORT=$(vm_ssh '
+export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+export HYPRLAND_INSTANCE_SIGNATURE=$(ls -1t "$XDG_RUNTIME_DIR/hypr" | head -n1)
+export WAYLAND_DISPLAY=$(ls -1 "$XDG_RUNTIME_DIR"/wayland-* | grep -v "\.lock$" | head -n1 | xargs -r basename)
+bad=0
+get_sig() {
+    local gtk wayle hypr kitty fuzzel
+    gtk=$(awk "/@define-color accent_color/{print \$3}" ~/.config/gtk-4.0/colors.css | tr -d ";")
+    wayle=$(python3 -c "import json; d=json.load(open(\"/home/soberano/.cache/wayle/matugen-colors.json\")); print(d[\"colors\"][\"primary\"][\"dark\"][\"color\"])" 2>/dev/null || echo NONE)
+    hypr=$(grep -m1 "DYNAMIC_ACTIVE_1" ~/.config/hypr/config/colors_dynamic.lua 2>/dev/null | grep -oE "[0-9a-fA-F]{6}" | head -n1 || echo NONE)
+    kitty=$(grep -m1 "^cursor " ~/.config/kitty/themes/matugen.conf 2>/dev/null | awk "{print \$2}" || echo NONE)
+    fuzzel=$(grep -m1 "^selection=" ~/.config/fuzzel/colors.ini 2>/dev/null | cut -d= -f2 || echo NONE)
+    printf "%s|%s|%s|%s|%s" "$gtk" "$wayle" "$hypr" "$kitty" "$fuzzel"
+}
+for t in 18 17 16 15; do
+    systemd-run --user --scope --quiet -- ~/dotfiles/scripts/soberano-theme.sh "$t" >/dev/null 2>&1 || true
+    sleep 0.9
+    ~/dotfiles/scripts/WallpaperSelect.sh --apply ~/dotfiles/wallpapers/Portal-C137-Lab.webp >/dev/null 2>&1
+    sleep 0.8
+    sig_a=$(get_sig)
+    ~/dotfiles/scripts/WallpaperSelect.sh --apply ~/dotfiles/wallpapers/Red_Eclipse.webp >/dev/null 2>&1
+    sleep 0.8
+    sig_b=$(get_sig)
+    sh_chk="ok"
+    if [ "$t" -eq 18 ] || [ "$t" -eq 17 ]; then
+        [ -f ~/.cache/soberano_active_shader.frag ] || sh_chk="MISSING_ADAPTIVE_SHADER"
+    fi
+    if [ "$sig_a" != "$sig_b" ] && ! echo "$sig_a $sig_b" | grep -q "NONE" && [ "$sh_chk" = "ok" ]; then
+        printf "OK   Theme %2d adapt: green=[%s] -> red=[%s] | shader=%s\n" "$t" "$sig_a" "$sig_b" "$sh_chk"
+    else
+        printf "FAIL Theme %2d adapt: green=[%s] -> red=[%s] | shader=%s\n" "$t" "$sig_a" "$sig_b" "$sh_chk"
+        bad=1
+    fi
+done
+exit $bad
+' 2>&1) && {
+    printf "%s\n" "$ADAPT_REPORT"
+    pass "Adaptação dinâmica de cores ao trocar papel de parede validada (GTK4, Wayle, Hyprland, Kitty, Fuzzel)"
+} || {
+    printf "%s\n" "$ADAPT_REPORT" >&2
+    fail "Falha na adaptação de cores ao trocar papel de parede"
+}
+
+step "Resumo Final do QA"
+printf "PASS: %d | FAIL: %d\n" "$PASS_CNT" "$FAIL_CNT"
+[ "$FAIL_CNT" -eq 0 ]

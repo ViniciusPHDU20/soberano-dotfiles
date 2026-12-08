@@ -71,6 +71,11 @@ apply_wallpaper() {
     fi
     matugen image "$img" --source-color-index 0 -t "scheme-${scheme}" -m dark --prefer saturation --contrast "$contrast" >/dev/null 2>&1 || true
 
+    # Re-tint active themed GLSL screen shader (if any) to the newly extracted Matugen palette
+    if [ -x "${HOME}/dotfiles/config/hypr/scripts/shader-manager.sh" ]; then
+        bash "${HOME}/dotfiles/config/hypr/scripts/shader-manager.sh" refresh >/dev/null 2>&1 || true
+    fi
+
     notify-send -u low -a "Soberano" "󰸉 Wallpaper & Matugen" "$(basename "$img") (${scheme})" 2>/dev/null || true
 }
 

@@ -180,12 +180,19 @@ pub fn draw_tabula_cuneiform(
 }
 
 /// Render a crisp pure-Cairo astronomical planetary glyph (0 font fallback dependency).
-pub fn draw_planet_symbol(cr: &cairo::Context, cx: f64, cy: f64, r: f64, planet_genitive: &str) {
+pub fn draw_planet_symbol(
+    cr: &cairo::Context,
+    cx: f64,
+    cy: f64,
+    r: f64,
+    planet_genitive: &str,
+    color: (f64, f64, f64),
+) {
     let _ = cr.save();
     cr.set_line_width((r * 0.28).max(1.0));
     cr.set_line_cap(cairo::LineCap::Round);
     cr.set_line_join(cairo::LineJoin::Round);
-    cr.set_source_rgba(0.96, 0.87, 0.56, 0.96);
+    cr.set_source_rgba(color.0, color.1, color.2, 0.96);
 
     match planet_genitive {
         "SOLIS" => {
@@ -251,9 +258,17 @@ pub fn draw_planet_symbol(cr: &cairo::Context, cx: f64, cy: f64, r: f64, planet_
 }
 
 /// Render an exact astronomical Moon phase disc in Cairo at `(cx, cy)` with radius `r`.
-pub fn draw_moon_disc(cr: &cairo::Context, cx: f64, cy: f64, r: f64, phase: f64) {
-    // Obsidian unlit sphere
-    cr.set_source_rgba(0.055, 0.025, 0.032, 0.96);
+pub fn draw_moon_disc(
+    cr: &cairo::Context,
+    cx: f64,
+    cy: f64,
+    r: f64,
+    phase: f64,
+    accent: (f64, f64, f64),
+    lit: (f64, f64, f64),
+) {
+    // Deep shadow unlit sphere subtly tinted by active accent
+    cr.set_source_rgba(accent.0 * 0.08, accent.1 * 0.08, accent.2 * 0.08, 0.96);
     cr.arc(cx, cy, r, 0.0, std::f64::consts::TAU);
     let _ = cr.fill();
 
@@ -300,11 +315,11 @@ pub fn draw_moon_disc(cr: &cairo::Context, cx: f64, cy: f64, r: f64, phase: f64)
         }
     }
     cr.close_path();
-    cr.set_source_rgba(0.96, 0.87, 0.56, 0.96);
+    cr.set_source_rgba(lit.0, lit.1, lit.2, 0.96);
     let _ = cr.fill();
 
-    // Antique brass ring rim
-    cr.set_source_rgba(0.83, 0.69, 0.22, 0.85);
+    // Adaptive metallic rim matching live Matugen accent
+    cr.set_source_rgba(accent.0, accent.1, accent.2, 0.85);
     cr.set_line_width(0.95);
     cr.arc(cx, cy, r, 0.0, std::f64::consts::TAU);
     let _ = cr.stroke();

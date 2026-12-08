@@ -4,7 +4,7 @@
 // ==============================================================================
 
 .bar.bottom {
-  background-color: color-mix(in srgb, #071b38 56%, transparent);
+  background-color: color-mix(in srgb, var(--bg-base) 76%, transparent);
   background-image:
     repeating-linear-gradient(
       to right,
@@ -44,7 +44,7 @@
 }
 
 .bar.bottom .bar-group {
-  background-color: color-mix(in srgb, #0b2448 80%, transparent);
+  background-color: color-mix(in srgb, var(--bg-surface) 84%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
   border-radius: 0px;
   padding: 0px 2px;

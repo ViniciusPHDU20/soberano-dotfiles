@@ -1,6 +1,6 @@
 // Theme 12 / Preset 15 — Retro Terminal: CRT scanline matrix & mainframe phosphor frame
 .bar.top {
-  background-color: color-mix(in srgb, #050a06 94%, transparent);
+  background-color: color-mix(in srgb, var(--bg-base) 94%, transparent);
   background-image: repeating-linear-gradient(
     to bottom,
     color-mix(in srgb, var(--accent) 10%, transparent) 0px,
@@ -31,7 +31,7 @@
   background-color: var(--accent);
 }
 .bar.top .workspace.active .workspace-label {
-  color: #050a06;
+  color: var(--bg-base);
   font-weight: 800;
 }
 

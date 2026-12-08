@@ -354,10 +354,15 @@ fn build_ui(app: &Application) {
     window.set_margin(Edge::Left, 9);
     window.set_margin(Edge::Right, 9);
 
-    // Apply CSS directly from Matugen GTK theme
+    // Apply CSS directly from Matugen GTK4 colors (with fallback to gtk.css)
     let provider = gtk4::CssProvider::new();
     let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
-    let gtk_css = format!("{}/.config/gtk-4.0/gtk.css", home);
+    let colors_css_path = format!("{}/.config/gtk-4.0/colors.css", home);
+    let gtk_css = if std::path::Path::new(&colors_css_path).exists() {
+        colors_css_path.clone()
+    } else {
+        format!("{}/.config/gtk-4.0/gtk.css", home)
+    };
 
     let custom_css = format!(
         "@import url(\"file://{}\");\n
@@ -726,6 +731,10 @@ fn build_ui(app: &Application) {
         let ws = Rc::clone(&wing_state);
         let da = wing.clone();
         let pc = Rc::clone(&prev_cpu);
+        let prov_reload = provider.clone();
+        let css_tpl = custom_css.clone();
+        let colors_watch = colors_css_path.clone();
+        let last_mtime = Rc::new(RefCell::new(std::fs::metadata(&colors_watch).and_then(|m| m.modified()).ok()));
         glib::timeout_add_local(std::time::Duration::from_millis(1400), move || {
             let cur = read_cpu_pair_sys();
             let prev = *pc.borrow();
@@ -735,6 +744,11 @@ fn build_ui(app: &Application) {
             *pc.borrow_mut() = cur;
             let (rg, rp) = read_ram_sys();
             let (acc, fgc) = read_cockpit_palette();
+            let cur_mtime = std::fs::metadata(&colors_watch).and_then(|m| m.modified()).ok();
+            if cur_mtime != *last_mtime.borrow() {
+                *last_mtime.borrow_mut() = cur_mtime;
+                prov_reload.load_from_string(&css_tpl);
+            }
             let mut st = ws.borrow_mut();
             st.cpu_pct = cpu;
             st.ram_used_g = rg;

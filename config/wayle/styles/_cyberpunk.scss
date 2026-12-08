@@ -1,6 +1,6 @@
 // Theme 2 / Preset 3 — Cyberpunk Glow: full-width carbon cyber blade & neon rails
 .bar.top {
-  background-color: color-mix(in srgb, #080914 90%, transparent);
+  background-color: color-mix(in srgb, var(--bg-base) 90%, transparent);
   background-image: repeating-linear-gradient(
     45deg,
     color-mix(in srgb, var(--accent) 6%, transparent) 0px,

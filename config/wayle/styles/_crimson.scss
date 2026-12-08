@@ -1,6 +1,6 @@
 // Theme 6 / Preset 17 — Crimson Eclipse: 4 tactical obsidian/ember blocks
 .bar.top .bar-group {
-  background-color: color-mix(in srgb, #0e0608 90%, transparent);
+  background-color: color-mix(in srgb, var(--bg-base) 90%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent) 64%, transparent);
   border-top: 2px solid var(--accent);
   outline: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);

@@ -4,12 +4,12 @@
 // ==============================================================================
 
 .bar.top .bar-group {
-  background-color: color-mix(in srgb, #06140a 90%, transparent);
+  background-color: color-mix(in srgb, var(--bg-base) 90%, transparent);
   background-image:
     radial-gradient(circle at 12% 50%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 60%),
-    linear-gradient(180deg, color-mix(in srgb, #00f5d4 11%, transparent) 0%, transparent 55%);
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 12%, transparent) 0%, transparent 55%);
   border: 1px solid color-mix(in srgb, var(--accent) 72%, transparent);
-  border-top: 2px solid color-mix(in srgb, #00f5d4 72%, var(--accent));
+  border-top: 2px solid color-mix(in srgb, var(--accent) 82%, white);
   border-radius: 14px;
   padding: 0 6px;
   font-family: var(--font-mono);
@@ -32,7 +32,7 @@
 .bar.top menubutton.portal-emblem > button.toggle {
   background-color: color-mix(in srgb, var(--accent) 24%, transparent);
   border-radius: 12px;
-  border-right: 1px solid color-mix(in srgb, #00f5d4 55%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
   padding: 2px 9px;
 }
 
@@ -52,23 +52,23 @@
 }
 
 .bar.top .workspace.occupied:not(.active) {
-  box-shadow: inset 0 -2px 0 0 color-mix(in srgb, #00f5d4 65%, transparent);
+  box-shadow: inset 0 -2px 0 0 color-mix(in srgb, var(--accent) 65%, transparent);
 }
 
 .bar.top .workspace.active {
   background-color: color-mix(in srgb, var(--accent) 28%, transparent);
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, #00f5d4 60%, transparent),
-    inset 0 -2px 0 0 #c8ff3d;
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 65%, white),
+    inset 0 -2px 0 0 var(--accent);
 }
 
 .bar.top menubutton.portal-probe > button.toggle {
-  border-left: 1px dashed color-mix(in srgb, #00f5d4 58%, transparent);
+  border-left: 1px dashed color-mix(in srgb, var(--accent) 58%, transparent);
   border-right: 1px dashed color-mix(in srgb, var(--accent) 42%, transparent);
 }
 
 .bar.top menubutton.portal-probe .bar-button-label {
-  color: #00f5d4;
+  color: color-mix(in srgb, var(--accent) 82%, white);
   font-family: var(--font-mono);
   font-weight: 800;
   letter-spacing: 0.03em;
