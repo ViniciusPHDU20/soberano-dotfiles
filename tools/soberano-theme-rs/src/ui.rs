@@ -55,41 +55,506 @@ fn load_matugen_css() -> String {
     })
 }
 
-fn build_css() -> String {
+struct StudioThemeStyle {
+    studio_title: &'static str,
+    shell_bg: &'static str,
+    shell_border: &'static str,
+    shell_bw: u8,
+    shell_radius: u8,
+    card_radius: u8,
+    thumb_radius: u8,
+    tab_radius: u16,
+    chip_radius: u8,
+    font_family: &'static str,
+    title_transform: &'static str,
+    extra_css: &'static str,
+}
+
+fn studio_style(theme_id: u8) -> StudioThemeStyle {
+    match theme_id {
+        1 => StudioThemeStyle {
+            studio_title: "NORDIC STUDIO // TEMAS",
+            shell_bg: "alpha(@window_bg_color, 0.95)",
+            shell_border: "alpha(@accent_color, 0.48)",
+            shell_bw: 1,
+            shell_radius: 10,
+            card_radius: 8,
+            thumb_radius: 5,
+            tab_radius: 7,
+            chip_radius: 5,
+            font_family: "'Noto Sans', 'JetBrainsMono Nerd Font', sans-serif",
+            title_transform: "none",
+            extra_css: ".ts-shell { border-top: 2px solid @accent_color; }",
+        },
+        2 => StudioThemeStyle {
+            studio_title: "SYS // NIGHT-CITY THEME DECK",
+            shell_bg: "alpha(@window_bg_color, 0.96)",
+            shell_border: "alpha(@accent_color, 0.82)",
+            shell_bw: 2,
+            shell_radius: 0,
+            card_radius: 0,
+            thumb_radius: 0,
+            tab_radius: 0,
+            chip_radius: 0,
+            font_family: "'JetBrainsMono Nerd Font', monospace",
+            title_transform: "uppercase",
+            extra_css: "
+                .ts-shell {
+                    background-image: repeating-linear-gradient(-45deg, alpha(@accent_color, 0.045) 0px, alpha(@accent_color, 0.045) 4px, transparent 4px, transparent 10px);
+                    border-top: 3px solid @accent_color;
+                    outline: 1px solid alpha(@accent_color, 0.30);
+                    outline-offset: 2px;
+                }
+                button.ts-card, button.ts-preset-card { border-left: 3px solid alpha(@accent_color, 0.85); }
+            ",
+        },
+        3 => StudioThemeStyle {
+            studio_title: "Velvet Studio • Temas",
+            shell_bg: "alpha(@window_bg_color, 0.93)",
+            shell_border: "alpha(@accent_color, 0.44)",
+            shell_bw: 1,
+            shell_radius: 22,
+            card_radius: 16,
+            thumb_radius: 11,
+            tab_radius: 999,
+            chip_radius: 8,
+            font_family: "'Noto Sans', sans-serif",
+            title_transform: "none",
+            extra_css: "
+                .ts-shell {
+                    background-image: linear-gradient(180deg, alpha(white, 0.07) 0%, transparent 32%);
+                    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62), inset 0 1px 0 alpha(white, 0.22);
+                }
+            ",
+        },
+        4 => StudioThemeStyle {
+            studio_title: "和 · SHOJI STUDIO",
+            shell_bg: "alpha(@window_bg_color, 0.96)",
+            shell_border: "alpha(@window_fg_color, 0.22)",
+            shell_bw: 1,
+            shell_radius: 4,
+            card_radius: 3,
+            thumb_radius: 2,
+            tab_radius: 3,
+            chip_radius: 2,
+            font_family: "'Noto Sans', 'Noto Sans CJK JP', sans-serif",
+            title_transform: "none",
+            extra_css: "
+                .ts-shell {
+                    border-left: 4px solid @accent_color;
+                    outline: 1px solid alpha(@window_fg_color, 0.12);
+                    outline-offset: -6px;
+                }
+            ",
+        },
+        5 => StudioThemeStyle {
+            studio_title: "Everforest Grove • Temas",
+            shell_bg: "alpha(@window_bg_color, 0.94)",
+            shell_border: "alpha(@accent_color, 0.42)",
+            shell_bw: 1,
+            shell_radius: 16,
+            card_radius: 12,
+            thumb_radius: 8,
+            tab_radius: 10,
+            chip_radius: 7,
+            font_family: "'Noto Sans', 'JetBrainsMono Nerd Font', sans-serif",
+            title_transform: "none",
+            extra_css: ".ts-shell { background-image: radial-gradient(circle at 12% 10%, alpha(@accent_color, 0.12), transparent 52%); }",
+        },
+        6 => StudioThemeStyle {
+            studio_title: "OPS // ECLIPSE CORONA STUDIO",
+            shell_bg: "alpha(@window_bg_color, 0.96)",
+            shell_border: "alpha(@accent_color, 0.78)",
+            shell_bw: 2,
+            shell_radius: 0,
+            card_radius: 0,
+            thumb_radius: 0,
+            tab_radius: 0,
+            chip_radius: 0,
+            font_family: "'JetBrainsMono Nerd Font', monospace",
+            title_transform: "uppercase",
+            extra_css: "
+                .ts-shell {
+                    background-image: linear-gradient(180deg, alpha(@accent_color, 0.14) 0%, transparent 36%);
+                    border-top: 3px solid @accent_color;
+                    outline: 1px solid alpha(@accent_color, 0.34);
+                    outline-offset: -5px;
+                }
+            ",
+        },
+        7 => StudioThemeStyle {
+            studio_title: "Aurora Soundstage • Studio",
+            shell_bg: "alpha(@window_bg_color, 0.91)",
+            shell_border: "alpha(@accent_color, 0.58)",
+            shell_bw: 1,
+            shell_radius: 18,
+            card_radius: 12,
+            thumb_radius: 8,
+            tab_radius: 12,
+            chip_radius: 8,
+            font_family: "'JetBrainsMono Nerd Font', 'Noto Sans', sans-serif",
+            title_transform: "none",
+            extra_css: "
+                .ts-shell {
+                    background-image: linear-gradient(125deg, alpha(@accent_color, 0.14) 0%, transparent 48%, alpha(@accent_color, 0.09) 100%);
+                    border-top: 2px solid @accent_color;
+                }
+            ",
+        },
+        8 => StudioThemeStyle {
+            studio_title: "Tokyo Sakura • Pavilion",
+            shell_bg: "alpha(@window_bg_color, 0.91)",
+            shell_border: "alpha(@accent_color, 0.48)",
+            shell_bw: 1,
+            shell_radius: 18,
+            card_radius: 14,
+            thumb_radius: 10,
+            tab_radius: 999,
+            chip_radius: 8,
+            font_family: "'Noto Sans', 'Noto Sans CJK JP', sans-serif",
+            title_transform: "none",
+            extra_css: ".ts-shell { background-image: radial-gradient(circle at 86% 12%, alpha(@accent_color, 0.16), transparent 52%); }",
+        },
+        9 => StudioThemeStyle {
+            studio_title: "Arctic Frost • Crystal Studio",
+            shell_bg: "alpha(@window_bg_color, 0.80)",
+            shell_border: "alpha(white, 0.34)",
+            shell_bw: 1,
+            shell_radius: 20,
+            card_radius: 14,
+            thumb_radius: 10,
+            tab_radius: 12,
+            chip_radius: 8,
+            font_family: "'Noto Sans', 'JetBrainsMono Nerd Font', sans-serif",
+            title_transform: "none",
+            extra_css: "
+                .ts-shell {
+                    background-image: linear-gradient(180deg, alpha(@accent_color, 0.16) 0%, transparent 36%);
+                    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.50), inset 0 1px 0 alpha(white, 0.42);
+                }
+            ",
+        },
+        10 => StudioThemeStyle {
+            studio_title: "ARMORY // ROG THEME HUD",
+            shell_bg: "alpha(@window_bg_color, 0.96)",
+            shell_border: "alpha(@accent_color, 0.88)",
+            shell_bw: 2,
+            shell_radius: 0,
+            card_radius: 0,
+            thumb_radius: 0,
+            tab_radius: 0,
+            chip_radius: 0,
+            font_family: "'JetBrainsMono Nerd Font', monospace",
+            title_transform: "uppercase",
+            extra_css: "
+                .ts-shell {
+                    background-image: repeating-linear-gradient(-55deg, alpha(@accent_color, 0.055) 0px, alpha(@accent_color, 0.055) 6px, transparent 6px, transparent 14px);
+                    border-top: 3px solid @accent_color;
+                    border-bottom: 2px solid alpha(@accent_color, 0.78);
+                }
+                button.ts-card, button.ts-preset-card { border-left: 3px solid @accent_color; }
+            ",
+        },
+        11 => StudioThemeStyle {
+            studio_title: "SWISS EDITORIAL // CATÁLOGO 23",
+            shell_bg: "alpha(@window_bg_color, 0.97)",
+            shell_border: "alpha(@window_fg_color, 0.34)",
+            shell_bw: 1,
+            shell_radius: 0,
+            card_radius: 0,
+            thumb_radius: 0,
+            tab_radius: 0,
+            chip_radius: 0,
+            font_family: "'Noto Sans', 'JetBrainsMono Nerd Font', sans-serif",
+            title_transform: "uppercase",
+            extra_css: "
+                .ts-shell { border-left: 6px solid @accent_color; }
+                button.ts-card, button.ts-preset-card { border-left: 3px solid @accent_color; }
+            ",
+        },
+        12 => StudioThemeStyle {
+            studio_title: "[ MAINFRAME // THEME-TTY ]",
+            shell_bg: "alpha(@window_bg_color, 0.97)",
+            shell_border: "@accent_color",
+            shell_bw: 2,
+            shell_radius: 0,
+            card_radius: 0,
+            thumb_radius: 0,
+            tab_radius: 0,
+            chip_radius: 0,
+            font_family: "'JetBrainsMono Nerd Font', monospace",
+            title_transform: "uppercase",
+            extra_css: "
+                .ts-shell {
+                    background-image: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.22) 0px, rgba(0, 0, 0, 0.22) 1px, transparent 1px, transparent 3px);
+                    outline: 1px solid alpha(@accent_color, 0.42);
+                    outline-offset: -5px;
+                }
+                button.ts-card, button.ts-preset-card { border-style: dashed; }
+            ",
+        },
+        13 | 14 => StudioThemeStyle {
+            studio_title: if theme_id == 14 { "Central de Temas" } else { "Archipelago Studio" },
+            shell_bg: "alpha(@window_bg_color, 0.88)",
+            shell_border: "alpha(white, 0.22)",
+            shell_bw: 1,
+            shell_radius: 20,
+            card_radius: 14,
+            thumb_radius: 10,
+            tab_radius: 12,
+            chip_radius: 8,
+            font_family: "'SF Pro Display', 'Noto Sans', sans-serif",
+            title_transform: "none",
+            extra_css: "
+                .ts-shell {
+                    background-image: linear-gradient(180deg, alpha(white, 0.08) 0%, transparent 28%);
+                    box-shadow: 0 24px 58px rgba(0, 0, 0, 0.58), inset 0 1px 0 alpha(white, 0.24);
+                }
+            ",
+        },
+        15 => StudioThemeStyle {
+            studio_title: "[ NOIR // STEALTH STUDIO ]",
+            shell_bg: "alpha(@window_bg_color, 0.97)",
+            shell_border: "alpha(@accent_color, 0.36)",
+            shell_bw: 1,
+            shell_radius: 0,
+            card_radius: 0,
+            thumb_radius: 0,
+            tab_radius: 0,
+            chip_radius: 0,
+            font_family: "'JetBrainsMono Nerd Font', monospace",
+            title_transform: "uppercase",
+            extra_css: ".ts-shell { border-top: 2px solid alpha(@accent_color, 0.70); }",
+        },
+        16 => StudioThemeStyle {
+            studio_title: "PRANCHA CAD // CATÁLOGO SOB-016",
+            shell_bg: "alpha(@window_bg_color, 0.95)",
+            shell_border: "alpha(@accent_color, 0.85)",
+            shell_bw: 2,
+            shell_radius: 0,
+            card_radius: 0,
+            thumb_radius: 0,
+            tab_radius: 0,
+            chip_radius: 0,
+            font_family: "'JetBrainsMono Nerd Font', monospace",
+            title_transform: "uppercase",
+            extra_css: "
+                .ts-shell {
+                    background-image:
+                        repeating-linear-gradient(0deg, alpha(@accent_color, 0.05) 0px, alpha(@accent_color, 0.05) 1px, transparent 1px, transparent 28px),
+                        repeating-linear-gradient(90deg, alpha(@accent_color, 0.05) 0px, alpha(@accent_color, 0.05) 1px, transparent 1px, transparent 28px);
+                    outline: 1px solid alpha(@accent_color, 0.38);
+                    outline-offset: -6px;
+                }
+                .ts-header { border-bottom-style: dashed; }
+            ",
+        },
+        17 => StudioThemeStyle {
+            studio_title: "BANCADA C-137 // MULTIVERSO",
+            shell_bg: "alpha(@window_bg_color, 0.94)",
+            shell_border: "alpha(@accent_color, 0.80)",
+            shell_bw: 2,
+            shell_radius: 12,
+            card_radius: 9,
+            thumb_radius: 6,
+            tab_radius: 8,
+            chip_radius: 6,
+            font_family: "'JetBrainsMono Nerd Font', monospace",
+            title_transform: "uppercase",
+            extra_css: "
+                .ts-shell {
+                    background-image: radial-gradient(circle at 12% 14%, alpha(@accent_color, 0.18), transparent 52%);
+                    border-bottom: 3px solid @accent_color;
+                    outline: 1px solid alpha(@accent_color, 0.36);
+                    outline-offset: 2px;
+                }
+                button.ts-card, button.ts-preset-card { border-left: 2px solid alpha(@accent_color, 0.76); }
+            ",
+        },
+        18 => StudioThemeStyle {
+            studio_title: "GRIMÓRIO // SANCTUM TEMAS",
+            shell_bg: "alpha(@window_bg_color, 0.96)",
+            shell_border: "alpha(@accent_color, 0.82)",
+            shell_bw: 2,
+            shell_radius: 3,
+            card_radius: 2,
+            thumb_radius: 2,
+            tab_radius: 2,
+            chip_radius: 2,
+            font_family: "'JetBrainsMono Nerd Font', monospace",
+            title_transform: "uppercase",
+            extra_css: "
+                .ts-shell {
+                    background-image: radial-gradient(circle at 50% 0%, alpha(@accent_color, 0.18), transparent 58%);
+                    border-bottom: 3px solid @accent_color;
+                    outline: 1px solid alpha(@accent_color, 0.42);
+                    outline-offset: -6px;
+                }
+                button.ts-card, button.ts-preset-card { border-left: 2px solid alpha(@accent_color, 0.65); }
+            ",
+        },
+        19 => StudioThemeStyle {
+            studio_title: "CHRONOS OBSERVATORY // ASTROLABE",
+            shell_bg: "alpha(@window_bg_color, 0.95)",
+            shell_border: "alpha(@accent_color, 0.78)",
+            shell_bw: 2,
+            shell_radius: 14,
+            card_radius: 10,
+            thumb_radius: 7,
+            tab_radius: 999,
+            chip_radius: 6,
+            font_family: "'JetBrainsMono Nerd Font', 'Noto Sans', serif",
+            title_transform: "uppercase",
+            extra_css: "
+                .ts-shell {
+                    background-image: radial-gradient(circle at 50% 0%, alpha(@accent_color, 0.18), transparent 56%);
+                    border-top: 3px solid @accent_color;
+                    outline: 1px solid alpha(@accent_color, 0.38);
+                    outline-offset: -6px;
+                }
+                button.ts-card, button.ts-preset-card { border-top: 2px solid alpha(@accent_color, 0.48); }
+            ",
+        },
+        20 => StudioThemeStyle {
+            studio_title: "RADAR SONAR // ESCOPO ABISSAL",
+            shell_bg: "alpha(@window_bg_color, 0.96)",
+            shell_border: "alpha(@accent_color, 0.84)",
+            shell_bw: 2,
+            shell_radius: 2,
+            card_radius: 2,
+            thumb_radius: 1,
+            tab_radius: 2,
+            chip_radius: 2,
+            font_family: "'JetBrainsMono Nerd Font', monospace",
+            title_transform: "uppercase",
+            extra_css: "
+                .ts-shell {
+                    background-image: repeating-linear-gradient(0deg, alpha(@accent_color, 0.045) 0px, alpha(@accent_color, 0.045) 1px, transparent 1px, transparent 8px);
+                    border-top: 3px solid @accent_color;
+                    outline: 1px solid alpha(@accent_color, 0.34);
+                    outline-offset: 2px;
+                }
+                button.ts-card, button.ts-preset-card { border-left: 3px solid alpha(@accent_color, 0.82); }
+            ",
+        },
+        21 => StudioThemeStyle {
+            studio_title: "ORIGAMI STUDIO // DOBRAS & φ",
+            shell_bg: "alpha(@window_bg_color, 0.96)",
+            shell_border: "alpha(@accent_color, 0.74)",
+            shell_bw: 2,
+            shell_radius: 0,
+            card_radius: 0,
+            thumb_radius: 0,
+            tab_radius: 0,
+            chip_radius: 0,
+            font_family: "'Noto Sans', 'JetBrainsMono Nerd Font', sans-serif",
+            title_transform: "uppercase",
+            extra_css: "
+                .ts-shell {
+                    background-image: linear-gradient(135deg, alpha(@accent_color, 0.16) 0%, transparent 42%);
+                    border-left: 4px solid @accent_color;
+                    outline: 1px solid alpha(@window_fg_color, 0.16);
+                    outline-offset: -6px;
+                }
+                button.ts-card, button.ts-preset-card { border-bottom: 2px solid alpha(@accent_color, 0.56); }
+            ",
+        },
+        22 => StudioThemeStyle {
+            studio_title: "MASTERING DECK // SYNTHWAVE TAPE",
+            shell_bg: "alpha(@window_bg_color, 0.95)",
+            shell_border: "alpha(@accent_color, 0.80)",
+            shell_bw: 2,
+            shell_radius: 6,
+            card_radius: 5,
+            thumb_radius: 3,
+            tab_radius: 4,
+            chip_radius: 3,
+            font_family: "'JetBrainsMono Nerd Font', monospace",
+            title_transform: "uppercase",
+            extra_css: "
+                .ts-shell {
+                    background-image: linear-gradient(180deg, alpha(@accent_color, 0.15) 0%, transparent 28%, alpha(@accent_color, 0.08) 100%);
+                    border-top: 3px solid @accent_color;
+                    border-bottom: 2px solid alpha(@accent_color, 0.72);
+                }
+                button.ts-card, button.ts-preset-card { border-top: 1px solid alpha(@window_fg_color, 0.20); }
+            ",
+        },
+        23 => StudioThemeStyle {
+            studio_title: "Biolum Sanctuary • Recife",
+            shell_bg: "alpha(@window_bg_color, 0.89)",
+            shell_border: "alpha(@accent_color, 0.62)",
+            shell_bw: 1,
+            shell_radius: 22,
+            card_radius: 16,
+            thumb_radius: 12,
+            tab_radius: 999,
+            chip_radius: 9,
+            font_family: "'Noto Sans', 'JetBrainsMono Nerd Font', sans-serif",
+            title_transform: "none",
+            extra_css: "
+                .ts-shell {
+                    background-image: radial-gradient(circle at 82% 14%, alpha(@accent_color, 0.24), transparent 56%);
+                    box-shadow: 0 26px 68px rgba(0, 0, 0, 0.66), inset 0 1px 0 alpha(@accent_color, 0.36);
+                }
+                button.ts-card, button.ts-preset-card {
+                    background-image: linear-gradient(155deg, alpha(@accent_color, 0.12), alpha(@window_fg_color, 0.02) 72%);
+                }
+            ",
+        },
+        _ => studio_style(1),
+    }
+}
+
+fn build_css(theme_id: u8) -> String {
     let colors = load_matugen_css();
+    let st = studio_style(theme_id);
     format!(
         "{colors}
         window {{ background-color: transparent; }}
         .ts-backdrop {{ background-color: rgba(0, 0, 0, 0.42); }}
         .ts-shell {{
-            background-color: alpha(@window_bg_color, 0.95);
-            border: 1.5px solid alpha(@accent_color, 0.56);
-            border-radius: 16px;
+            background-color: {shell_bg};
+            border: {shell_bw}px solid {shell_border};
+            border-radius: {shell_radius}px;
             padding: 16px 18px;
             box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68);
-            font-family: 'Noto Sans', 'JetBrainsMono Nerd Font', sans-serif;
+            font-family: {font_family};
+        }}
+        .ts-header {{
+            padding-bottom: 10px;
+            border-bottom: 1px solid alpha(@accent_color, 0.24);
+        }}
+        .ts-hero-emblem {{
+            background-image: linear-gradient(155deg, alpha(@accent_color, 0.26), alpha(@accent_color, 0.08));
+            border: 1px solid alpha(@accent_color, 0.54);
+            border-radius: {card_radius}px;
+            padding: 7px;
+            color: @accent_color;
         }}
         .ts-title {{
-            font-size: 16px;
+            font-size: 15.5px;
             font-weight: 800;
             color: @window_fg_color;
-            letter-spacing: 0.4px;
+            letter-spacing: 0.45px;
+            text-transform: {title_transform};
         }}
         .ts-sub {{
             font-size: 11px;
-            font-weight: 600;
-            color: alpha(@window_fg_color, 0.66);
+            font-weight: 700;
+            color: alpha(@accent_color, 0.90);
         }}
         button.ts-tab-btn {{
             background-image: linear-gradient(180deg, alpha(@window_fg_color, 0.09), alpha(@window_fg_color, 0.04));
             background-color: transparent;
             border: 1px solid alpha(@window_fg_color, 0.16);
-            border-radius: 9px;
+            border-radius: {tab_radius}px;
             padding: 6px 14px;
             font-size: 12px;
             font-weight: 700;
             color: alpha(@window_fg_color, 0.86);
             box-shadow: none;
+            outline-color: alpha(@accent_color, 0.72);
         }}
         button.ts-tab-btn:hover {{
             background-image: linear-gradient(180deg, alpha(@accent_color, 0.24), alpha(@accent_color, 0.12));
@@ -106,37 +571,54 @@ fn build_css() -> String {
             background-image: linear-gradient(180deg, alpha(@window_fg_color, 0.09), alpha(@window_fg_color, 0.04));
             background-color: transparent;
             border: 1px solid alpha(@window_fg_color, 0.16);
-            border-radius: 9px;
+            border-radius: {tab_radius}px;
             padding: 5px 11px;
             font-weight: 800;
             color: @window_fg_color;
             box-shadow: none;
+            outline-color: alpha(@accent_color, 0.72);
         }}
         button.ts-close:hover {{
             background-image: none;
             background-color: alpha(@accent_color, 0.28);
             border-color: @accent_color;
         }}
-        .ts-search {{
+        entry.ts-search, .ts-search {{
             background-image: none;
             background-color: alpha(@card_bg_color, 0.84);
-            border: 1px solid alpha(@accent_color, 0.36);
-            border-radius: 10px;
+            border: 1px solid alpha(@accent_color, 0.42);
+            border-radius: {card_radius}px;
             padding: 6px 12px;
             color: @window_fg_color;
+            caret-color: @accent_color;
             font-size: 12.5px;
             box-shadow: none;
+            outline-style: none;
+            outline-width: 0px;
+            outline-color: transparent;
         }}
-        .ts-search:focus-within {{
-            border-color: @accent_color;
+        entry.ts-search:focus-within, .ts-search:focus-within {{
+            border: 1px solid @accent_color;
+            box-shadow: inset 0 0 0 1px alpha(@accent_color, 0.32);
+            outline-style: none;
+            outline-width: 0px;
+            outline-color: transparent;
+        }}
+        entry.ts-search > text, .ts-search > text {{
+            caret-color: @accent_color;
+        }}
+        entry.ts-search > text > selection, .ts-search > text > selection {{
+            background-color: alpha(@accent_color, 0.35);
+            color: @window_fg_color;
         }}
         button.ts-card {{
             background-image: linear-gradient(180deg, alpha(@window_fg_color, 0.07), alpha(@window_fg_color, 0.02));
             background-color: alpha(@card_bg_color, 0.76);
             border: 1px solid alpha(@window_fg_color, 0.14);
-            border-radius: 12px;
+            border-radius: {card_radius}px;
             padding: 8px;
             box-shadow: inset 0 1px 0 alpha(white, 0.06), 0 4px 12px rgba(0, 0, 0, 0.28);
+            outline-color: alpha(@accent_color, 0.72);
             transition: border-color 140ms ease, background-color 140ms ease;
         }}
         button.ts-card:hover {{
@@ -151,7 +633,7 @@ fn build_css() -> String {
         }}
         .ts-thumb-wrap {{
             background-color: alpha(@window_bg_color, 0.94);
-            border-radius: 8px;
+            border-radius: {thumb_radius}px;
             border: 1px solid alpha(@window_fg_color, 0.12);
             min-width: 264px;
             min-height: 132px;
@@ -168,7 +650,7 @@ fn build_css() -> String {
         .ts-chip {{
             background-color: alpha(@window_fg_color, 0.10);
             border: 1px solid alpha(@window_fg_color, 0.14);
-            border-radius: 6px;
+            border-radius: {chip_radius}px;
             padding: 2px 6px;
             font-family: 'JetBrainsMono Nerd Font', monospace;
             font-size: 9.5px;
@@ -187,9 +669,10 @@ fn build_css() -> String {
             background-image: linear-gradient(180deg, alpha(@window_fg_color, 0.07), alpha(@window_fg_color, 0.02));
             background-color: alpha(@card_bg_color, 0.76);
             border: 1px solid alpha(@window_fg_color, 0.14);
-            border-radius: 10px;
+            border-radius: {card_radius}px;
             padding: 10px 12px;
             box-shadow: inset 0 1px 0 alpha(white, 0.05), 0 3px 10px rgba(0, 0, 0, 0.24);
+            outline-color: alpha(@accent_color, 0.72);
         }}
         button.ts-preset-card:hover {{
             background-image: linear-gradient(180deg, alpha(@accent_color, 0.22), alpha(@accent_color, 0.10));
@@ -201,7 +684,27 @@ fn build_css() -> String {
             background-color: alpha(@card_bg_color, 0.90);
             border: 2px solid @accent_color;
         }}
-        "
+        scrollbar slider {{
+            background-color: alpha(@accent_color, 0.36);
+            border-radius: {chip_radius}px;
+            min-width: 6px;
+        }}
+        scrollbar slider:hover {{
+            background-color: alpha(@accent_color, 0.72);
+        }}
+        {extra_css}
+        ",
+        shell_bg = st.shell_bg,
+        shell_bw = st.shell_bw,
+        shell_border = st.shell_border,
+        shell_radius = st.shell_radius,
+        font_family = st.font_family,
+        card_radius = st.card_radius,
+        title_transform = st.title_transform,
+        tab_radius = st.tab_radius,
+        thumb_radius = st.thumb_radius,
+        chip_radius = st.chip_radius,
+        extra_css = st.extra_css,
     )
 }
 
@@ -272,8 +775,13 @@ fn build_picker_ui(app: &Application, initial_tab: PickerTab, sock_path: PathBuf
         settings.set_gtk_application_prefer_dark_theme(true);
     }
 
+    let dotfiles = dotfiles_dir();
+    let active_theme = read_active_theme_id();
+    let active_preset = read_active_preset_id();
+    let theme_style = studio_style(active_theme);
+
     let provider = CssProvider::new();
-    provider.load_from_string(&build_css());
+    provider.load_from_string(&build_css(active_theme));
     if let Some(display) = gdk::Display::default() {
         gtk4::style_context_add_provider_for_display(
             &display,
@@ -295,29 +803,30 @@ fn build_picker_ui(app: &Application, initial_tab: PickerTab, sock_path: PathBuf
         window.set_anchor(edge, true);
     }
 
-    let dotfiles = dotfiles_dir();
-    let active_theme = read_active_theme_id();
-    let active_preset = read_active_preset_id();
-
     let shell = GtkBox::new(Orientation::Vertical, 12);
     shell.add_css_class("ts-shell");
     shell.set_halign(gtk4::Align::Center);
     shell.set_valign(gtk4::Align::Center);
     shell.set_size_request(940, 620);
 
-    // Header row
+    // Header row with active theme SVG emblem & adaptive themed studio identity
     let hdr = GtkBox::new(Orientation::Horizontal, 10);
+    hdr.add_css_class("ts-header");
+    let cur_spec = THEMES.iter().find(|t| t.id == active_theme).unwrap_or(&THEMES[0]);
+    let hero_emblem = GtkBox::new(Orientation::Horizontal, 0);
+    hero_emblem.add_css_class("ts-hero-emblem");
+    hero_emblem.set_valign(gtk4::Align::Center);
+    let hero_img = load_emblem_image(&dotfiles, cur_spec.dash_icon);
+    hero_img.set_pixel_size(24);
+    hero_emblem.append(&hero_img);
+
     let title_col = GtkBox::new(Orientation::Vertical, 2);
-    let title = Label::new(Some("SOBERANO STUDIO"));
+    let title = Label::new(Some(theme_style.studio_title));
     title.add_css_class("ts-title");
     title.set_halign(gtk4::Align::Start);
-    let cur_name = THEMES
-        .iter()
-        .find(|t| t.id == active_theme)
-        .map(|t| t.name)
-        .unwrap_or("Nordic Slate");
     let sub = Label::new(Some(&format!(
-        "Ativo: #{active_theme:02} {cur_name}  •  Preset #{active_preset:02}  •  100% Adaptável via Matugen"
+        "Ativo: #{:02} {}  •  Preset #{:02}  •  100% Adaptável via Matugen",
+        active_theme, cur_spec.name, active_preset
     )));
     sub.add_css_class("ts-sub");
     sub.set_halign(gtk4::Align::Start);
@@ -333,6 +842,7 @@ fn build_picker_ui(app: &Application, initial_tab: PickerTab, sock_path: PathBuf
     let btn_close = Button::with_label("✕");
     btn_close.add_css_class("ts-close");
 
+    hdr.append(&hero_emblem);
     hdr.append(&title_col);
     hdr.append(&tab_themes);
     hdr.append(&tab_presets);
@@ -661,4 +1171,25 @@ fn build_picker_ui(app: &Application, initial_tab: PickerTab, sock_path: PathBuf
 
     window.present();
     search.grab_focus();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn studio_style_covers_all_23_themes_with_zero_hardcoded_hex_in_extra_css() {
+        for id in 1..=23 {
+            let st = studio_style(id);
+            assert!(!st.studio_title.is_empty());
+            assert!(
+                !st.extra_css.contains('#'),
+                "Theme {id} studio extra_css must not hardcode hex colors"
+            );
+            let css = build_css(id);
+            assert!(css.contains("@accent_color"));
+        }
+        assert_eq!(studio_style(21).shell_radius, 0);
+        assert_eq!(studio_style(23).shell_radius, 22);
+    }
 }

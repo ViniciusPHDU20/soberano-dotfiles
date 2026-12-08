@@ -381,28 +381,35 @@ for t in 19 20 21 22 23; do
     fi
 done
 
-# Verify new GTK4 Visual Theme Studio (`soberano-theme-rs`) opens cleanly and captures UI shot
-systemd-run --user --scope --quiet -- ~/dotfiles/scripts/soberano-theme-rs >/dev/null 2>&1 &
-studio_wh=""
-for _ in $(seq 1 30); do
-    st_line=$(hyprctl layers 2>/dev/null | grep "soberano-theme-studio" | head -n1 || true)
-    studio_wh=$(echo "$st_line" | sed -n "s/.*xywh: [0-9-]* [0-9-]* \([0-9]*\) \([0-9]*\).*/\1x\2/p")
-    if [ -n "$studio_wh" ]; then
-        break
+# Verify new GTK4 Visual Theme Studio (`soberano-theme-rs`) morphs across themes and captures UI shots
+capture_studio() {
+    local out_name="$1"
+    systemd-run --user --scope --quiet -- ~/dotfiles/scripts/soberano-theme-rs >/dev/null 2>&1 &
+    local swh=""
+    for _ in $(seq 1 30); do
+        local st_line=$(hyprctl layers 2>/dev/null | grep "soberano-theme-studio" | head -n1 || true)
+        swh=$(echo "$st_line" | sed -n "s/.*xywh: [0-9-]* [0-9-]* \([0-9]*\) \([0-9]*\).*/\1x\2/p")
+        [ -n "$swh" ] && break
+        sleep 0.15
+    done
+    sleep 2.2
+    if [ "$CAPTURE_FLAG" -eq 1 ] && [ -n "$swh" ]; then
+        grim "/tmp/qa-shots/${out_name}.png" 2>/dev/null || bad=1
     fi
-    sleep 0.15
-done
-# Wait ~2.2s so async background thumbnails finish populating before capture
-sleep 2.2
-if [ "$CAPTURE_FLAG" -eq 1 ] && [ -n "$studio_wh" ]; then
-    grim "/tmp/qa-shots/ferramenta-temas.png" 2>/dev/null || bad=1
-fi
-~/dotfiles/scripts/soberano-theme-rs >/dev/null 2>&1 || true
-sleep 0.4
-if [ -n "$studio_wh" ]; then
-    printf "OK   Studio   | layer=%-10s | thumbs=ok\n" "$studio_wh"
+    ~/dotfiles/scripts/soberano-theme-rs >/dev/null 2>&1 || true
+    sleep 0.4
+    echo "$swh"
+}
+
+studio_wh=$(capture_studio "ferramenta-temas")
+# Also test adaptive morph on sharp 0px Origami Paper (Theme 21)
+systemd-run --user --scope --quiet -- ~/dotfiles/scripts/soberano-theme.sh 21 >/dev/null 2>&1 || true
+if [ "$CAPTURE_FLAG" -eq 1 ]; then sleep 6.0; else sleep 1.4; fi
+studio_origami_wh=$(capture_studio "ferramenta-temas-origami")
+if [ -n "$studio_wh" ] && [ -n "$studio_origami_wh" ]; then
+    printf "OK   Studio   | biolum=%-10s | origami=%-10s | morph=ok\n" "$studio_wh" "$studio_origami_wh"
 else
-    printf "FAIL Studio   | layer=NONE\n"
+    printf "FAIL Studio   | biolum=%-10s | origami=%-10s\n" "${studio_wh:-NONE}" "${studio_origami_wh:-NONE}"
     bad=1
 fi
 exit $bad
