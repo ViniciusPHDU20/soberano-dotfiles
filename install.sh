@@ -293,7 +293,7 @@ INSTALL_GAMING=false
 INSTALL_SHADERS=true
 INSTALL_OPTIMIZE=true
 INSTALL_AUTOUPDATE=true
-INSTALL_LIVEWALLPAPER=true
+INSTALL_LIVEWALLPAPER=false
 REMOVE_CACHYOS_APPS="$CLI_CLEAN_CACHYOS"
 INSTALL_GREETD=false
 if [ "$INSTALL_STATE" = "clean" ] && [ -z "$EXISTING_DM" ]; then
@@ -450,7 +450,7 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
         "TOOLS"         "Kitty + Btop + Fastfetch + Fish + Grim/Slurp" "on"
         "OPTIMIZE"      "Otimizar Makepkg com CFLAGS nativos (-march=native -j$CPU_CORES)" "on"
         "AUTOUPDATE"    "Sincronização Contínua Git (Atualização automática de dotfiles)" "on"
-        "LIVEWALLPAPER" "Wallpaper Engine (Vídeos e cenas animadas da Steam)" "$([ "$INSTALL_LIVEWALLPAPER" = true ] && echo "on" || echo "off")"
+        "LIVEWALLPAPER" "Wallpaper Engine Steam (Opcional • requer app Steam; compila do GitHub)" "$([ "$INSTALL_LIVEWALLPAPER" = true ] && echo "on" || echo "off")"
         "SHADERS"       "Shaders GLSL para Hyprland (Super + Alt + S)" "$([ "$INSTALL_SHADERS" = true ] && echo "on" || echo "off")"
         "GAMING"        "Stack Gamer (Steam, Gamemode, MangoHud, Wine)" "$([ "$INSTALL_GAMING" = true ] && echo "on" || echo "off")"
     )
@@ -897,7 +897,8 @@ if [ "$BUILD_MODE" = "source" ]; then
         $AUR_CMD -S --needed --noconfirm matugen || sudo pacman -S --needed --noconfirm matugen || $AUR_CMD -S --needed --noconfirm matugen-bin
     fi
     if [ "$INSTALL_LIVEWALLPAPER" = true ]; then
-        $AUR_CMD -S --needed --noconfirm linux-wallpaperengine-git || $AUR_CMD -S --needed --noconfirm linux-wallpaperengine-v3-bin || true
+        info "Instalando Wallpaper Engine direto do repositório upstream (GitHub)..."
+        $AUR_CMD -S --needed --noconfirm linux-wallpaperengine-git || warn "Falha opcional ao instalar linux-wallpaperengine-git — wallpapers estáticos awww continuam funcionando."
     fi
 else
     AUR_PKGS=()
@@ -907,12 +908,10 @@ else
         AUR_PKGS+=(matugen-bin)
     fi
     AUR_PKGS+=(wayle-bin)
+    $AUR_CMD -S --needed --noconfirm "${AUR_PKGS[@]}"
     if [ "$INSTALL_LIVEWALLPAPER" = true ]; then
-        info "Adicionando Wallpaper Engine à fila de instalação..."
-        AUR_PKGS+=(linux-wallpaperengine-v3-bin)
-        $AUR_CMD -S --needed --noconfirm "${AUR_PKGS[@]}" || $AUR_CMD -S --needed --noconfirm wayle-bin matugen-bin linux-wallpaperengine-bin
-    else
-        $AUR_CMD -S --needed --noconfirm "${AUR_PKGS[@]}"
+        info "Instalando Wallpaper Engine opcional direto do GitHub (sem proxy lento)..."
+        $AUR_CMD -S --needed --noconfirm linux-wallpaperengine-git || warn "Falha opcional ao instalar linux-wallpaperengine-git — wallpapers estáticos awww continuam funcionando."
     fi
 fi
 

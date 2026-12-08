@@ -153,7 +153,7 @@ apply_live() {
     fi
 
     if [ "$is_wa_video" = "false" ] && ! command -v linux-wallpaperengine >/dev/null 2>&1; then
-        notify-send -u normal -a "Soberano Wallpapers" "Wallpaper Engine Ausente" "O linux-wallpaperengine não está instalado. Ative pelo instalador ou instale 'linux-wallpaperengine-v3-bin'." 2>/dev/null || true
+        notify-send -u normal -a "Soberano Wallpapers" "Wallpaper Engine Ausente" "O linux-wallpaperengine não está instalado. Ative pelo instalador ou instale 'linux-wallpaperengine-git'." 2>/dev/null || true
         echo "Aviso: linux-wallpaperengine não está instalado no sistema." >&2
         return 1
     fi
@@ -352,7 +352,7 @@ reload_live() {
 # Interactive Fuzzel selector
 select_interactive() {
     if ! command -v linux-wallpaperengine >/dev/null 2>&1; then
-        notify-send -u normal -a "Soberano Wallpapers" "Wallpaper Engine Ausente" "O linux-wallpaperengine não está instalado. Ative pelo instalador ou instale 'linux-wallpaperengine-v3-bin'." 2>/dev/null || true
+        notify-send -u normal -a "Soberano Wallpapers" "Wallpaper Engine Ausente" "O linux-wallpaperengine não está instalado. Ative pelo instalador ou instale 'linux-wallpaperengine-git'." 2>/dev/null || true
         return 1
     fi
 
