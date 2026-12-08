@@ -4,10 +4,12 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::cairo_art::{
-    draw_aurora_spectrum_canvas, draw_baphomet_altar_canvas, draw_blueprint_cad_canvas,
-    draw_contour_canvas, draw_corona_orbital_canvas, draw_cyber_deck_canvas,
-    draw_portal_fluid_tube_canvas, draw_retro_sparkline_canvas, draw_rings_trio_canvas,
-    draw_sakura_canopy_canvas, draw_swiss_poster_pillar, draw_zen_hanko_canvas,
+    draw_aurora_spectrum_canvas, draw_baphomet_altar_canvas, draw_biolum_reef_canvas,
+    draw_blueprint_cad_canvas, draw_contour_canvas, draw_corona_orbital_canvas,
+    draw_cyber_deck_canvas, draw_horology_astrolabe_canvas, draw_origami_tessellation_canvas,
+    draw_portal_fluid_tube_canvas, draw_radar_ppi_canvas, draw_retro_sparkline_canvas,
+    draw_rings_trio_canvas, draw_sakura_canopy_canvas, draw_swiss_poster_pillar,
+    draw_tape_deck_vu_canvas, draw_zen_hanko_canvas,
 };
 use crate::metrics::LiveTelemetry;
 use crate::widgets::{build_av_card, build_header_row, make_stat_box, DashControls};
@@ -32,6 +34,11 @@ pub enum DashArchetype {
     BlueprintCAD,
     PortalLab,
     OccultSanctum,
+    HorologyBench,
+    RadarConsole,
+    OrigamiStudio,
+    TapeDeck,
+    BioSanctuary,
 }
 
 #[derive(Clone, Copy)]
@@ -170,6 +177,41 @@ pub fn theme_meta(id: u8) -> ThemeMeta {
             subtitle: "SOLVE ET COAGULA // ORACULUM HERMETICUM",
             icon_file: "cm-theme-baphomet-symbolic.svg",
             archetype: DashArchetype::OccultSanctum,
+        },
+        19 => ThemeMeta {
+            id: 19,
+            name: "Chronos Astrolabe",
+            subtitle: "OBSERVATÓRIO HOROLÓGICO // MERIDIANO SIDERAL",
+            icon_file: "cm-theme-chronos-symbolic.svg",
+            archetype: DashArchetype::HorologyBench,
+        },
+        20 => ThemeMeta {
+            id: 20,
+            name: "Radar Sonar",
+            subtitle: "SONAR ABISSAL // TELEMETRIA PPI",
+            icon_file: "cm-theme-sonar-symbolic.svg",
+            archetype: DashArchetype::RadarConsole,
+        },
+        21 => ThemeMeta {
+            id: 21,
+            name: "Origami Paper",
+            subtitle: "ARQUITETURA DOBRADA // PROPORÇÃO ÁUREA",
+            icon_file: "cm-theme-origami-symbolic.svg",
+            archetype: DashArchetype::OrigamiStudio,
+        },
+        22 => ThemeMeta {
+            id: 22,
+            name: "Synthwave Tape",
+            subtitle: "MASTERING DECK // VU ANALÓGICO HI-FI",
+            icon_file: "cm-theme-tape-symbolic.svg",
+            archetype: DashArchetype::TapeDeck,
+        },
+        23 => ThemeMeta {
+            id: 23,
+            name: "Biolum Reef",
+            subtitle: "SANTUÁRIO ABISSAL // PULSO BIOLUMINESCENTE",
+            icon_file: "cm-theme-biolum-symbolic.svg",
+            archetype: DashArchetype::BioSanctuary,
         },
         _ => ThemeMeta {
             id: 1,
@@ -387,28 +429,88 @@ pub fn build_css(meta: ThemeMeta, colors_css: &str) -> String {
             "uppercase",
         ),
         DashArchetype::PortalLab => (
-            "rgba(6, 18, 9, 0.94)",
-            "rgba(57, 255, 20, 0.78)",
+            "alpha(@window_bg_color, 0.94)",
+            "alpha(@accent_color, 0.78)",
             2,
             10,
-            "rgba(12, 34, 17, 0.66)",
-            "rgba(57, 255, 20, 0.34)",
+            "alpha(@card_bg_color, 0.66)",
+            "alpha(@accent_color, 0.34)",
             8,
             7,
             "'JetBrainsMono Nerd Font', monospace",
             "uppercase",
         ),
         DashArchetype::OccultSanctum => (
-            "rgba(10, 6, 8, 0.96)",
-            "rgba(212, 175, 55, 0.80)",
+            "alpha(@window_bg_color, 0.96)",
+            "alpha(@accent_color, 0.80)",
             2,
             2,
-            "rgba(20, 10, 13, 0.72)",
-            "rgba(212, 175, 55, 0.34)",
+            "alpha(@card_bg_color, 0.72)",
+            "alpha(@accent_color, 0.34)",
             2,
             2,
             "'JetBrainsMono Nerd Font', monospace",
             "uppercase",
+        ),
+        DashArchetype::HorologyBench => (
+            "alpha(@window_bg_color, 0.95)",
+            "alpha(@accent_color, 0.76)",
+            2,
+            12,
+            "alpha(@card_bg_color, 0.60)",
+            "alpha(@accent_color, 0.34)",
+            8,
+            8,
+            "'JetBrainsMono Nerd Font', 'Noto Sans', serif",
+            "uppercase",
+        ),
+        DashArchetype::RadarConsole => (
+            "alpha(@window_bg_color, 0.96)",
+            "alpha(@accent_color, 0.82)",
+            2,
+            2,
+            "alpha(@card_bg_color, 0.64)",
+            "alpha(@accent_color, 0.34)",
+            2,
+            2,
+            "'JetBrainsMono Nerd Font', monospace",
+            "uppercase",
+        ),
+        DashArchetype::OrigamiStudio => (
+            "alpha(@window_bg_color, 0.95)",
+            "alpha(@accent_color, 0.72)",
+            2,
+            0,
+            "alpha(@card_bg_color, 0.56)",
+            "alpha(@accent_color, 0.30)",
+            0,
+            0,
+            "'Noto Sans', 'JetBrainsMono Nerd Font', sans-serif",
+            "uppercase",
+        ),
+        DashArchetype::TapeDeck => (
+            "alpha(@window_bg_color, 0.94)",
+            "alpha(@accent_color, 0.78)",
+            2,
+            6,
+            "alpha(@card_bg_color, 0.66)",
+            "alpha(@accent_color, 0.36)",
+            4,
+            4,
+            "'JetBrainsMono Nerd Font', monospace",
+            "uppercase",
+        ),
+        DashArchetype::BioSanctuary => (
+            "alpha(@window_bg_color, 0.88)",
+            "alpha(@accent_color, 0.58)",
+            1,
+            22,
+            "alpha(@card_bg_color, 0.50)",
+            "alpha(@accent_color, 0.26)",
+            16,
+            14,
+            "'Noto Sans', 'JetBrainsMono Nerd Font', sans-serif",
+            "none",
         ),
     };
 
@@ -537,6 +639,50 @@ pub fn build_css(meta: ThemeMeta, colors_css: &str) -> String {
             color: @accent_color;
         }
         .dash-card { border-left: 2px solid alpha(@accent_color, 0.65); }
+        ",
+        19 => "
+        .dash-shell {
+            background-image: radial-gradient(circle at 18% 22%, alpha(@accent_color, 0.16), transparent 58%);
+            border-top: 3px solid @accent_color;
+            outline: 1px solid alpha(@accent_color, 0.38);
+            outline-offset: -5px;
+        }
+        .dash-card { border-top: 2px solid alpha(@accent_color, 0.45); }
+        ",
+        20 => "
+        .dash-shell {
+            background-image: repeating-linear-gradient(0deg, alpha(@accent_color, 0.04) 0px, alpha(@accent_color, 0.04) 1px, transparent 1px, transparent 6px);
+            border-top: 3px solid @accent_color;
+            outline: 1px solid alpha(@accent_color, 0.32);
+            outline-offset: 2px;
+        }
+        .dash-card { border-left: 3px solid alpha(@accent_color, 0.80); }
+        ",
+        21 => "
+        .dash-shell {
+            background-image: linear-gradient(135deg, alpha(@accent_color, 0.14) 0%, transparent 44%);
+            border-left: 4px solid @accent_color;
+            outline: 1px solid alpha(@window_fg_color, 0.16);
+            outline-offset: -5px;
+        }
+        .dash-card { border-bottom: 2px solid alpha(@accent_color, 0.52); }
+        ",
+        22 => "
+        .dash-shell {
+            background-image: linear-gradient(180deg, alpha(@accent_color, 0.14) 0%, transparent 32%, alpha(@accent_color, 0.08) 100%);
+            border-top: 3px solid @accent_color;
+            border-bottom: 2px solid alpha(@accent_color, 0.68);
+        }
+        .dash-card { border-top: 1px solid alpha(@window_fg_color, 0.18); }
+        ",
+        23 => "
+        .dash-shell {
+            background-image: radial-gradient(circle at 80% 18%, alpha(@accent_color, 0.22), transparent 58%);
+            box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62), inset 0 1px 0 alpha(@accent_color, 0.32);
+        }
+        .dash-card {
+            background-image: linear-gradient(155deg, alpha(@accent_color, 0.10), transparent 72%);
+        }
         ",
         _ => "",
     };
@@ -856,6 +1002,26 @@ pub fn anchor_shell(shell: &GtkBox, meta: ThemeMeta, preset_id: u8) {
             shell.set_valign(gtk4::Align::Center);
             shell.set_margin_top(38);
             shell.set_margin_start(16);
+        }
+        22 | 25 => {
+            // Bottom floating observatory / mastering deck bars: anchor bottom-left over clean dark space
+            shell.set_halign(gtk4::Align::Start);
+            shell.set_valign(gtk4::Align::End);
+            shell.set_margin_bottom(64);
+            shell.set_margin_start(18);
+        }
+        24 => {
+            // Origami Paper left vertical rail: open beside the rail
+            shell.set_halign(gtk4::Align::Start);
+            shell.set_valign(gtk4::Align::Center);
+            shell.set_margin_start(64);
+        }
+        23 | 26 => {
+            // Top Sonar / Biolum bars: open top-left over dark abyssal space
+            shell.set_halign(gtk4::Align::Start);
+            shell.set_valign(gtk4::Align::Start);
+            shell.set_margin_top(54);
+            shell.set_margin_start(18);
         }
         _ => {
             shell.set_halign(gtk4::Align::Start);
@@ -1447,6 +1613,139 @@ pub fn compose_dashboard(
             shell.append(&build_av_card(ctrl, true));
             shell.append(&make_section("[ GRIMÓRIO // PORTAIS ]", &attach_grid(&ctrl.launchers, 3)));
             shell.append(&make_section("[ ALTAR // ARCANOS ]", &attach_grid(&ctrl.toggles, 4)));
+            shell.append(&attach_power_row(&ctrl.power_btns));
+            hit_regions.push(shell.clone().upcast());
+            (shell, hit_regions, canvases)
+        }
+        DashArchetype::HorologyBench => {
+            // Theme 19 — Chronos Astrolabe: Watchmaker Observatory Bench with live Astrolabe Dial hero
+            let shell = GtkBox::new(Orientation::Vertical, 9);
+            shell.add_css_class("dash-shell");
+            shell.set_size_request(540, -1);
+            shell.append(&build_header_row(meta.name, meta.subtitle, ctrl));
+
+            let da = make_canvas(512, 146, telemetry, draw_horology_astrolabe_canvas);
+            canvases.push(da.clone());
+            shell.append(&da);
+
+            let mid = GtkBox::new(Orientation::Horizontal, 8);
+            let l = make_section("INSTRUMENTOS // LANÇADORES", &attach_grid(&ctrl.launchers, 2));
+            l.set_hexpand(true);
+            let r = GtkBox::new(Orientation::Vertical, 8);
+            r.set_size_request(240, -1);
+            r.append(&build_av_card(ctrl, true));
+            r.append(&make_section("CALIBRAÇÃO", &attach_grid(&ctrl.toggles, 2)));
+            mid.append(&l);
+            mid.append(&r);
+            shell.append(&mid);
+
+            shell.append(&attach_power_row(&ctrl.power_btns));
+            hit_regions.push(shell.clone().upcast());
+            (shell, hit_regions, canvases)
+        }
+        DashArchetype::RadarConsole => {
+            // Theme 20 — Radar Sonar: Tactical Submarine PPI Scope Console
+            let shell = GtkBox::new(Orientation::Vertical, 9);
+            shell.add_css_class("dash-shell");
+            shell.set_size_request(552, -1);
+            shell.append(&build_header_row(meta.name, meta.subtitle, ctrl));
+
+            let da = make_canvas(524, 148, telemetry, draw_radar_ppi_canvas);
+            canvases.push(da.clone());
+            shell.append(&da);
+
+            let mid = GtkBox::new(Orientation::Horizontal, 8);
+            let l = make_section("[ COMANDO // ATALHOS ]", &attach_grid(&ctrl.launchers, 3));
+            l.set_hexpand(true);
+            let r = make_section("[ SENSORES ]", &attach_grid(&ctrl.toggles, 2));
+            mid.append(&l);
+            mid.append(&r);
+            shell.append(&mid);
+
+            shell.append(&build_av_card(ctrl, true));
+            shell.append(&attach_power_row(&ctrl.power_btns));
+            hit_regions.push(shell.clone().upcast());
+            (shell, hit_regions, canvases)
+        }
+        DashArchetype::OrigamiStudio => {
+            // Theme 21 — Origami Paper: Sculpted Folded Mosaic beside the Left Vertical Rail
+            let shell = GtkBox::new(Orientation::Vertical, 9);
+            shell.add_css_class("dash-shell");
+            shell.set_size_request(472, -1);
+            shell.append(&build_header_row(meta.name, meta.subtitle, ctrl));
+
+            let da = make_canvas(444, 118, telemetry, draw_origami_tessellation_canvas);
+            canvases.push(da.clone());
+            shell.append(&da);
+
+            shell.append(&make_section("DOBRAS // ATALHOS", &attach_grid(&ctrl.launchers, 3)));
+            let row = GtkBox::new(Orientation::Horizontal, 8);
+            let tg = make_section("FACETAS", &attach_grid(&ctrl.toggles, 2));
+            let av = build_av_card(ctrl, true);
+            av.set_hexpand(true);
+            row.append(&tg);
+            row.append(&av);
+            shell.append(&row);
+
+            shell.append(&attach_power_row(&ctrl.power_btns));
+            hit_regions.push(shell.clone().upcast());
+            (shell, hit_regions, canvases)
+        }
+        DashArchetype::TapeDeck => {
+            // Theme 22 — Synthwave Tape: Mastering Studio Rack with Live PipeWire Analog VU Meters
+            let shell = GtkBox::new(Orientation::Vertical, 9);
+            shell.add_css_class("dash-shell");
+            shell.set_size_request(548, -1);
+            shell.append(&build_header_row(meta.name, meta.subtitle, ctrl));
+
+            let da = make_canvas(520, 122, telemetry, draw_tape_deck_vu_canvas);
+            canvases.push(da.clone());
+            shell.append(&da);
+
+            shell.append(&build_av_card(ctrl, false));
+            let rack = GtkBox::new(Orientation::Horizontal, 8);
+            let l = make_section("[ FITAS // APPS ]", &attach_grid(&ctrl.launchers, 3));
+            l.set_hexpand(true);
+            let r = make_section("[ EQ // MODOS ]", &attach_grid(&ctrl.toggles, 2));
+            rack.append(&l);
+            rack.append(&r);
+            shell.append(&rack);
+
+            shell.append(&attach_power_row(&ctrl.power_btns));
+            hit_regions.push(shell.clone().upcast());
+            (shell, hit_regions, canvases)
+        }
+        DashArchetype::BioSanctuary => {
+            // Theme 23 — Biolum Reef: Organic Abyssal Sanctuary with Live Bioluminescent Coral Graph
+            let shell = GtkBox::new(Orientation::Vertical, 10);
+            shell.add_css_class("dash-shell");
+            shell.set_size_request(520, -1);
+            shell.append(&build_header_row(meta.name, meta.subtitle, ctrl));
+
+            let da = make_canvas(492, 128, telemetry, draw_biolum_reef_canvas);
+            canvases.push(da.clone());
+            shell.append(&da);
+
+            let cols = GtkBox::new(Orientation::Horizontal, 8);
+            let l = GtkBox::new(Orientation::Vertical, 8);
+            l.set_hexpand(true);
+            l.append(&make_section("Correntes // Atalhos", &attach_grid(&ctrl.launchers, 2)));
+            let stats = GtkBox::new(Orientation::Horizontal, 6);
+            stats.add_css_class("dash-card");
+            stats.set_homogeneous(true);
+            stats.append(&make_stat_box(&ctrl.stat_cpu, "CPU"));
+            stats.append(&make_stat_box(&ctrl.stat_ram, "RAM"));
+            stats.append(&make_stat_box(&ctrl.stat_tmp, "TMP"));
+            l.append(&stats);
+
+            let r = GtkBox::new(Orientation::Vertical, 8);
+            r.set_size_request(234, -1);
+            r.append(&build_av_card(ctrl, true));
+            r.append(&make_section("Bioluminescência", &attach_grid(&ctrl.toggles, 2)));
+            cols.append(&l);
+            cols.append(&r);
+            shell.append(&cols);
+
             shell.append(&attach_power_row(&ctrl.power_btns));
             hit_regions.push(shell.clone().upcast());
             (shell, hit_regions, canvases)

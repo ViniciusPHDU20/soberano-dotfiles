@@ -1,0 +1,9 @@
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- Radar Sonar: Concentric PPI scope + sweeping bearing beam + target blip -->
+  <path fill="currentColor" fill-rule="evenodd" d="M12 1.8A10.2 10.2 0 1 0 22.2 12 10.2 10.2 0 0 0 12 1.8Zm0 1.8A8.4 8.4 0 1 1 3.6 12 8.4 8.4 0 0 1 12 3.6Z"/>
+  <path fill="currentColor" fill-rule="evenodd" d="M12 6.0A6.0 6.0 0 1 0 18.0 12 6.0 6.0 0 0 0 12 6.0Zm0 1.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 0 1 12 7.5Z"/>
+  <path fill="currentColor" d="M12 12L18.4 6.2A8.8 8.8 0 0 1 20.6 12H12Z" opacity="0.45"/>
+  <path fill="currentColor" d="M11.4 11.4L18.1 5.4l1.1 1.2-6.7 6.0z"/>
+  <circle cx="12" cy="12" r="2.0" fill="currentColor"/>
+  <circle cx="15.8" cy="15.4" r="1.5" fill="currentColor"/>
+</svg>

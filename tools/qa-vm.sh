@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Soberano Dotfiles — Automated Clean-VM End-to-End QA Harness
-# Verifies static invariants, clean Arch KVM installation, all 18 themes inside
+# Verifies static invariants, clean Arch KVM installation, all 23 themes inside
 # a live Hyprland compositor (0 tray apps, strict Mesa GLSL ES), and live
 # wallpaper-driven Matugen color adaptation before tagging a release.
 #
@@ -87,7 +87,7 @@ done
 scss_hits=$(grep -rnE '#[0-9a-fA-F]{3,8}|rgba?\([0-9,\. ]+\)' "$REPO_DIR"/config/wayle/styles/_*.scss \
     | grep -vE 'rgba?\(0,\s*0,\s*0|rgba?\(255,\s*255,\s*255' || true)
 if [ -z "$scss_hits" ]; then
-    pass "Zero cores fixas hardcoded nos 19 arquivos Wayle _*.scss (100% adaptável ao papel de parede)"
+    pass "Zero cores fixas hardcoded nos $(ls -1 "$REPO_DIR"/config/wayle/styles/_*.scss | wc -l) arquivos Wayle _*.scss (100% adaptável ao papel de parede)"
 else
     fail "Cores fixas hardcoded encontradas em Wayle SCSS:"
     printf "%s\n" "$scss_hits" >&2
@@ -186,7 +186,8 @@ pass "VM Arch limpa pronta via SSH na porta $SSH_PORT"
 STAGE_DIR="$TMP_VM/dotfiles-stage"
 mkdir -p "$STAGE_DIR"
 git -C "$REPO_DIR" archive HEAD | tar -x -C "$STAGE_DIR"
-while IFS= read -r rel; do
+while IFS= read -r -d '' entry; do
+    rel="${entry:3}"
     case "$rel" in
         config/hypr/config/monitors.lua|config/fish/fish_variables|config/hypr/config/hardware.lua) continue ;;
     esac
@@ -194,7 +195,7 @@ while IFS= read -r rel; do
         mkdir -p "$STAGE_DIR/$(dirname "$rel")"
         cp -a "$REPO_DIR/$rel" "$STAGE_DIR/$rel"
     fi
-done < <(git -C "$REPO_DIR" status --porcelain | awk '{print $NF}')
+done < <(git -C "$REPO_DIR" status --porcelain -uall -z)
 tar -C "$STAGE_DIR" -cf - . | vm_ssh "rm -rf ~/dotfiles && mkdir -p ~/dotfiles && tar -xf - -C ~/dotfiles && cd ~/dotfiles && git init -q"
 
 t0=$(date +%s)
@@ -234,9 +235,9 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# PHASE 3: Real greetd + start-hyprland Graphical Session + 18 Themes + Adaptation
+# PHASE 3: Real greetd + start-hyprland Graphical Session + 23 Themes + Adaptation
 # ------------------------------------------------------------------------------
-step "Fase 3/3 — Sessão Real via greetd + start-hyprland na VM: 18 Temas + Adaptação de Cores"
+step "Fase 3/3 — Sessão Real via greetd + start-hyprland na VM: 23 Temas + Adaptação de Cores"
 
 vm_ssh '
 sudo tee -a /etc/greetd/config.toml >/dev/null << EOF
@@ -267,13 +268,13 @@ exit 1
     exit 1
 }
 
-# Test all 18 themes via systemd-run --user --scope (exact dashboard cgroup escape path)
+# Test all 23 themes via systemd-run --user --scope (exact dashboard cgroup escape path)
 THEME_REPORT=$(vm_ssh '
 export XDG_RUNTIME_DIR="/run/user/$(id -u)"
 export HYPRLAND_INSTANCE_SIGNATURE=$(ls -1t "$XDG_RUNTIME_DIR/hypr" | head -n1)
 export WAYLAND_DISPLAY=$(ls -1 "$XDG_RUNTIME_DIR"/wayland-* | grep -v "\.lock$" | head -n1 | xargs -r basename)
 bad=0
-for t in $(seq 1 18); do
+for t in $(seq 1 23); do
     systemd-run --user --scope --quiet -- ~/dotfiles/scripts/soberano-theme.sh "$t" >/dev/null 2>&1 || true
     sleep 1.0
     bar_line=$(hyprctl layers 2>/dev/null | grep "wayle-bar-" | head -n1 || true)
@@ -300,13 +301,13 @@ done
 exit $bad
 ' 2>&1) && {
     printf "%s\n" "$THEME_REPORT"
-    pass "Todos os 18 temas renderizaram barra real (>=36px), aplicaram wallpaper e passaram com 0 erros GLSL"
+    pass "Todos os 23 temas renderizaram barra real (>=36px), aplicaram wallpaper e passaram com 0 erros GLSL"
 } || {
     printf "%s\n" "$THEME_REPORT" >&2
-    fail "Um ou mais dos 18 temas falharam no check ao vivo da VM"
+    fail "Um ou mais dos 23 temas falharam no check ao vivo da VM"
 }
 
-# Test live wallpaper color adaptation across themes that previously had hardcoded colors (18, 17, 16, 15)
+# Test live wallpaper color adaptation across the 5 new creative themes (19..23) + Theme 18
 ADAPT_REPORT=$(vm_ssh '
 export XDG_RUNTIME_DIR="/run/user/$(id -u)"
 export HYPRLAND_INSTANCE_SIGNATURE=$(ls -1t "$XDG_RUNTIME_DIR/hypr" | head -n1)
@@ -321,7 +322,7 @@ get_sig() {
     fuzzel=$(grep -m1 "^selection=" ~/.config/fuzzel/colors.ini 2>/dev/null | cut -d= -f2 || echo NONE)
     printf "%s|%s|%s|%s|%s" "$gtk" "$wayle" "$hypr" "$kitty" "$fuzzel"
 }
-for t in 18 17 16 15; do
+for t in 18 19 20 21 22 23; do
     systemd-run --user --scope --quiet -- ~/dotfiles/scripts/soberano-theme.sh "$t" >/dev/null 2>&1 || true
     sleep 0.9
     ~/dotfiles/scripts/WallpaperSelect.sh --apply ~/dotfiles/wallpapers/Portal-C137-Lab.webp >/dev/null 2>&1
@@ -331,9 +332,7 @@ for t in 18 17 16 15; do
     sleep 0.8
     sig_b=$(get_sig)
     sh_chk="ok"
-    if [ "$t" -eq 18 ] || [ "$t" -eq 17 ]; then
-        [ -f ~/.cache/soberano_active_shader.frag ] || sh_chk="MISSING_ADAPTIVE_SHADER"
-    fi
+    [ -f ~/.cache/soberano_active_shader.frag ] || sh_chk="MISSING_ADAPTIVE_SHADER"
     if [ "$sig_a" != "$sig_b" ] && ! echo "$sig_a $sig_b" | grep -q "NONE" && [ "$sh_chk" = "ok" ]; then
         printf "OK   Theme %2d adapt: green=[%s] -> red=[%s] | shader=%s\n" "$t" "$sig_a" "$sig_b" "$sh_chk"
     else

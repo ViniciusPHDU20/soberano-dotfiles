@@ -1,4 +1,6 @@
 mod cairo_art;
+#[path = "../../soberano-theme-hud-rs/src/creative_fx.rs"]
+mod creative_fx;
 #[path = "../../soberano-theme-hud-rs/src/hermetic.rs"]
 mod hermetic;
 mod layouts;
@@ -149,9 +151,11 @@ fn build_ui(app: &Application, sock_path: PathBuf) {
         });
     }
 
-    // Live PipeWire audio spectrum pump only while Aurora Soundstage dashboard is open
+    // Live PipeWire audio spectrum pump while AudioConsole or TapeDeck dashboard is open
     let audio_stop = Arc::new(AtomicBool::new(false));
-    if meta.archetype == DashArchetype::AudioConsole && !canvases.is_empty() {
+    if matches!(meta.archetype, DashArchetype::AudioConsole | DashArchetype::TapeDeck)
+        && !canvases.is_empty()
+    {
         let audio_slot = Arc::new(Mutex::new(([0.0_f64; BANDS_LEN], 0.0_f64)));
         start_aurora_spectrum_reader(Arc::clone(&audio_stop), Arc::clone(&audio_slot));
         let tel_aud = Rc::clone(&telemetry);

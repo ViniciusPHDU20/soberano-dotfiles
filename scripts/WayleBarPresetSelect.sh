@@ -38,6 +38,11 @@ declare -a presets=(
     "19  — Drafting Title-Block (Régua Cairo + Carimbo CAD • Gaps 10px • Wireframe)"
     "20  — Portal C-137 Lab Capsules (Cápsulas Multiverso C1..C9 + Portal Gun HUD)"
     "21  — Occult Sanctum Arch (Ilhas Góticas + Cuneiforme Sumério 𒁹..𒐝)"
+    "22  — Chronos Astrolabe Base (Observatório Inferior + Romanos I..IX + Meridiano)"
+    "23  — Radar Sonar Scope (Topo Abissal Tático + Azimute 01°..09° + Osciloscópio)"
+    "24  — Origami Paper Rail (Trilho Vertical Esquerdo + Fita Dobrada Direita ①..⑨)"
+    "25  — Synthwave Tape Deck (Deck Hi-Fi Inferior + VU Analógico Vivo + A1..A9)"
+    "26  — Biolum Reef Membrane (Bolhas Orgânicas Topo + Filamentos Abissais α..ι)"
 )
 
 options=()
@@ -53,7 +58,7 @@ done
 if [[ $# -ge 1 && -n "$1" ]]; then
     chosen="$1"
 else
-    chosen=$(printf '%s\n' "${options[@]}" | fuzzel --dmenu -p "󰕮 Wayle & Hyprland Layout ❯ " -w 90 -l 21 || true)
+    chosen=$(printf '%s\n' "${options[@]}" | fuzzel --dmenu -p "󰕮 Wayle & Hyprland Layout ❯ " -w 90 -l 26 || true)
 fi
 [ -z "$chosen" ] && exit 0
 
@@ -260,10 +265,82 @@ right = [
     { name = "sanctum-athanor", modules = ["cpu", "ram", "volume", "network", "custom-updates", "notifications"] }
 ]"""
 
+L_CHRONOS = """[[bar.layout]]
+monitor = "*"
+show = true
+left = [
+    { name = "chronos-orbits", modules = [{ module = "dashboard", class = "chronos-emblem" }, "hyprland-workspaces"] },
+    "window-title"
+]
+center = [
+    { name = "chronos-meridian", modules = [{ module = "custom-chronos", class = "chronos-dial" }, "clock"] }
+]
+right = [
+    "systray",
+    { name = "chronos-telemetry", modules = ["cpu", "ram", "volume", "network", "custom-updates", "notifications"] }
+]"""
+
+L_SONAR = """[[bar.layout]]
+monitor = "*"
+show = true
+left = [
+    { name = "sonar-sectors", modules = ["dashboard", "hyprland-workspaces"] },
+    "window-title"
+]
+center = [
+    { name = "sonar-azimuth", modules = [{ module = "custom-sonar", class = "sonar-scope" }, "clock"] }
+]
+right = [
+    "systray",
+    { name = "sonar-rig", modules = ["cpu", "ram", "netstat", "volume", "network", "notifications"] }
+]"""
+
+L_ORIGAMI = """[[bar.layout]]
+monitor = "*"
+show = true
+left = ["dashboard", "hyprland-workspaces"]
+center = ["clock"]
+right = ["systray", "volume", "network", "custom-updates", "notifications"]"""
+
+L_TAPE = """[[bar.layout]]
+monitor = "*"
+show = true
+left = [
+    { name = "tape-tracks", modules = ["dashboard", "hyprland-workspaces"] },
+    "window-title"
+]
+center = [
+    { name = "tape-deck", modules = [{ module = "custom-tape", class = "tape-transport" }, "cava", "media"] }
+]
+right = [
+    "systray",
+    { name = "tape-rack", modules = ["volume", "cpu", "ram", "clock", "notifications"] }
+]"""
+
+L_BIOLUM = """[[bar.layout]]
+monitor = "*"
+show = true
+left = [
+    { name = "biolum-nodes", modules = ["dashboard", "hyprland-workspaces"] },
+    "window-title"
+]
+center = [
+    { name = "biolum-core", modules = [{ module = "custom-biolum", class = "biolum-pulse" }, "clock"] }
+]
+right = [
+    "systray",
+    { name = "biolum-veil", modules = ["volume", "network", "custom-updates", "notifications"] }
+]"""
+
 WS_KANJI = '{ 1 = { label = "一" }, 2 = { label = "二" }, 3 = { label = "三" }, 4 = { label = "四" }, 5 = { label = "五" }, 6 = { label = "六" }, 7 = { label = "七" }, 8 = { label = "八" }, 9 = { label = "九" } }'
 WS_ZERO_PAD = '{ 1 = { label = "01" }, 2 = { label = "02" }, 3 = { label = "03" }, 4 = { label = "04" }, 5 = { label = "05" }, 6 = { label = "06" }, 7 = { label = "07" }, 8 = { label = "08" }, 9 = { label = "09" } }'
 WS_C137 = '{ 1 = { label = "C1" }, 2 = { label = "C2" }, 3 = { label = "C3" }, 4 = { label = "C4" }, 5 = { label = "C5" }, 6 = { label = "C6" }, 7 = { label = "C7" }, 8 = { label = "C8" }, 9 = { label = "C9" } }'
 WS_CUNEIFORM = '{ 1 = { label = "𒁹" }, 2 = { label = "𒐖" }, 3 = { label = "𒐗" }, 4 = { label = "𒐘" }, 5 = { label = "𒐙" }, 6 = { label = "𒐚" }, 7 = { label = "𒐛" }, 8 = { label = "𒐜" }, 9 = { label = "𒐝" } }'
+WS_ROMAN = '{ 1 = { label = "I" }, 2 = { label = "II" }, 3 = { label = "III" }, 4 = { label = "IV" }, 5 = { label = "V" }, 6 = { label = "VI" }, 7 = { label = "VII" }, 8 = { label = "VIII" }, 9 = { label = "IX" } }'
+WS_AZIMUTH = '{ 1 = { label = "01°" }, 2 = { label = "02°" }, 3 = { label = "03°" }, 4 = { label = "04°" }, 5 = { label = "05°" }, 6 = { label = "06°" }, 7 = { label = "07°" }, 8 = { label = "08°" }, 9 = { label = "09°" } }'
+WS_ORIGAMI = '{ 1 = { label = "①" }, 2 = { label = "②" }, 3 = { label = "③" }, 4 = { label = "④" }, 5 = { label = "⑤" }, 6 = { label = "⑥" }, 7 = { label = "⑦" }, 8 = { label = "⑧" }, 9 = { label = "⑨" } }'
+WS_TAPE = '{ 1 = { label = "A1" }, 2 = { label = "A2" }, 3 = { label = "A3" }, 4 = { label = "A4" }, 5 = { label = "A5" }, 6 = { label = "A6" }, 7 = { label = "A7" }, 8 = { label = "A8" }, 9 = { label = "A9" } }'
+WS_GREEK = '{ 1 = { label = "α" }, 2 = { label = "β" }, 3 = { label = "γ" }, 4 = { label = "δ" }, 5 = { label = "ε" }, 6 = { label = "ζ" }, 7 = { label = "η" }, 8 = { label = "θ" }, 9 = { label = "ι" } }'
 
 M_STANDARD = {
     "hyprland-workspaces": {"app-icons-show": "true", "active-indicator": '"background"', "workspace-map": "{}"},
@@ -374,6 +451,52 @@ M_BAPHOMET = {
     "clock": {"format": '"%H:%M  ·  SOLVE ET COAGULA"', "icon-show": "true", "label-show": "true"},
     "media": {"icon-type": '"application-mapped"'},
     "cava": {"bars": "12", "style": '"bars"', "bar-width": "2", "bar-gap": "2"},
+    "volume": {"label-show": "true"},
+    "network": {"label-show": "false"},
+    "notifications": {"label-show": "true"},
+}
+
+M_CHRONOS = {
+    "hyprland-workspaces": {"app-icons-show": "false", "active-indicator": '"background"', "workspace-map": WS_ROMAN},
+    "clock": {"format": '"%H:%M:%S · %d.%m"', "icon-show": "true", "label-show": "true"},
+    "media": {"icon-type": '"application-mapped"'},
+    "volume": {"label-show": "true"},
+    "network": {"label-show": "false"},
+    "notifications": {"label-show": "true"},
+}
+
+M_SONAR = {
+    "hyprland-workspaces": {"app-icons-show": "false", "active-indicator": '"underline"', "workspace-map": WS_AZIMUTH},
+    "clock": {"format": '"%H:%M:%S UTC"', "icon-show": "true", "label-show": "true"},
+    "media": {"icon-type": '"application-mapped"'},
+    "volume": {"label-show": "true"},
+    "network": {"label-show": "true"},
+    "notifications": {"label-show": "true"},
+}
+
+M_ORIGAMI = {
+    "hyprland-workspaces": {"app-icons-show": "false", "active-indicator": '"underline"', "workspace-map": WS_ORIGAMI},
+    "clock": {"format": '"%H:%M"', "icon-show": "false", "label-show": "true"},
+    "media": {"icon-type": '"application-mapped"'},
+    "volume": {"label-show": "false"},
+    "network": {"label-show": "false"},
+    "notifications": {"label-show": "false"},
+}
+
+M_TAPE = {
+    "hyprland-workspaces": {"app-icons-show": "false", "active-indicator": '"underline"', "workspace-map": WS_TAPE},
+    "clock": {"format": '"%H:%M · %a"', "icon-show": "true", "label-show": "true"},
+    "media": {"icon-type": '"spinning-disc"'},
+    "cava": {"bars": "16", "style": '"bars"', "bar-width": "3", "bar-gap": "2"},
+    "volume": {"label-show": "true"},
+    "network": {"label-show": "false"},
+    "notifications": {"label-show": "true"},
+}
+
+M_BIOLUM = {
+    "hyprland-workspaces": {"app-icons-show": "false", "active-indicator": '"background"', "workspace-map": WS_GREEK},
+    "clock": {"format": '"%H:%M  •  %a %d"', "icon-show": "true", "label-show": "true"},
+    "media": {"icon-type": '"application-mapped"'},
     "volume": {"label-show": "true"},
     "network": {"label-show": "false"},
     "notifications": {"label-show": "true"},
@@ -1292,6 +1415,244 @@ presets = {
             "blur_xray": False,
         },
     },
+    # 22. Chronos Astrolabe Observatory (Barra Inferior Flutuante + Romanos I..IX + Meridiano Topo)
+    "22": {
+        "bar": {
+            "location": '"bottom"',
+            "scale": "0.94",
+            "inset-edge": "0.45",
+            "inset-ends": "1.2",
+            "padding": "0.14",
+            "padding-ends": "0.24",
+            "module-gap": "0.55",
+            "bg": '"transparent"',
+            "background-opacity": "0",
+            "rounding": '"lg"',
+            "border-location": '"none"',
+            "border-width": "0",
+            "border-color": '"border-accent"',
+            "shadow": '"none"',
+            "button-variant": '"basic"',
+            "button-rounding": '"lg"',
+            "button-border-location": '"none"',
+            "button-border-width": "0",
+            "button-group-background": '"bg-surface"',
+            "button-group-opacity": "94",
+            "button-group-border-location": '"all"',
+            "button-group-border-width": "1",
+            "button-group-border-color": '"border-accent"',
+            "button-group-rounding": '"lg"',
+            "button-group-padding": "0.24",
+            "button-group-module-gap": "0.30",
+            "button-icon-size": "0.95",
+            "button-icon-padding": "0.44",
+            "button-label-size": "0.88",
+            "button-label-padding": "0.50",
+        },
+        "layout": L_CHRONOS,
+        "modules": M_CHRONOS,
+        "hypr": {
+            "gaps_in": 5,
+            "gaps_out": "{ top = 10, right = 14, bottom = 12, left = 14 }",
+            "rounding": 10,
+            "border_size": 2,
+            "border_angle": 45,
+            "inactive_opacity": 0.94,
+            "blur_enabled": True,
+            "blur_size": 5,
+            "blur_passes": 2,
+            "blur_xray": False,
+        },
+    },
+    # 23. Radar Sonar Tactical Scope (Barra Topo Tática + Azimute 01°..09° + Osciloscópio Base)
+    "23": {
+        "bar": {
+            "location": '"top"',
+            "scale": "0.94",
+            "inset-edge": "0.0",
+            "inset-ends": "0.0",
+            "padding": "0.20",
+            "padding-ends": "0.42",
+            "module-gap": "0.42",
+            "bg": '"bg-surface"',
+            "background-opacity": "95",
+            "rounding": '"none"',
+            "border-location": '"bottom"',
+            "border-width": "2",
+            "border-color": '"border-accent"',
+            "shadow": '"none"',
+            "button-variant": '"basic"',
+            "button-rounding": '"sm"',
+            "button-border-location": '"none"',
+            "button-border-width": "0",
+            "button-group-background": '"bg-surface"',
+            "button-group-opacity": "88",
+            "button-group-border-location": '"all"',
+            "button-group-border-width": "1",
+            "button-group-border-color": '"border-accent"',
+            "button-group-rounding": '"sm"',
+            "button-group-padding": "0.18",
+            "button-group-module-gap": "0.28",
+            "button-icon-size": "0.95",
+            "button-icon-padding": "0.40",
+            "button-label-size": "0.88",
+            "button-label-padding": "0.46",
+        },
+        "layout": L_SONAR,
+        "modules": M_SONAR,
+        "hypr": {
+            "gaps_in": 4,
+            "gaps_out": "{ top = 8, right = 10, bottom = 10, left = 10 }",
+            "rounding": 2,
+            "border_size": 2,
+            "border_angle": 0,
+            "inactive_opacity": 0.92,
+            "blur_enabled": True,
+            "blur_size": 4,
+            "blur_passes": 2,
+            "blur_xray": False,
+        },
+    },
+    # 24. Origami Paper Vertical Folded Rail (Trilho Vertical Esquerdo + Fita Dobrada Direita)
+    "24": {
+        "bar": {
+            "location": '"left"',
+            "scale": "0.80",
+            "inset-edge": "0.2",
+            "inset-ends": "0.45",
+            "padding": "0.14",
+            "padding-ends": "0.35",
+            "module-gap": "0.26",
+            "bg": '"bg-surface"',
+            "background-opacity": "94",
+            "rounding": '"none"',
+            "border-location": '"all"',
+            "border-width": "1",
+            "border-color": '"border-accent"',
+            "shadow": '"none"',
+            "button-variant": '"basic"',
+            "button-rounding": '"none"',
+            "button-border-location": '"none"',
+            "button-border-width": "0",
+            "button-group-border-location": '"none"',
+            "button-group-rounding": '"none"',
+            "button-icon-size": "1.05",
+            "button-icon-padding": "0.40",
+            "button-label-size": "0.76",
+        },
+        "layout": L_ORIGAMI,
+        "modules": M_ORIGAMI,
+        "hypr": {
+            "gaps_in": 6,
+            "gaps_out": "{ top = 12, right = 10, bottom = 12, left = 10 }",
+            "rounding": 0,
+            "border_size": 2,
+            "border_angle": 135,
+            "inactive_opacity": 0.95,
+            "blur_enabled": False,
+            "blur_size": 3,
+            "blur_passes": 1,
+            "blur_xray": False,
+        },
+    },
+    # 25. Synthwave Tape Mastering Deck (Barra Inferior Hi-Fi + VU-Meters Analógicos Topo)
+    "25": {
+        "bar": {
+            "location": '"bottom"',
+            "scale": "0.94",
+            "inset-edge": "0.42",
+            "inset-ends": "1.0",
+            "padding": "0.14",
+            "padding-ends": "0.22",
+            "module-gap": "0.52",
+            "bg": '"transparent"',
+            "background-opacity": "0",
+            "rounding": '"sm"',
+            "border-location": '"none"',
+            "border-width": "0",
+            "border-color": '"border-accent"',
+            "shadow": '"none"',
+            "button-variant": '"basic"',
+            "button-rounding": '"sm"',
+            "button-border-location": '"none"',
+            "button-border-width": "0",
+            "button-group-background": '"bg-surface"',
+            "button-group-opacity": "95",
+            "button-group-border-location": '"all"',
+            "button-group-border-width": "1",
+            "button-group-border-color": '"border-accent"',
+            "button-group-rounding": '"sm"',
+            "button-group-padding": "0.22",
+            "button-group-module-gap": "0.30",
+            "button-icon-size": "0.95",
+            "button-icon-padding": "0.42",
+            "button-label-size": "0.88",
+            "button-label-padding": "0.48",
+        },
+        "layout": L_TAPE,
+        "modules": M_TAPE,
+        "hypr": {
+            "gaps_in": 5,
+            "gaps_out": "{ top = 10, right = 12, bottom = 12, left = 12 }",
+            "rounding": 6,
+            "border_size": 2,
+            "border_angle": 90,
+            "inactive_opacity": 0.92,
+            "blur_enabled": True,
+            "blur_size": 6,
+            "blur_passes": 2,
+            "blur_xray": False,
+        },
+    },
+    # 26. Biolum Reef Membrane (Bolhas Orgânicas Flutuantes Topo + Filamentos Biolum Base)
+    "26": {
+        "bar": {
+            "location": '"top"',
+            "scale": "0.94",
+            "inset-edge": "0.46",
+            "inset-ends": "1.3",
+            "padding": "0.14",
+            "padding-ends": "0.26",
+            "module-gap": "0.58",
+            "bg": '"transparent"',
+            "background-opacity": "0",
+            "rounding": '"full"',
+            "border-location": '"none"',
+            "border-width": "0",
+            "border-color": '"border-accent"',
+            "shadow": '"none"',
+            "button-variant": '"basic"',
+            "button-rounding": '"full"',
+            "button-border-location": '"none"',
+            "button-border-width": "0",
+            "button-group-background": '"bg-surface"',
+            "button-group-opacity": "86",
+            "button-group-border-location": '"all"',
+            "button-group-border-width": "1",
+            "button-group-border-color": '"border-accent"',
+            "button-group-rounding": '"lg"',
+            "button-group-padding": "0.24",
+            "button-group-module-gap": "0.32",
+            "button-icon-size": "0.96",
+            "button-icon-padding": "0.44",
+            "button-label-size": "0.90",
+            "button-label-padding": "0.50",
+        },
+        "layout": L_BIOLUM,
+        "modules": M_BIOLUM,
+        "hypr": {
+            "gaps_in": 7,
+            "gaps_out": "{ top = 12, right = 14, bottom = 10, left = 14 }",
+            "rounding": 16,
+            "border_size": 2,
+            "border_angle": 45,
+            "inactive_opacity": 0.90,
+            "blur_enabled": True,
+            "blur_size": 7,
+            "blur_passes": 3,
+            "blur_xray": False,
+        },
+    },
 }
 
 BAR_DEFAULTS = {
@@ -1440,6 +1801,11 @@ case "$id" in
     19) SCSS_PARTIAL="blueprint" ;;
     20) SCSS_PARTIAL="portal" ;;
     21) SCSS_PARTIAL="baphomet" ;;
+    22) SCSS_PARTIAL="chronos" ;;
+    23) SCSS_PARTIAL="sonar" ;;
+    24) SCSS_PARTIAL="origami" ;;
+    25) SCSS_PARTIAL="tape" ;;
+    26) SCSS_PARTIAL="biolum" ;;
 esac
 if [ -d "$(dirname "$WAYLE_INDEX_SCSS")" ]; then
     if [ -n "$SCSS_PARTIAL" ] && [ -f "$DOTFILES_DIR/config/wayle/styles/_${SCSS_PARTIAL}.scss" ]; then
@@ -1490,6 +1856,11 @@ case "$id" in
     17) HUD_MODE="crimson" ;;
     20) HUD_MODE="portal" ;;
     21) HUD_MODE="baphomet" ;;
+    22) HUD_MODE="chronos" ;;
+    23) HUD_MODE="sonar" ;;
+    24) HUD_MODE="origami" ;;
+    25) HUD_MODE="tape" ;;
+    26) HUD_MODE="biolum" ;;
 esac
 
 if [[ "$id" == "18" ]] && [ -n "${WAYLAND_DISPLAY:-}" ]; then

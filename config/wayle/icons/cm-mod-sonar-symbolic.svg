@@ -1,0 +1,6 @@
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- Sonar Ping Reticle -->
+  <path fill="currentColor" d="M12 2.2v3.2h-1.5V2.2zm0 16.4v3.2h-1.5v-3.2zM2.2 11.2h3.2v1.6H2.2zm16.4 0h3.2v1.6h-3.2z"/>
+  <path fill="currentColor" fill-rule="evenodd" d="M12 5.2A6.8 6.8 0 1 0 18.8 12 6.8 6.8 0 0 0 12 5.2Zm0 1.8A5.0 5.0 0 1 1 7.0 12 5.0 5.0 0 0 1 12 7.0Z"/>
+  <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+</svg>

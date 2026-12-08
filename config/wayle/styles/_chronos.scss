@@ -1,0 +1,93 @@
+// ==============================================================================
+// Theme 19 / Preset 22 — Chronos Astrolabe: Floating Horology Observatory Bar
+// Dynamically imported into index.scss only while Preset 22 is active.
+// 100% Wallpaper-Adaptive via Matugen Wayle variables.
+// ==============================================================================
+
+.bar.bottom {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  font-family: var(--font-mono);
+}
+
+.bar.bottom .bar-group {
+  background-color: color-mix(in srgb, var(--bg-base) 92%, transparent);
+  background-image:
+    radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-surface) 92%, transparent) 0%, color-mix(in srgb, var(--bg-base) 96%, transparent) 100%);
+  border: 1px solid color-mix(in srgb, var(--accent) 62%, transparent);
+  border-bottom: 2px solid var(--accent);
+  border-radius: 18px 6px 18px 6px;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent),
+    0 6px 16px rgba(0, 0, 0, 0.58);
+  padding: 2px 9px;
+}
+
+.bar.bottom menubutton.bar-button > button.toggle {
+  border-radius: 999px;
+  padding: 2px 7px;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.bar.bottom menubutton.bar-button > button.toggle image {
+  color: var(--accent);
+}
+
+.bar.bottom menubutton.bar-button:hover > button.toggle {
+  background-color: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.bar.bottom menubutton.chronos-emblem > button.toggle {
+  background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 58%, transparent);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+.bar.bottom menubutton.chronos-dial > button.toggle {
+  background-color: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+.bar.bottom menubutton.chronos-dial .bar-button-label {
+  color: color-mix(in srgb, var(--accent) 80%, white);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.bar.bottom .workspace {
+  border-radius: 999px;
+  min-width: 22px;
+  margin: 1px 2px;
+  padding: 0 6px;
+}
+
+.bar.bottom .workspace .workspace-label {
+  font-weight: 800;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--accent) 72%, var(--fg-default));
+}
+
+.bar.bottom .workspace.empty {
+  opacity: 0.34;
+}
+
+.bar.bottom .workspace.occupied:not(.active) {
+  background-color: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.bar.bottom .workspace.active {
+  background-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 88%, white),
+    0 0 8px color-mix(in srgb, var(--accent) 38%, transparent);
+}
+
+.bar.bottom .workspace.active .workspace-label {
+  color: color-mix(in srgb, var(--accent) 32%, white);
+}

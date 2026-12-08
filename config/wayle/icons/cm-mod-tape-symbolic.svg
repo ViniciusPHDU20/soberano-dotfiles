@@ -1,0 +1,7 @@
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- Analog VU Meter Window with Deflected Needle -->
+  <path fill="currentColor" fill-rule="evenodd" d="M2.4 5.0H21.6V19.0H2.4V5.0ZM4.2 6.8V17.2H19.8V6.8H4.2Z"/>
+  <path fill="currentColor" d="M6.0 13.0A7.6 7.6 0 0 1 18.0 13.0L16.7 14.0A6.0 6.0 0 0 0 7.3 14.0L6.0 13.0Z" opacity="0.55"/>
+  <path fill="currentColor" d="M11.3 16.4L15.4 9.0L16.8 9.8L12.7 17.0Z"/>
+  <circle cx="12.0" cy="16.4" r="1.4" fill="currentColor"/>
+</svg>

@@ -646,6 +646,133 @@ def synthesize(slug: str, event: str) -> np.ndarray:
             return _reverb(_concat_gaps([_noise_burst(0.014, 3400, 420, seed=18), _modal(440.0, bell_p, 0.13, 0.002)], 0.014), 0.26)
         return _reverb(_mix(_modal(207.65, bell_p, 0.34, 0.004), _modal(146.83, bell_p, 0.52, 0.004), 0.12, 0.92), 0.36, 1.4)
 
+    if slug == "chronos-astrolabe":
+        # Mechanical horology escapement tick-tock + antique brass astronomical chime
+        brass_p = [(1.0, 0.95, 5.2), (2.0, 0.55, 8.0), (2.76, 0.35, 13.0), (4.05, 0.18, 22.0)]
+        if event == "theme":
+            t1 = _wood_hit(2400, 1800, 0.022, 0.002, 1.8)
+            t2 = _wood_hit(2900, 2100, 0.022, 0.002, 1.8)
+            chime = _mix(_modal(523.25, brass_p, 0.44, 0.002), _modal(783.99, brass_p, 0.48, 0.002), 0.09, 0.85)
+            return _reverb(_mix(_concat_gaps([t1, t2], 0.065), chime, 0.12, 0.92), 0.24, 1.05)
+        if event == "open":
+            return _reverb(_mix(_wood_hit(2600, 1900, 0.018), _modal(659.25, brass_p, 0.11, 0.001), 0.012, 0.85), 0.16)
+        if event == "close":
+            return _reverb(_mix(_wood_hit(1900, 1400, 0.018), _modal(493.88, brass_p, 0.11, 0.001), 0.012, 0.85), 0.15)
+        if event == "workspace":
+            return _concat_gaps([_wood_hit(2400, 1800, 0.016), _modal(880.0, brass_p, 0.055, 0.001)], 0.018)
+        if event == "notify":
+            return _reverb(_mix(_modal(783.99, brass_p, 0.22), _modal(1046.5, brass_p, 0.28), 0.085, 0.85), 0.22)
+        if event == "error":
+            return _concat_gaps([_modal(261.6, brass_p, 0.08), _modal(207.6, brass_p, 0.11)], 0.026)
+        if event == "volume":
+            return _wood_hit(3100, 2300, 0.016, 0.002, 1.5)
+        if event == "mute":
+            return _lp1(_mix(_noise_burst(0.04, 3400, 700, seed=19), _wood_hit(1200, 750, 0.03), 0.0, 0.7), 3200)
+        if event == "shot":
+            return _concat_gaps([_wood_hit(3400, 2600, 0.012), _modal(1318.5, brass_p, 0.075)], 0.014)
+        return _reverb(_mix(_modal(783.99, brass_p, 0.24), _modal(523.25, brass_p, 0.38), 0.10, 0.90), 0.26)
+
+    if slug == "radar-sonar":
+        # Submarine active hydrophone sonar ping + abyssal depth-echo decay
+        ping_p = [(1.0, 1.0, 3.8), (1.004, 0.42, 4.2), (2.0, 0.22, 9.5)]
+        if event == "theme":
+            p1 = _modal(1174.66, ping_p, 0.42, 0.003)
+            p2 = _modal(1760.0, ping_p, 0.38, 0.004)
+            sub = _fm_tone(180, 110, 1.0, 0.3, 0.0, 0.35, 0.01, 5.0)
+            return _reverb(_mix(_mix(sub, p1, 0.03, 0.95), p2, 0.16, 0.65), 0.44, 1.45)
+        if event == "open":
+            return _reverb(_modal(1318.5, ping_p, 0.14, 0.002), 0.34, 1.2)
+        if event == "close":
+            return _reverb(_modal(880.0, ping_p, 0.14, 0.002), 0.32, 1.1)
+        if event == "workspace":
+            return _reverb(_concat_gaps([_modal(1046.5, ping_p, 0.055), _modal(1480.0, ping_p, 0.075)], 0.018), 0.28)
+        if event == "notify":
+            return _reverb(_concat_gaps([_modal(1396.9, ping_p, 0.11), _modal(1396.9, ping_p, 0.18)], 0.075), 0.40, 1.35)
+        if event == "error":
+            return _reverb(_concat_gaps([_fm_tone(340, 210, 1.5, 2.2, 0.4, 0.085), _fm_tone(240, 150, 1.5, 2.4, 0.5, 0.11)], 0.03), 0.24)
+        if event == "volume":
+            return _reverb(_modal(1568.0, [(1.0, 0.95, 24.0)], 0.038, 0.001), 0.18)
+        if event == "mute":
+            return _lp1(_noise_burst(0.065, 2200, 180, seed=20), 1900)
+        if event == "shot":
+            return _reverb(_concat_gaps([_noise_burst(0.010, 5600, 1200, seed=20), _modal(1975.5, ping_p, 0.11)], 0.014), 0.30)
+        return _reverb(_mix(_modal(1174.66, ping_p, 0.26), _modal(587.33, ping_p, 0.42), 0.11, 0.85), 0.42, 1.4)
+
+    if slug == "origami-paper":
+        # Crisp tactile paper-fold crease transient + dry Bauhaus architectural woodblock clicks
+        if event == "theme":
+            fold = _lp1(_noise_burst(0.065, 6400, 1100, seed=21), 5800) * 0.55
+            w1 = _wood_hit(660, 480, 0.055, 0.004, 1.6)
+            w2 = _wood_hit(880, 620, 0.065, 0.004, 1.6)
+            w3 = _wood_hit(1174, 840, 0.075, 0.004, 1.6)
+            return _reverb(_mix(fold, _concat_gaps([w1, w2, w3], 0.032), 0.02, 0.95), 0.08, 0.65)
+        if event == "open":
+            return _mix(_noise_burst(0.028, 5200, 1400, seed=21) * 0.48, _wood_hit(880, 660, 0.045), 0.008, 0.92)
+        if event == "close":
+            return _mix(_noise_burst(0.026, 4200, 1000, seed=21) * 0.45, _wood_hit(587, 420, 0.048), 0.008, 0.92)
+        if event == "workspace":
+            return _concat_gaps([_wood_hit(740, 560, 0.032), _wood_hit(988, 740, 0.038)], 0.016)
+        if event == "notify":
+            return _reverb(_concat_gaps([_wood_hit(880, 660, 0.048), _wood_hit(1318, 988, 0.065)], 0.028), 0.10)
+        if event == "error":
+            return _concat_gaps([_wood_hit(310, 220, 0.065), _wood_hit(240, 170, 0.082)], 0.028)
+        if event == "volume":
+            return _wood_hit(1046, 820, 0.024, 0.003, 1.5)
+        if event == "mute":
+            return _lp1(_noise_burst(0.052, 4600, 900, seed=21), 4400)
+        if event == "shot":
+            return _concat_gaps([_noise_burst(0.015, 7200, 1800, seed=21), _wood_hit(1396, 1046, 0.042)], 0.012)
+        return _reverb(_mix(_wood_hit(880, 620, 0.06), _wood_hit(523, 360, 0.09), 0.055, 0.95), 0.10)
+
+    if slug == "synthwave-tape":
+        # Analog mastering cassette click + warm detuned FM polysynth pads
+        if event == "theme":
+            clack = _wood_hit(980, 420, 0.034, 0.003, 2.2)
+            pad = _shimmer_chord(220.0, [1.0, 1.25, 1.5, 2.005], 0.56, 0.035, 5.5, 0.42)
+            return _reverb(_lp1(_mix(clack, pad, 0.035, 0.92), 4600), 0.32, 1.25)
+        if event == "open":
+            return _reverb(_lp1(_mix(_wood_hit(860, 440, 0.024), _fm_tone(330, 440, 2.0, 1.1, 0.1, 0.11, 0.005, 5.5), 0.012, 0.85), 4200), 0.22)
+        if event == "close":
+            return _reverb(_lp1(_mix(_wood_hit(640, 310, 0.026), _fm_tone(392, 261.6, 2.0, 1.0, 0.1, 0.11, 0.005, 5.5), 0.012, 0.85), 3800), 0.22)
+        if event == "workspace":
+            return _reverb(_lp1(_concat_gaps([_fm_tone(330, 440, 1.5, 0.9, 0.05, 0.048), _fm_tone(440, 554.4, 1.5, 0.8, 0.05, 0.058)], 0.015), 4400), 0.20)
+        if event == "notify":
+            return _reverb(_lp1(_shimmer_chord(440.0, [1.0, 1.25, 1.5], 0.26, 0.015, 7.0, 0.35), 4800), 0.28)
+        if event == "error":
+            return _lp1(_concat_gaps([_fm_tone(220, 147, 2.0, 2.4, 0.6, 0.09), _fm_tone(164.8, 110, 2.0, 2.8, 0.7, 0.12)], 0.025), 2600)
+        if event == "volume":
+            return _lp1(_wood_hit(920, 620, 0.022, 0.003, 1.8), 3800)
+        if event == "mute":
+            return _lp1(_mix(_noise_burst(0.06, 2600, 220, seed=22), _wood_hit(420, 210, 0.045), 0.0, 0.8), 2400)
+        if event == "shot":
+            return _reverb(_lp1(_concat_gaps([_wood_hit(1100, 520, 0.018), _shimmer_chord(659.25, [1.0, 1.5], 0.12, 0.006, 9.0, 0.3)], 0.014), 5200), 0.22)
+        return _reverb(_lp1(_mix(_wood_hit(720, 320, 0.03), _shimmer_chord(196.0, [1.0, 1.5, 2.0], 0.44, 0.025, 5.5, 0.38), 0.025, 0.92), 3600), 0.32, 1.2)
+
+    if slug == "biolum-reef":
+        # Abyssal underwater glass-harp & luminous organic hydrophone swells
+        bio_p = [(1.0, 0.95, 2.8), (1.5, 0.48, 3.6), (2.003, 0.40, 4.4), (3.0, 0.20, 6.2)]
+        if event == "theme":
+            sw = _shimmer_chord(293.66, [1.0, 1.25, 1.5, 2.25], 0.62, 0.065, 5.0, 0.55)
+            drop = _modal(587.33, bio_p, 0.44, 0.018)
+            return _reverb(_mix(sw, drop, 0.14, 0.72), 0.48, 1.55)
+        if event == "open":
+            return _reverb(_modal(523.25, bio_p, 0.18, 0.014), 0.38, 1.3)
+        if event == "close":
+            return _reverb(_modal(392.0, bio_p, 0.18, 0.014), 0.36, 1.25)
+        if event == "workspace":
+            return _reverb(_mix(_modal(440.0, bio_p, 0.09, 0.010), _modal(659.25, bio_p, 0.12, 0.010), 0.035, 0.85), 0.34)
+        if event == "notify":
+            return _reverb(_shimmer_chord(523.25, [1.0, 1.5, 2.0], 0.34, 0.028, 6.0, 0.48), 0.44, 1.45)
+        if event == "error":
+            return _reverb(_lp1(_concat_gaps([_modal(246.9, bio_p, 0.11, 0.008), _modal(196.0, bio_p, 0.15, 0.008)], 0.03), 1800), 0.32)
+        if event == "volume":
+            return _reverb(_modal(698.46, [(1.0, 0.9, 18.0), (2.0, 0.3, 28.0)], 0.048, 0.006), 0.24)
+        if event == "mute":
+            return _reverb(_lp1(_noise_burst(0.08, 1500, 140, seed=23), 1400), 0.30)
+        if event == "shot":
+            return _reverb(_mix(_modal(783.99, bio_p, 0.10, 0.005), _modal(1174.66, bio_p, 0.16, 0.008), 0.025, 0.8), 0.38)
+        return _reverb(_mix(_modal(440.0, bio_p, 0.28, 0.018), _modal(293.66, bio_p, 0.46, 0.022), 0.12, 0.90), 0.46, 1.5)
+
     # Default / 16: blueprint-cyanotype — Drafting pen stroke + crisp steel scale resonance
     bp_partials = [(1.0, 0.9, 20.0), (2.76, 0.45, 28.0), (4.14, 0.22, 36.0)]
     if event == "theme":

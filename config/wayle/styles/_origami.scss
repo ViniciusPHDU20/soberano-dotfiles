@@ -1,0 +1,72 @@
+// ==============================================================================
+// Theme 21 / Preset 24 — Origami Paper: Sculpted Left Folded-Ribbon Rail
+// Dynamically imported into index.scss only while Preset 24 is active.
+// 100% Wallpaper-Adaptive via Matugen Wayle variables.
+// ==============================================================================
+
+.bar.left {
+  background-color: color-mix(in srgb, var(--bg-base) 92%, transparent);
+  background-image: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--accent) 14%, transparent) 0%,
+    transparent 34%,
+    color-mix(in srgb, var(--bg-surface) 88%, transparent) 34%,
+    color-mix(in srgb, var(--bg-base) 94%, transparent) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
+  border-right: 2px solid var(--accent);
+  border-radius: 0px;
+  box-shadow: 4px 0 16px rgba(0, 0, 0, 0.52);
+  font-family: var(--font-mono);
+}
+
+.bar.left .bar-item + .bar-item {
+  padding-top: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--fg-default) 10%, transparent);
+}
+
+.bar.left menubutton.bar-button > button.toggle {
+  border-radius: 0px;
+  transition: background-color 120ms ease;
+}
+
+.bar.left menubutton.bar-button > button.toggle image {
+  color: var(--accent);
+}
+
+.bar.left menubutton.bar-button:hover > button.toggle {
+  background-color: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.bar.left .workspaces {
+  background-color: transparent;
+}
+
+.bar.left .workspace {
+  border-radius: 0px;
+  margin: 1px 0;
+  padding: 2px 0;
+}
+
+.bar.left .workspace .workspace-label {
+  font-size: 13px;
+  font-weight: 800;
+  color: color-mix(in srgb, var(--fg-default) 84%, var(--accent));
+}
+
+.bar.left .workspace.empty {
+  opacity: 0.34;
+}
+
+.bar.left .workspace.occupied:not(.active) {
+  background-color: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.bar.left .workspace.active {
+  background-color: color-mix(in srgb, var(--accent) 26%, transparent);
+  box-shadow: inset 3px 0 0 0 var(--accent);
+}
+
+.bar.left .workspace.active .workspace-label {
+  color: color-mix(in srgb, var(--accent) 26%, white);
+}

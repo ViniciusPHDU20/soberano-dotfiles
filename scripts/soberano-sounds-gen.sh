@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Soberano Interactive Sound Pack Generator
-# Builds a 10-event sound set for each of the 18 theme bundles.
+# Builds a 10-event sound set for each of the 23 theme bundles.
 #
 # Identity comes from the instrument, not from a filter. Each theme declares its
 # own harmonic ratios, envelope and tone — a temple bell and a marimba differ
@@ -67,6 +67,11 @@ THEMES=(
 "blueprint-cyanotype|triangle|2.76|4.14|0.001|0.62|1.85|11000|420|0|4|587"
 "portal-c137|sawtooth|1.62|2.41|0.002|0.82|2.30|9600|240|16|24|370"
 "baphomet-sigil|sine|1.41|2.00|0.004|1.35|1.80|4200|80|12|38|147"
+"chronos-astrolabe|triangle|2.00|2.76|0.002|0.90|1.60|11000|300|0|24|523"
+"radar-sonar|sine|1.00|2.00|0.003|1.20|1.80|10000|400|0|44|1175"
+"origami-paper|triangle|1.50|3.00|0.001|0.65|1.55|7500|350|0|8|660"
+"synthwave-tape|sawtooth|1.25|1.50|0.018|1.15|1.70|4600|140|10|32|220"
+"biolum-reef|sine|1.50|2.25|0.032|1.45|1.40|9000|260|0|48|294"
 )
 
 hz() { awk -v b="$1" -v r="$2" 'BEGIN{printf "%d", b*r}'; }

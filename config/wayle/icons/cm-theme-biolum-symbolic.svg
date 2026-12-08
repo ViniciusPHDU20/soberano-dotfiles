@@ -1,0 +1,6 @@
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- Biolum Reef: Abyssal Translucent Jellyfish Dome & Flowing Bioluminescent Tentacles -->
+  <path fill="currentColor" fill-rule="evenodd" d="M12 2.4C6.9 2.4 3.4 6.2 3.4 10.6C3.4 12.2 4.6 13.2 6.2 13.2H17.8C19.4 13.2 20.6 12.2 20.6 10.6C20.6 6.2 17.1 2.4 12 2.4ZM12 4.3C15.8 4.3 18.4 7.0 18.7 10.4H5.3C5.6 7.0 8.2 4.3 12 4.3Z"/>
+  <circle cx="12" cy="8.2" r="1.7" fill="currentColor"/>
+  <path fill="currentColor" d="M7.2 14.4H8.8C8.8 16.8 7.0 18.2 7.0 21.4H5.4C5.4 17.8 7.2 16.5 7.2 14.4ZM11.2 14.4H12.8V21.8H11.2V14.4ZM15.2 14.4H16.8C16.8 16.5 18.6 17.8 18.6 21.4H17.0C17.0 18.2 15.2 16.8 15.2 14.4Z"/>
+</svg>

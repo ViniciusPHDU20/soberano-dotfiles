@@ -312,7 +312,7 @@ ENABLE_TOUCHPAD="$IS_LAPTOP"
 CHOSEN_THEME="1"
 if [ -f "${XDG_CACHE_HOME:-$HOME/.cache}/soberano_active_theme.txt" ]; then
     _cur_t=$(tr -d '[:space:]' < "${XDG_CACHE_HOME:-$HOME/.cache}/soberano_active_theme.txt" 2>/dev/null || true)
-    [[ "$_cur_t" =~ ^[0-9]+$ ]] && [ "$_cur_t" -ge 1 ] && [ "$_cur_t" -le 18 ] && CHOSEN_THEME="$_cur_t"
+    [[ "$_cur_t" =~ ^[0-9]+$ ]] && [ "$_cur_t" -ge 1 ] && [ "$_cur_t" -le 23 ] && CHOSEN_THEME="$_cur_t"
 fi
 
 # Setup High-Contrast Dark Theme for Dialog (Eliminates low-contrast purple/lavender)
@@ -505,11 +505,16 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
         "16" "Blueprint Cyanotype (Carimbo Prancha • Vibrant • Plotter-Draft)" "$([ "$CHOSEN_THEME" = "16" ] && echo "on" || echo "off")"
         "17" "Portal C-137        (Cápsulas Lab C137 • Vibrant • Portal-Warp)" "$([ "$CHOSEN_THEME" = "17" ] && echo "on" || echo "off")"
         "18" "Baphomet Sigil      (Altar Hermético • Fidelity • Ritual-Flame)" "$([ "$CHOSEN_THEME" = "18" ] && echo "on" || echo "off")"
+        "19" "Chronos Astrolabe   (Observatório Base • Fidelity • Horology-Tick)" "$([ "$CHOSEN_THEME" = "19" ] && echo "on" || echo "off")"
+        "20" "Radar Sonar         (Escopo Abissal • Vibrant • Sonar-Sweep)" "$([ "$CHOSEN_THEME" = "20" ] && echo "on" || echo "off")"
+        "21" "Origami Paper       (Trilho Dobrado • Fidelity • Origami-Fold)" "$([ "$CHOSEN_THEME" = "21" ] && echo "on" || echo "off")"
+        "22" "Synthwave Tape      (Deck Hi-Fi VU • Expressive • Analog-Glide)" "$([ "$CHOSEN_THEME" = "22" ] && echo "on" || echo "off")"
+        "23" "Biolum Reef         (Santuário Abissal • Rainbow • Bio-Drift)" "$([ "$CHOSEN_THEME" = "23" ] && echo "on" || echo "off")"
     )
 
     CHOSEN_THEME=$(dialog --colors \
         --backtitle "$BACKTITLE" \
-        --title "\Zb\Z3 Tema Inicial Soberano (18 Bundles Coesos) \ZB\Zn" \
+        --title "\Zb\Z3 Tema Inicial Soberano (23 Bundles Coesos) \ZB\Zn" \
         --radiolist \
 "Escolha o tema unificado inicial (Barra Wayle + Dashboard + Wallpaper + Cursor + Shader):\n(Você poderá trocar tudo em 1 clique depois com Super + Ctrl + B)" \
         22 78 15 \
@@ -1187,7 +1192,7 @@ if [ "$DRY_RUN" != true ] && command -v wayle >/dev/null 2>&1; then
     wayle icons sync >/dev/null 2>&1 || true
 fi
 
-# 11c. Gerar pacotes duais (Hyprcursor + Xcursor) dos 18 temas antes de aplicar o tema coeso
+# 11c. Gerar pacotes duais (Hyprcursor + Xcursor) dos 23 temas antes de aplicar o tema coeso
 if [ "$DRY_RUN" != true ] && [ -x "$DOTFILES_DIR/scripts/soberano-cursors-gen-rs" ]; then
     info "Gerando cursores vetoriais por tema (Hyprcursor + Xcursor)..."
     "$DOTFILES_DIR/scripts/soberano-cursors-gen-rs" --all --quiet >/dev/null 2>&1 || true
@@ -1264,7 +1269,7 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
  • \ZbSuper + D:\Zn         Lançador de Aplicativos (Fuzzel)
  • \ZbSuper + A:\Zn         Overview Nativo de Workspaces
  • \ZbSuper + W:\Zn         Galeria de Wallpapers GTK4 (Cinema Studio)
- • \ZbSuper + Ctrl + B:\Zn  Seletor de Temas Soberano (18 Bundles)
+ • \ZbSuper + Ctrl + B:\Zn  Seletor de Temas Soberano (23 Bundles)
  • \ZbSuper + Alt + B:\Zn   Esquema de Cores Matugen
  • \ZbSuper + Alt + S:\Zn   Alternar Shaders GLSL de Tela
  • \ZbSuper + M:\Zn         Gerenciador de Monitores & Hz (Display Picker)

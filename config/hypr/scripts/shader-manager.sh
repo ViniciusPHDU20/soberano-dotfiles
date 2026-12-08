@@ -12,7 +12,7 @@ RENDERED_SHADER="${XDG_CACHE_HOME:-$HOME/.cache}/soberano_active_shader.frag"
 render_adaptive_shader() {
     local src="$1"
     local colors_css="$HOME/.config/gtk-4.0/colors.css"
-    if [ ! -f "$colors_css" ] || ! grep -qE 'ALCHEMY_GOLD|PORTAL_LIME|const vec3[[:space:]]+INK' "$src"; then
+    if [ ! -f "$colors_css" ] || ! grep -qE 'ALCHEMY_GOLD|PORTAL_LIME|SOBERANO_ACCENT|const vec3[[:space:]]+INK' "$src"; then
         echo "$src"
         return 0
     fi
@@ -42,6 +42,8 @@ render_adaptive_shader() {
         -e "s|^const vec3 EMBER_CRIMSON = .*|const vec3 EMBER_CRIMSON = vec3(${ar}, ${ag}, ${ab});|" \
         -e "s|^const vec3 PORTAL_LIME = .*|const vec3 PORTAL_LIME = vec3(${ar}, ${ag}, ${ab});|" \
         -e "s|^const vec3 PORTAL_CYAN = .*|const vec3 PORTAL_CYAN = vec3(${hr}, ${hg}, ${hb});|" \
+        -e "s|^const vec3 SOBERANO_ACCENT = .*|const vec3 SOBERANO_ACCENT = vec3(${ar}, ${ag}, ${ab});|" \
+        -e "s|^const vec3 SOBERANO_HIGHLIGHT = .*|const vec3 SOBERANO_HIGHLIGHT = vec3(${hr}, ${hg}, ${hb});|" \
         -e "s|^const vec3[[:space:]]+INK[[:space:]]+= .*|const vec3  INK          = vec3(${hr}, ${hg}, ${hb});|" \
         "$src" > "$RENDERED_SHADER"
     echo "$RENDERED_SHADER"
@@ -90,6 +92,11 @@ apply_shader() {
         stealth-noir) title="Stealth Noir (Noir Tático)" ;;
         portal-c137) title="Portal C-137 (Lente Interdimensional)" ;;
         baphomet-sigil) title="Baphomet Sigil (Grimório & Ouro Alquímico)" ;;
+        chronos-astrolabe) title="Chronos Astrolabe (Arcos Celestes & Meridianos)" ;;
+        radar-sonar) title="Radar Sonar (Retícula & Escala Abissal)" ;;
+        origami-paper) title="Origami Paper (Dobras de Canto & Fibra Washi)" ;;
+        synthwave-tape) title="Synthwave Tape (Rack Analógico & Tracking)" ;;
+        biolum-reef) title="Biolum Reef (Cáusticas Abissais Bioluminescentes)" ;;
         *) title="$shader_name" ;;
     esac
 }
@@ -130,9 +137,9 @@ toggle_last() {
 show_menu() {
     local current=$(cat "$STATE_FILE" 2>/dev/null || echo "off")
     
-    local options="󰌪 Desativar (Off)\n󰏘 Vibrance Pop (Cores Vivas & Contraste)\n󰖔 Modo Noturno (Filtro Luz Azul 3600K)\n󰢩 Cyberpunk Neon (Chroma & Retícula)\n󰑋 Retro CRT (Scanlines & Distorção)\n󰄄 Cinema Monocromático (Black & White)\n󰔎 Soft Dream Glow (Bloom Suave)\n󰕮 Blueprint (Moldura Técnica de Prancha)\n󱗿 Washi Zen (Fibra & Borda Sumi)\n󰜗 Frost Lens (Lente Glacial)\n󰃜 Eclipse Corona (Retícula Carmesim)\n󰗆 Swiss Grid (Marcas de Corte Editorial)\n󰯈 Stealth Noir (Noir Tático)\n🌀 Portal C-137 (Lente Interdimensional)\n⛧ Baphomet Sigil (Grimório & Ouro Alquímico)"
+    local options="󰌪 Desativar (Off)\n󰏘 Vibrance Pop (Cores Vivas & Contraste)\n󰖔 Modo Noturno (Filtro Luz Azul 3600K)\n󰢩 Cyberpunk Neon (Chroma & Retícula)\n󰑋 Retro CRT (Scanlines & Distorção)\n󰄄 Cinema Monocromático (Black & White)\n󰔎 Soft Dream Glow (Bloom Suave)\n󰕮 Blueprint (Moldura Técnica de Prancha)\n󱗿 Washi Zen (Fibra & Borda Sumi)\n󰜗 Frost Lens (Lente Glacial)\n󰃜 Eclipse Corona (Retícula Carmesim)\n󰗆 Swiss Grid (Marcas de Corte Editorial)\n󰯈 Stealth Noir (Noir Tático)\n🌀 Portal C-137 (Lente Interdimensional)\n⛧ Baphomet Sigil (Grimório & Ouro Alquímico)\n󰥔 Chronos Astrolabe (Arcos Celestes)\n󰐷 Radar Sonar (Retícula Abissal)\n󰈙 Origami Paper (Dobras & Washi)\n󰀥 Synthwave Tape (Rack Hi-Fi)\n󰖌 Biolum Reef (Cáusticas Abissais)"
 
-    local choice=$(echo -e "$options" | fuzzel --dmenu -p "󰌪 Shaders GLSL [$current] ❯ " -w 58 -l 16)
+    local choice=$(echo -e "$options" | fuzzel --dmenu -p "󰌪 Shaders GLSL [$current] ❯ " -w 58 -l 20)
 
     case "$choice" in
         *"Desativar"*) apply_shader "off" ;;
@@ -150,11 +157,16 @@ show_menu() {
         *"Stealth Noir"*) apply_shader "stealth-noir" ;;
         *"Portal C-137"*) apply_shader "portal-c137" ;;
         *"Baphomet Sigil"*) apply_shader "baphomet-sigil" ;;
+        *"Chronos Astrolabe"*) apply_shader "chronos-astrolabe" ;;
+        *"Radar Sonar"*) apply_shader "radar-sonar" ;;
+        *"Origami Paper"*) apply_shader "origami-paper" ;;
+        *"Synthwave Tape"*) apply_shader "synthwave-tape" ;;
+        *"Biolum Reef"*) apply_shader "biolum-reef" ;;
     esac
 }
 
 case "$1" in
-    vibrance|night-warm|crt-retro|cyberpunk|monochrome|soft-bloom|blueprint|washi-zen|frost-lens|eclipse-corona|swiss-grid|stealth-noir|portal-c137|baphomet-sigil|off)
+    vibrance|night-warm|crt-retro|cyberpunk|monochrome|soft-bloom|blueprint|washi-zen|frost-lens|eclipse-corona|swiss-grid|stealth-noir|portal-c137|baphomet-sigil|chronos-astrolabe|radar-sonar|origami-paper|synthwave-tape|biolum-reef|off)
         apply_shader "$1"
         ;;
     toggle|toggle-last)
@@ -176,6 +188,6 @@ case "$1" in
         show_menu
         ;;
     *)
-        echo "Uso: $0 [vibrance|night-warm|crt-retro|cyberpunk|monochrome|soft-bloom|blueprint|washi-zen|frost-lens|eclipse-corona|swiss-grid|stealth-noir|portal-c137|baphomet-sigil|off|toggle|toggle-vibrance|toggle-night|menu]"
+        echo "Uso: $0 [vibrance|night-warm|crt-retro|cyberpunk|monochrome|soft-bloom|blueprint|washi-zen|frost-lens|eclipse-corona|swiss-grid|stealth-noir|portal-c137|baphomet-sigil|chronos-astrolabe|radar-sonar|origami-paper|synthwave-tape|biolum-reef|off|toggle|toggle-last|toggle-vibrance|toggle-night|refresh|menu]"
         ;;
 esac

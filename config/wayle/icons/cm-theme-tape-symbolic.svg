@@ -1,0 +1,6 @@
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- Synthwave Tape: Hi-Fi Analog Cassette / Twin Reel Deck -->
+  <path fill="currentColor" fill-rule="evenodd" d="M2.4 5.2A1.6 1.6 0 0 1 4.0 3.6H20.0A1.6 1.6 0 0 1 21.6 5.2V18.8A1.6 1.6 0 0 1 20.0 20.4H4.0A1.6 1.6 0 0 1 2.4 18.8V5.2ZM4.2 5.4V18.6H6.2L7.4 15.6H16.6L17.8 18.6H19.8V5.4H4.2ZM8.4 17.2L7.9 18.6H16.1L15.6 17.2H8.4Z"/>
+  <path fill="currentColor" fill-rule="evenodd" d="M7.8 8.0A2.6 2.6 0 1 0 10.4 10.6 2.6 2.6 0 0 0 7.8 8.0Zm0 1.4a1.2 1.2 0 1 1-1.2 1.2 1.2 1.2 0 0 1 1.2-1.2ZM16.2 8.0A2.6 2.6 0 1 0 18.8 10.6 2.6 2.6 0 0 0 16.2 8.0Zm0 1.4a1.2 1.2 0 1 1-1.2 1.2 1.2 1.2 0 0 1 1.2-1.2Z"/>
+  <rect x="10.8" y="9.8" width="2.4" height="1.6" fill="currentColor"/>
+</svg>

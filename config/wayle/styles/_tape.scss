@@ -1,0 +1,88 @@
+// ==============================================================================
+// Theme 22 / Preset 25 — Synthwave Tape: Floating Hi-Fi Mastering Deck Bar
+// Dynamically imported into index.scss only while Preset 25 is active.
+// 100% Wallpaper-Adaptive via Matugen Wayle variables.
+// ==============================================================================
+
+.bar.bottom {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  font-family: var(--font-mono);
+}
+
+.bar.bottom .bar-group {
+  background-color: color-mix(in srgb, var(--bg-base) 94%, transparent);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--fg-default) 9%, transparent) 0%,
+    color-mix(in srgb, var(--bg-surface) 92%, transparent) 12%,
+    color-mix(in srgb, var(--bg-base) 96%, transparent) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--accent) 56%, transparent);
+  border-top: 2px solid color-mix(in srgb, var(--accent) 84%, white);
+  border-radius: 4px;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 12%, transparent),
+    0 6px 18px rgba(0, 0, 0, 0.62);
+  padding: 2px 9px;
+}
+
+.bar.bottom menubutton.bar-button > button.toggle {
+  border-radius: 3px;
+  padding: 2px 7px;
+  transition: background-color 120ms ease;
+}
+
+.bar.bottom menubutton.bar-button > button.toggle image {
+  color: var(--accent);
+}
+
+.bar.bottom menubutton.bar-button:hover > button.toggle {
+  background-color: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.bar.bottom menubutton.tape-transport > button.toggle {
+  background-color: color-mix(in srgb, var(--accent) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 48%, transparent);
+  border-radius: 3px;
+}
+
+.bar.bottom menubutton.tape-transport .bar-button-label {
+  color: color-mix(in srgb, var(--accent) 82%, white);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.bar.bottom .workspace {
+  border-radius: 3px;
+  min-width: 24px;
+  margin: 1px 2px;
+  padding: 0 5px;
+}
+
+.bar.bottom .workspace .workspace-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: color-mix(in srgb, var(--fg-default) 84%, var(--accent));
+}
+
+.bar.bottom .workspace.empty {
+  opacity: 0.34;
+}
+
+.bar.bottom .workspace.occupied:not(.active) {
+  background-color: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.bar.bottom .workspace.active {
+  background-color: color-mix(in srgb, var(--accent) 32%, transparent);
+  box-shadow:
+    inset 0 -2px 0 0 var(--accent),
+    0 0 8px color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+.bar.bottom .workspace.active .workspace-label {
+  color: color-mix(in srgb, var(--accent) 28%, white);
+}

@@ -1,0 +1,5 @@
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <!-- Origami Folded Crease Diamond -->
+  <path fill="currentColor" d="M12 2.2L21.2 12L12 21.8L2.8 12L12 2.2ZM12 4.8L5.4 12L12 19.2V4.8Z"/>
+  <path fill="currentColor" d="M12 12L18.6 12L12 19.2V12Z" opacity="0.45"/>
+</svg>

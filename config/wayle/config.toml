@@ -15,7 +15,7 @@ background-opacity = 0
 border-location = "none"
 border-width = 0
 border-color = "border-accent"
-rounding = "xl"
+rounding = "lg"
 button-variant = "basic"
 button-opacity = 100
 button-bg-opacity = 90
@@ -32,7 +32,7 @@ button-group-padding = 0.24
 button-group-module-gap = 0.30
 button-group-background = "bg-surface"
 button-group-opacity = 94
-button-group-rounding = "xl"
+button-group-rounding = "lg"
 button-group-border-location = "all"
 dropdown-shadow = true
 dropdown-opacity = 96
@@ -52,7 +52,8 @@ center = [
     { name = "sanctum-seal", modules = [{ module = "dashboard", class = "baphomet-emblem" }, { module = "custom-baphomet", class = "baphomet-sigil" }, "clock"] }
 ]
 right = [
-    { name = "sanctum-athanor", modules = ["cpu", "ram", "volume", "network", "custom-updates", "systray", "notifications"] }
+    "systray",
+    { name = "sanctum-athanor", modules = ["cpu", "ram", "volume", "network", "custom-updates", "notifications"] }
 ]
 [styling]
 scale = 1.0
@@ -349,4 +350,72 @@ label-color = "accent"
 left-click = "bash -c '$HOME/dotfiles/scripts/soberano-overview.sh'"
 right-click = "bash -c '$HOME/dotfiles/scripts/soberano-hardware-menu-rs'"
 
+[[modules.custom]]
+id = "chronos"
+command = "$HOME/dotfiles/scripts/soberano-theme-hud-rs --watch chronos"
+mode = "watch"
+restart-policy = "on-failure"
+format = "{{ text }}"
+tooltip-format = "{{ tooltip }}"
+icon-name = "cm-mod-chronos-symbolic"
+icon-color = "accent"
+icon-bg-color = "transparent"
+label-color = "accent"
+left-click = "bash -c '$HOME/dotfiles/scripts/soberano-overview.sh'"
+right-click = "bash -c '$HOME/dotfiles/scripts/soberano-hardware-menu-rs'"
 
+[[modules.custom]]
+id = "sonar"
+command = "$HOME/dotfiles/scripts/soberano-theme-hud-rs --watch sonar"
+mode = "watch"
+restart-policy = "on-failure"
+format = "{{ text }}"
+tooltip-format = "{{ tooltip }}"
+icon-name = "cm-mod-sonar-symbolic"
+icon-color = "accent"
+icon-bg-color = "transparent"
+label-color = "accent"
+left-click = "kitty --class float_monitor -e btop"
+right-click = "bash -c '$HOME/dotfiles/scripts/soberano-hardware-menu-rs'"
+
+[[modules.custom]]
+id = "origami"
+command = "$HOME/dotfiles/scripts/soberano-theme-hud-rs --watch origami"
+mode = "watch"
+restart-policy = "on-failure"
+format = "{{ text }}"
+tooltip-format = "{{ tooltip }}"
+icon-name = "cm-mod-origami-symbolic"
+icon-color = "accent"
+icon-bg-color = "transparent"
+label-color = "accent"
+left-click = "bash -c '$HOME/dotfiles/scripts/soberano-overview.sh'"
+right-click = "bash -c '$HOME/dotfiles/scripts/soberano-theme.sh'"
+
+[[modules.custom]]
+id = "tape"
+command = "$HOME/dotfiles/scripts/soberano-theme-hud-rs --watch tape"
+mode = "watch"
+restart-policy = "on-failure"
+format = "{{ text }}"
+tooltip-format = "{{ tooltip }}"
+icon-name = "cm-mod-tape-symbolic"
+icon-color = "accent"
+icon-bg-color = "transparent"
+label-color = "accent"
+left-click = "pavucontrol"
+right-click = "bash -c '$HOME/dotfiles/scripts/soberano-sound-ctl.sh'"
+
+[[modules.custom]]
+id = "biolum"
+command = "$HOME/dotfiles/scripts/soberano-theme-hud-rs --watch biolum"
+mode = "watch"
+restart-policy = "on-failure"
+format = "{{ text }}"
+tooltip-format = "{{ tooltip }}"
+icon-name = "cm-mod-biolum-symbolic"
+icon-color = "accent"
+icon-bg-color = "transparent"
+label-color = "accent"
+left-click = "bash -c '$HOME/dotfiles/scripts/soberano-hardware-menu-rs'"
+right-click = "bash -c '$HOME/dotfiles/scripts/soberano-overview.sh'"

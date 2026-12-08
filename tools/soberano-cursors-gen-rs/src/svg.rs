@@ -80,6 +80,56 @@ fn pointer_geometry(spec: &CursorSpec, mirror_x: bool) -> (String, String) {
                 ),
             )
         }
+        PointerStyle::Chronos => {
+            // Breguet Horology Watch-Hand: tapered cathedral needle + pierced open moon ring & sapphire pivot jewel
+            let base = "M3.5 2.5 L17.8 11.8 L12.4 12.6 L15.6 19.6 L13.2 20.9 L9.8 14.0 L5.4 17.8 Z";
+            (
+                format!(r#"<path d="{base}" fill="{sh_c}"/>"#),
+                format!(
+                    r#"<path d="{base}" fill="{fl}" stroke="{st}" stroke-width="1.45" stroke-linejoin="round"/><path d="M4.6 3.8 L15.6 11.1 L10.6 11.9 Z" fill="{f2}"/><circle cx="8.8" cy="9.6" r="2.35" fill="{fl}" stroke="{ac}" stroke-width="1.15"/><circle cx="8.8" cy="9.6" r="0.85" fill="{a2}"/><path d="M10.4 13.4 L14.2 19.6" stroke="{ac}" stroke-width="1.05" stroke-linecap="round"/>"#
+                ),
+            )
+        }
+        PointerStyle::Sonar => {
+            // Tactical Split-Reticle Bearing Pointer: notched chevron arrow + phosphor range arc
+            let base = "M3.5 2.5 L18.6 11.6 L13.0 12.6 L15.8 19.6 L13.3 20.8 L10.2 13.8 L5.6 17.4 L4.4 13.0 Z";
+            (
+                format!(r#"<path d="{base}" fill="{sh_c}"/>"#),
+                format!(
+                    r#"<path d="{base}" fill="{fl}" stroke="{st}" stroke-width="1.45" stroke-linejoin="miter"/><path d="M4.8 4.0 L15.8 10.8 L11.4 11.6 Z" fill="{f2}"/><path d="M7.2 11.4 A3.8 3.8 0 0 1 11.2 7.6" fill="none" stroke="{ac}" stroke-width="1.15" stroke-linecap="round"/><path d="M9.0 8.2 V11.4 M7.4 9.8 H10.6" stroke="{a2}" stroke-width="0.95"/>"#
+                ),
+            )
+        }
+        PointerStyle::Origami => {
+            // Sculpted Folded Paper Dart: sharp twin asymmetric folded facets with spine crease highlight
+            let base = "M3.5 2.5 L18.4 12.2 L11.6 13.1 L14.8 20.0 L12.0 21.0 L8.8 14.0 L4.6 18.2 Z";
+            (
+                format!(r#"<path d="{base}" fill="{sh_c}"/>"#),
+                format!(
+                    r#"<path d="{base}" fill="{fl}" stroke="{st}" stroke-width="1.4" stroke-linejoin="miter"/><path d="M3.9 3.0 L17.4 12.0 L10.4 12.8 Z" fill="{f2}"/><path d="M3.9 3.0 L10.4 12.8 L5.2 17.2 Z" fill="{ac}" opacity="0.28"/><path d="M3.9 3.0 L10.4 12.8 L13.4 20.2" fill="none" stroke="{a2}" stroke-width="1.05" stroke-linejoin="miter"/>"#
+                ),
+            )
+        }
+        PointerStyle::Tape => {
+            // Magnetic Mastering Tape-Head Pointer: chamfered deck wedge + dual VU track stripes & capstan dot
+            let base = "M3.5 2.5 L18.2 11.4 L16.2 13.2 L12.4 13.0 L15.4 19.6 L12.8 20.9 L9.6 14.1 L5.4 17.6 L3.5 15.2 Z";
+            (
+                format!(r#"<path d="{base}" fill="{sh_c}"/>"#),
+                format!(
+                    r#"<path d="{base}" fill="{fl}" stroke="{st}" stroke-width="1.5" stroke-linejoin="miter"/><path d="M4.8 4.2 L15.8 11.0 L11.2 12.0 L4.8 14.4 Z" fill="{f2}"/><path d="M6.4 7.0 L12.2 10.6 M5.6 9.4 L10.6 12.2" stroke="{ac}" stroke-width="1.2" stroke-linecap="square"/><circle cx="13.8" cy="18.8" r="1.1" fill="{a2}"/>"#
+                ),
+            )
+        }
+        PointerStyle::Biolum => {
+            // Abyssal Bioluminescent Teardrop Nautilus: organic curved membrane + luminous inner nucleus
+            let base = "M3.5 2.5 C9.4 4.2 15.8 8.4 18.2 12.4 C15.0 13.2 12.8 13.1 11.6 13.5 L14.6 19.8 C13.8 20.9 12.4 21.1 11.6 20.3 L8.8 14.2 C6.6 15.6 5.2 17.2 4.3 18.5 C3.1 13.0 3.0 7.4 3.5 2.5 Z";
+            (
+                format!(r#"<path d="{base}" fill="{sh_c}"/>"#),
+                format!(
+                    r#"<defs><linearGradient id="bioPtr" x1="3" y1="2" x2="17" y2="20" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="{a2}"/><stop offset="55%" stop-color="{st}"/><stop offset="100%" stop-color="{ac}"/></linearGradient></defs><path d="{base}" fill="{fl}" stroke="url(#bioPtr)" stroke-width="1.6" stroke-linejoin="round"/><path d="M4.8 4.4 C9.0 5.8 13.4 8.8 15.4 11.6 C12.6 12.2 9.4 12.4 6.2 14.8 C4.6 11.2 4.4 7.6 4.8 4.4 Z" fill="{f2}"/><circle cx="9.2" cy="10.4" r="2.1" fill="{ac}" opacity="0.38"/><circle cx="9.2" cy="10.4" r="1.05" fill="{a2}"/>"#
+                ),
+            )
+        }
         PointerStyle::Swiss => {
             let base = "M3.5 2.5 L18.2 12.4 L11.8 13.0 L15.0 19.8 L12.4 20.9 L9.2 14.1 L4.9 17.9 Z";
             (

@@ -96,6 +96,11 @@ declare -a themes=(
     "16 — Blueprint Cyanotype (Carimbo Prancha   • Vibrant       • Plotter-Draft)"
     "17 — Portal C-137        (Cápsulas Lab C137 • Vibrant       • Portal-Warp)"
     "18 — Baphomet Sigil      (Altar Hermético   • Fidelity      • Ritual-Flame)"
+    "19 — Chronos Astrolabe   (Observatório Base • Fidelity      • Horology-Tick)"
+    "20 — Radar Sonar         (Escopo Abissal    • Vibrant       • Sonar-Sweep)"
+    "21 — Origami Paper       (Trilho Dobrado    • Fidelity      • Origami-Fold)"
+    "22 — Synthwave Tape      (Deck Hi-Fi VU     • Expressive    • Analog-Glide)"
+    "23 — Biolum Reef         (Santuário Abissal • Rainbow       • Bio-Drift)"
 )
 
 options=()
@@ -112,13 +117,13 @@ if [[ $# -ge 1 && -n "$1" ]]; then
     chosen="$1"
 else
     if command -v fuzzel >/dev/null 2>&1 && [ -n "${WAYLAND_DISPLAY:-}" ]; then
-        chosen=$(printf '%s\n' "${options[@]}" | fuzzel --dmenu -p "󰏘 Tema Soberano ❯ " -w 82 -l 18 || true)
+        chosen=$(printf '%s\n' "${options[@]}" | fuzzel --dmenu -p "󰏘 Tema Soberano ❯ " -w 82 -l 23 || true)
     else
         printf "Selecione o Tema Soberano:\n"
         for entry in "${themes[@]}"; do
             printf " [%s] %s\n" "${entry%% *}" "${entry#*— }"
         done
-        read -rp "Opção [1-18]: " chosen
+        read -rp "Opção [1-23]: " chosen
     fi
 fi
 [ -z "$chosen" ] && exit 0
@@ -126,8 +131,8 @@ fi
 clean=$(echo "$chosen" | sed 's/^👉 //; s/^   //')
 id="${clean%% *}"
 
-# Text name fallbacks only when no valid numeric prefix [1..18] was parsed
-if ! [[ "$id" =~ ^[0-9]+$ ]] || [ "$id" -lt 1 ] || [ "$id" -gt 18 ]; then
+# Text name fallbacks only when no valid numeric prefix [1..23] was parsed
+if ! [[ "$id" =~ ^[0-9]+$ ]] || [ "$id" -lt 1 ] || [ "$id" -gt 23 ]; then
     case "$(echo "$chosen" | tr '[:upper:]' '[:lower:]')" in
         *nordic*)                        id="1"  ;;
         *cyberpunk*)                     id="2"  ;;
@@ -147,6 +152,11 @@ if ! [[ "$id" =~ ^[0-9]+$ ]] || [ "$id" -lt 1 ] || [ "$id" -gt 18 ]; then
         *blueprint*|*cyanotype*|*prancha*) id="16" ;;
         *portal*|*rick*|*morty*|*c137*|*c-137*) id="17" ;;
         *baphomet*|*sigil*|*occult*|*sanctum*|*altar*) id="18" ;;
+        *chronos*|*astrolabe*|*horolog*) id="19" ;;
+        *radar*|*sonar*|*ppi*)           id="20" ;;
+        *origami*|*paper*|*dobrad*)      id="21" ;;
+        *synthwave*|*tape*|*cassette*|*vu*) id="22" ;;
+        *biolum*|*reef*|*abyss*)         id="23" ;;
     esac
 fi
 
@@ -354,6 +364,61 @@ case "$id" in
         SHADER="baphomet-sigil"
         ICON_THEME="Tela-red-dark"
         ;;
+    19) # Chronos Astrolabe — Observatório Horológico + Romanos I..IX + Meridiano Sideral (Preset 22)
+        THEME_NAME="Chronos Astrolabe"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Chronos-Astrolabe.webp"
+        WAYLE_PRESET="22"
+        MATUGEN_SCHEME="fidelity"
+        MATUGEN_CONTRAST="0.14"
+        ANIM_PROFILE="9. Horology-Tick"
+        KITTY_OPACITY="0.90"
+        SHADER="chronos-astrolabe"
+        ICON_THEME="Tela-yellow-dark"
+        ;;
+    20) # Radar Sonar — Escopo Submarino Abissal + Azimute + Osciloscópio Dual (Preset 23)
+        THEME_NAME="Radar Sonar"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Radar-Sonar.webp"
+        WAYLE_PRESET="23"
+        MATUGEN_SCHEME="vibrant"
+        MATUGEN_CONTRAST="0.18"
+        ANIM_PROFILE="10. Sonar-Sweep"
+        KITTY_OPACITY="0.88"
+        SHADER="radar-sonar"
+        ICON_THEME="Fluent-teal-dark"
+        ;;
+    21) # Origami Paper — Trilho Vertical Dobrado + Fita Origami Direita + Proporção Áurea (Preset 24)
+        THEME_NAME="Origami Paper"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Origami-Paper.webp"
+        WAYLE_PRESET="24"
+        MATUGEN_SCHEME="fidelity"
+        MATUGEN_CONTRAST="0.10"
+        ANIM_PROFILE="11. Origami-Fold"
+        KITTY_OPACITY="0.93"
+        SHADER="origami-paper"
+        ICON_THEME="Tela-orange-dark"
+        ;;
+    22) # Synthwave Tape — Deck Hi-Fi Analógico + VU-Meter PipeWire Vivo + Carretéis (Preset 25)
+        THEME_NAME="Synthwave Tape"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Synthwave-Tape.webp"
+        WAYLE_PRESET="25"
+        MATUGEN_SCHEME="expressive"
+        MATUGEN_CONTRAST="0.18"
+        ANIM_PROFILE="12. Analog-Glide"
+        KITTY_OPACITY="0.86"
+        SHADER="synthwave-tape"
+        ICON_THEME="Tela-purple-dark"
+        ;;
+    23) # Biolum Reef — Santuário Abissal Bioluminescente + Filamentos Orgânicos (Preset 26)
+        THEME_NAME="Biolum Reef"
+        WALLPAPER="$DOTFILES_DIR/wallpapers/Biolum-Reef.webp"
+        WAYLE_PRESET="26"
+        MATUGEN_SCHEME="rainbow"
+        MATUGEN_CONTRAST="0.14"
+        ANIM_PROFILE="13. Bio-Drift"
+        KITTY_OPACITY="0.84"
+        SHADER="biolum-reef"
+        ICON_THEME="Tela-blue-dark"
+        ;;
     *)
         echo "Opção inválida: $id" >&2
         exit 1
@@ -366,7 +431,8 @@ declare -a sound_slugs=(
     "everforest-mist" "crimson-eclipse" "aurora-soundstage" "tokyo-sakura"
     "glassmorphism-frost" "rog-cyber-hud" "swiss-editorial" "retro-terminal"
     "archipelago-float" "macos-dock" "stealth-dark" "blueprint-cyanotype"
-    "portal-c137" "baphomet-sigil"
+    "portal-c137" "baphomet-sigil" "chronos-astrolabe" "radar-sonar"
+    "origami-paper" "synthwave-tape" "biolum-reef"
 )
 SOUND_THEME="${sound_slugs[$((id - 1))]}"
 
@@ -378,6 +444,8 @@ declare -a dash_icons=(
     "cm-theme-rog-symbolic" "cm-theme-swiss-symbolic" "cm-theme-retro-symbolic"
     "cm-theme-archipelago-symbolic" "cm-theme-macos-symbolic" "cm-theme-stealth-symbolic"
     "cm-theme-blueprint-symbolic" "cm-theme-portal-symbolic" "cm-theme-baphomet-symbolic"
+    "cm-theme-chronos-symbolic" "cm-theme-sonar-symbolic" "cm-theme-origami-symbolic"
+    "cm-theme-tape-symbolic" "cm-theme-biolum-symbolic"
 )
 DASH_ICON="${dash_icons[$((id - 1))]}"
 
@@ -397,7 +465,8 @@ CURSOR_NAMES=(
     "Soberano-Everforest" "Soberano-Eclipse" "Soberano-Aurora" "Soberano-Sakura"
     "Soberano-Frost" "Soberano-ROG" "Soberano-Swiss" "Soberano-Retro"
     "Soberano-Archipelago" "Soberano-macOS" "Soberano-Stealth" "Soberano-Blueprint"
-    "Soberano-Portal" "Soberano-Baphomet"
+    "Soberano-Portal" "Soberano-Baphomet" "Soberano-Chronos" "Soberano-Sonar"
+    "Soberano-Origami" "Soberano-Tape" "Soberano-Biolum"
 )
 CURSOR_THEME="${CURSOR_NAMES[$id]:-Soberano-Everforest}"
 if [ -x "$DOTFILES_DIR/scripts/soberano-cursors-gen-rs" ]; then
@@ -466,7 +535,8 @@ BAR_NAMES=(
     "Vidro Fosco"    "Zen Mínimo"     "Vertical"     "ROG Telemetry"
     "Notch"          "Swiss Bottom"   "Retro Synth"  "Archipelago"
     "Blocos Táticos" "Cockpit"        "Drafting Title-Block" "Portal C-137"
-    "Altar Hermético"
+    "Altar Hermético" "Observatório Chronos" "Escopo Radar Sonar" "Trilho Origami"
+    "Deck Synthwave Tape" "Santuário Biolum"
 )
 BAR_LABEL="${BAR_NAMES[$WAYLE_PRESET]:-Preset $WAYLE_PRESET}"
 

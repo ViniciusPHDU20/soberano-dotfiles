@@ -18,6 +18,11 @@ pub enum PointerStyle {
     Blueprint,
     Portal,
     Baphomet,
+    Chronos,
+    Sonar,
+    Origami,
+    Tape,
+    Biolum,
 }
 
 #[derive(Clone, Copy)]
@@ -292,6 +297,76 @@ pub const THEMES: &[CursorSpec] = &[
         accent2: "#f6e27f",
         shadow_tint: "#030102",
         danger: "#ff1744",
+    },
+    CursorSpec {
+        key: "chronos",
+        theme_name: "Soberano-Chronos",
+        description: "Chronos Astrolabe Breguet pierced horology watch-hand & ruby jewel pivot cursors",
+        pointer_style: PointerStyle::Chronos,
+        angular: false,
+        fill: "#0d1220",
+        fill2: "#1d2740",
+        stroke: "#e2b866",
+        accent: "#ffd98a",
+        accent2: "#6ea8fe",
+        shadow_tint: "#03050c",
+        danger: "#ff4d6d",
+    },
+    CursorSpec {
+        key: "sonar",
+        theme_name: "Soberano-Sonar",
+        description: "Radar Sonar tactical split-reticle bearing arrow with phosphor rangefinder ring",
+        pointer_style: PointerStyle::Sonar,
+        angular: true,
+        fill: "#05141a",
+        fill2: "#0c2c38",
+        stroke: "#20e3b2",
+        accent: "#6fffe9",
+        accent2: "#0ea5e9",
+        shadow_tint: "#02080b",
+        danger: "#ff4d6d",
+    },
+    CursorSpec {
+        key: "origami",
+        theme_name: "Soberano-Origami",
+        description: "Origami Paper sculpted architectural folded dart with split crease shadow",
+        pointer_style: PointerStyle::Origami,
+        angular: true,
+        fill: "#1c1917",
+        fill2: "#3b2c26",
+        stroke: "#e76f51",
+        accent: "#f4a261",
+        accent2: "#f5ebe0",
+        shadow_tint: "#090807",
+        danger: "#e63946",
+    },
+    CursorSpec {
+        key: "tape",
+        theme_name: "Soberano-Tape",
+        description: "Synthwave Tape angular magnetic tape-head pointer with amber VU & violet rim",
+        pointer_style: PointerStyle::Tape,
+        angular: true,
+        fill: "#110d17",
+        fill2: "#261836",
+        stroke: "#f59e0b",
+        accent: "#d946ef",
+        accent2: "#fde68a",
+        shadow_tint: "#06030a",
+        danger: "#fb7185",
+    },
+    CursorSpec {
+        key: "biolum",
+        theme_name: "Soberano-Biolum",
+        description: "Biolum Reef abyssal fluid droplet nautilus pointer with luminous nucleus",
+        pointer_style: PointerStyle::Biolum,
+        angular: false,
+        fill: "#040b18",
+        fill2: "#0c2042",
+        stroke: "#38bdf8",
+        accent: "#c084fc",
+        accent2: "#67e8f9",
+        shadow_tint: "#01040a",
+        danger: "#f43f5e",
     },
 ];
 
@@ -594,7 +669,7 @@ pub const SHAPES: &[ShapeDef] = &[
     },
 ];
 
-/// Resolve numeric ID (`1..=18`), lowercase key (`blueprint`, `portal`, `baphomet`), or full theme name.
+/// Resolve numeric ID (`1..=23`), lowercase key (`chronos`, `sonar`, `origami`, `tape`, `biolum`), or full theme name.
 pub fn resolve_spec(selector: &str) -> Result<&'static CursorSpec, String> {
     let s = selector.trim();
     if let Ok(idx) = s.parse::<usize>() {

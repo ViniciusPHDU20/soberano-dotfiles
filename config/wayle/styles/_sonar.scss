@@ -1,0 +1,86 @@
+// ==============================================================================
+// Theme 20 / Preset 23 — Radar Sonar: Abyssal Tactical Scope Command Bar
+// Dynamically imported into index.scss only while Preset 23 is active.
+// 100% Wallpaper-Adaptive via Matugen Wayle variables.
+// ==============================================================================
+
+.bar.top {
+  background-color: color-mix(in srgb, var(--bg-base) 94%, transparent);
+  background-image: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent) 7%, transparent) 0px,
+    color-mix(in srgb, var(--accent) 7%, transparent) 1px,
+    transparent 1px,
+    transparent 28px
+  );
+  border-bottom: 2px solid color-mix(in srgb, var(--accent) 76%, transparent);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.56);
+  font-family: var(--font-mono);
+}
+
+.bar.top .bar-group {
+  background-color: color-mix(in srgb, var(--bg-surface) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+  border-left: 2px solid var(--accent);
+  border-radius: 2px;
+  padding: 1px 7px;
+}
+
+.bar.top menubutton.bar-button > button.toggle {
+  border-radius: 2px;
+  padding: 2px 7px;
+  transition: background-color 120ms ease;
+}
+
+.bar.top menubutton.bar-button > button.toggle image {
+  color: var(--accent);
+}
+
+.bar.top menubutton.bar-button:hover > button.toggle {
+  background-color: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.bar.top menubutton.sonar-scope > button.toggle {
+  background-color: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 46%, transparent);
+  border-radius: 2px;
+}
+
+.bar.top menubutton.sonar-scope .bar-button-label {
+  color: color-mix(in srgb, var(--accent) 82%, white);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.bar.top .workspace {
+  border-radius: 2px;
+  min-width: 24px;
+  margin: 1px 2px;
+  padding: 0 5px;
+}
+
+.bar.top .workspace .workspace-label {
+  font-weight: 700;
+  font-size: 11px;
+  color: color-mix(in srgb, var(--fg-default) 82%, var(--accent));
+}
+
+.bar.top .workspace.empty {
+  opacity: 0.36;
+}
+
+.bar.top .workspace.occupied:not(.active) {
+  background-color: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 -1px 0 0 color-mix(in srgb, var(--accent) 42%, transparent);
+}
+
+.bar.top .workspace.active {
+  background-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 0 6px color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+.bar.top .workspace.active .workspace-label {
+  color: color-mix(in srgb, var(--accent) 30%, white);
+}

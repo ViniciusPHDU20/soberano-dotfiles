@@ -1,6 +1,7 @@
 use gtk4::cairo;
 use std::f64::consts::PI;
 
+use crate::creative_fx;
 use crate::hermetic::{current_oracle, draw_moon_disc, draw_planet_symbol, draw_tabula_cuneiform};
 use crate::metrics::{kanji_ws, LiveTelemetry, BANDS_LEN, HIST_LEN};
 
@@ -1012,4 +1013,454 @@ pub fn draw_baphomet_altar_canvas(cr: &cairo::Context, w: i32, h: i32, st: &Live
         );
     }
     draw_mono(cr, w - 78.0, h - 11.0, "ET COAGULA", ar, ag, ab, 0.86, 8.1, true);
+}
+
+/// Theme 19 — Chronos Astrolabe: Live Mechanical Tourbillon & Celestial Meridian Dial
+pub fn draw_horology_astrolabe_canvas(cr: &cairo::Context, w: i32, h: i32, st: &LiveTelemetry) {
+    let w = w as f64;
+    let h = h as f64;
+    let (ar, ag, ab) = st.accent_rgb;
+    let (fr, fg, fb) = st.fg_rgb;
+    let hi = (ar * 0.50 + fr * 0.50, ag * 0.50 + fg * 0.50, ab * 0.50 + fb * 0.50);
+    let ch = creative_fx::chronos_now(st.cpu_pct);
+
+    // Deep obsidian observatory plate with engraved double bezel
+    cr.set_source_rgba(0.02, 0.03, 0.06, 0.78);
+    cr.rectangle(0.5, 0.5, w - 1.0, h - 1.0);
+    let _ = cr.fill();
+    cr.set_source_rgba(ar, ag, ab, 0.65);
+    cr.set_line_width(1.1);
+    cr.rectangle(0.5, 0.5, w - 1.0, h - 1.0);
+    let _ = cr.stroke();
+    cr.set_source_rgba(hi.0, hi.1, hi.2, 0.22);
+    cr.set_line_width(0.7);
+    cr.rectangle(4.5, 4.5, w - 9.0, h - 9.0);
+    let _ = cr.stroke();
+
+    // Left Astrolabe Celestial Wheel
+    let cx = 84.0;
+    let cy = h * 0.5;
+    let r_out = (h * 0.42).min(64.0);
+    let r_mid = r_out * 0.74;
+    let r_in = r_out * 0.42;
+
+    // Subtle radial ambient behind armillary sphere
+    let glow = cairo::RadialGradient::new(cx, cy, 4.0, cx, cy, r_out * 1.15);
+    glow.add_color_stop_rgba(0.0, ar, ag, ab, 0.24);
+    glow.add_color_stop_rgba(1.0, ar, ag, ab, 0.0);
+    let _ = cr.set_source(&glow);
+    cr.arc(cx, cy, r_out * 1.15, 0.0, 2.0 * PI);
+    let _ = cr.fill();
+
+    // Outer engraved degree ring (36 divisions)
+    cr.set_source_rgba(ar, ag, ab, 0.80);
+    cr.set_line_width(1.2);
+    cr.arc(cx, cy, r_out, 0.0, 2.0 * PI);
+    let _ = cr.stroke();
+    for i in 0..36 {
+        let a = i as f64 * (2.0 * PI / 36.0);
+        let major = i % 3 == 0;
+        let len = if major { 6.5 } else { 3.2 };
+        cr.set_source_rgba(hi.0, hi.1, hi.2, if major { 0.85 } else { 0.36 });
+        cr.set_line_width(if major { 1.1 } else { 0.7 });
+        cr.move_to(cx + a.cos() * (r_out - len), cy + a.sin() * (r_out - len));
+        cr.line_to(cx + a.cos() * r_out, cy + a.sin() * r_out);
+        let _ = cr.stroke();
+    }
+
+    // Offset ecliptic orbital ring (classic astrolabe rete)
+    cr.set_source_rgba(ar, ag, ab, 0.52);
+    cr.set_line_width(1.0);
+    cr.arc(cx + 6.0, cy - 4.0, r_mid * 0.86, 0.0, 2.0 * PI);
+    let _ = cr.stroke();
+
+    // Rotating planetary gear inside tourbillon cage
+    cr.set_source_rgba(hi.0, hi.1, hi.2, 0.76);
+    cr.set_line_width(1.0);
+    cr.arc(cx, cy, r_in, 0.0, 2.0 * PI);
+    let _ = cr.stroke();
+    for t in 0..12 {
+        let a = ch.gear_angle + t as f64 * (2.0 * PI / 12.0);
+        cr.move_to(cx + a.cos() * (r_in - 2.0), cy + a.sin() * (r_in - 2.0));
+        cr.line_to(cx + a.cos() * (r_in + 4.0), cy + a.sin() * (r_in + 4.0));
+    }
+    let _ = cr.stroke();
+
+    // GMST meridian hand + oscillating balance wheel bar
+    let gmst_rad = (ch.gmst_deg - 90.0).to_radians();
+    cr.set_source_rgba(ar, ag, ab, 0.96);
+    cr.set_line_width(1.6);
+    cr.move_to(cx - gmst_rad.cos() * 10.0, cy - gmst_rad.sin() * 10.0);
+    cr.line_to(cx + gmst_rad.cos() * (r_out - 4.0), cy + gmst_rad.sin() * (r_out - 4.0));
+    let _ = cr.stroke();
+    cr.set_source_rgba(hi.0, hi.1, hi.2, 0.98);
+    cr.arc(cx, cy, 3.0, 0.0, 2.0 * PI);
+    let _ = cr.fill();
+
+    // Right Observatory Horology Registers
+    let rx = 166.0;
+    let rw = (w - rx - 14.0).max(120.0);
+    draw_mono(cr, rx, 26.0, &format!("INTERNET TIME  @{:05.1} .BEATS", ch.beats), hi.0, hi.1, hi.2, 0.96, 9.2, true);
+    draw_mono(cr, rx, 44.0, &format!("GMST {:05.1}°  ·  UTC {}:{:02}", ch.gmst_deg, ch.utc_hm, ch.utc_sec), ar, ag, ab, 0.88, 8.4, true);
+
+    draw_mono(cr, rx, 70.0, &format!("ESCAPEMENT CPU {:02.0}%", st.cpu_pct), fr, fg, fb, 0.86, 8.0, true);
+    draw_segmented_meter(cr, rx, 77.0, rw, 7.0, st.cpu_pct / 100.0, 14, ar, ag, ab, fr, fg, fb);
+
+    let ram_f = st.ram_used_g / st.ram_total_g.max(1.0);
+    draw_mono(cr, rx, 102.0, &format!("MAINSPRING RAM {:.1}/{:.0}G", st.ram_used_g, st.ram_total_g), fr, fg, fb, 0.86, 8.0, true);
+    draw_segmented_meter(cr, rx, 109.0, rw, 7.0, ram_f, 14, hi.0, hi.1, hi.2, fr, fg, fb);
+
+    let tmp_s = st.temp_c.map(|t| format!("{t:.0}°C")).unwrap_or_else(|| "—".into());
+    draw_mono(cr, rx, h - 13.0, &format!("ORBIT {:02}  ·  TEMP {}  ·  UP {}", st.active_ws.max(1), tmp_s, st.uptime), fr, fg, fb, 0.72, 7.8, false);
+}
+
+/// Theme 20 — Radar Sonar: Circular Live PPI Scope with Sweep Beam & Telemetry Blips
+pub fn draw_radar_ppi_canvas(cr: &cairo::Context, w: i32, h: i32, st: &LiveTelemetry) {
+    let w = w as f64;
+    let h = h as f64;
+    let (ar, ag, ab) = st.accent_rgb;
+    let (fr, fg, fb) = st.fg_rgb;
+    let hi = (ar * 0.56 + fr * 0.44, ag * 0.56 + fg * 0.44, ab * 0.56 + fb * 0.44);
+    let now = creative_fx::unix_secs_f64();
+    let sweep_deg = creative_fx::sonar_sweep_deg(now);
+    let sweep_rad = (sweep_deg - 90.0).to_radians();
+
+    cr.set_source_rgba(0.01, 0.04, 0.06, 0.84);
+    cr.rectangle(0.5, 0.5, w - 1.0, h - 1.0);
+    let _ = cr.fill();
+    cr.set_source_rgba(ar, ag, ab, 0.58);
+    cr.set_line_width(1.1);
+    cr.rectangle(0.5, 0.5, w - 1.0, h - 1.0);
+    let _ = cr.stroke();
+
+    // Circular PPI Scope on Left
+    let cx = 84.0;
+    let cy = h * 0.5;
+    let rad = (h * 0.43).min(64.0);
+
+    // Concentric range rings
+    for ring in [1.0, 0.68, 0.36] {
+        cr.set_source_rgba(ar, ag, ab, if ring == 1.0 { 0.62 } else { 0.26 });
+        cr.set_line_width(if ring == 1.0 { 1.1 } else { 0.75 });
+        cr.arc(cx, cy, rad * ring, 0.0, 2.0 * PI);
+        let _ = cr.stroke();
+    }
+    // Crosshairs
+    cr.set_source_rgba(ar, ag, ab, 0.24);
+    cr.set_line_width(0.7);
+    cr.move_to(cx - rad, cy);
+    cr.line_to(cx + rad, cy);
+    cr.move_to(cx, cy - rad);
+    cr.line_to(cx, cy + rad);
+    let _ = cr.stroke();
+
+    // Sweeping phosphor fade wedge (8 layered slices for smooth afterglow)
+    for k in 0..8 {
+        let a0 = sweep_rad - (k as f64 + 1.0) * 0.11;
+        let a1 = sweep_rad - (k as f64) * 0.11;
+        let alpha = 0.28 * (1.0 - k as f64 / 8.5);
+        cr.set_source_rgba(ar, ag, ab, alpha);
+        cr.move_to(cx, cy);
+        cr.arc(cx, cy, rad, a0, a1);
+        cr.close_path();
+        let _ = cr.fill();
+    }
+    cr.set_source_rgba(hi.0, hi.1, hi.2, 0.96);
+    cr.set_line_width(1.5);
+    cr.move_to(cx, cy);
+    cr.line_to(cx + sweep_rad.cos() * rad, cy + sweep_rad.sin() * rad);
+    let _ = cr.stroke();
+
+    // Deterministic telemetry blips (CPU, MEM, THM, NET, SEC)
+    let ram_f = st.ram_used_g / st.ram_total_g.max(1.0);
+    let blips = creative_fx::sonar_blips(st.cpu_pct, ram_f, st.temp_c, 64.0, st.active_ws as i32);
+    for b in blips {
+        let bx = cx + b.angle_rad.cos() * (b.radius * (rad - 6.0));
+        let by = cy + b.angle_rad.sin() * (b.radius * (rad - 6.0));
+        cr.set_source_rgba(ar, ag, ab, 0.28 * b.strength);
+        cr.arc(bx, by, 6.0, 0.0, 2.0 * PI);
+        let _ = cr.fill();
+        cr.set_source_rgba(hi.0, hi.1, hi.2, 0.95);
+        cr.arc(bx, by, 2.3, 0.0, 2.0 * PI);
+        let _ = cr.fill();
+    }
+
+    // Right Telemetry Oscilloscope & Bearing Panel
+    let rx = 166.0;
+    let rw = (w - rx - 14.0).max(120.0);
+    draw_mono(cr, rx, 24.0, &format!("PPI AZIMUTH {:03.0}°  ·  SEC {:02}", sweep_deg, st.active_ws.max(1)), hi.0, hi.1, hi.2, 0.96, 9.0, true);
+
+    // Live CPU History Oscilloscope Trace
+    let oy = 34.0;
+    let oh = 44.0;
+    cr.set_source_rgba(ar, ag, ab, 0.12);
+    cr.rectangle(rx, oy, rw, oh);
+    let _ = cr.fill();
+    cr.set_source_rgba(ar, ag, ab, 0.32);
+    cr.set_line_width(0.7);
+    cr.rectangle(rx, oy, rw, oh);
+    let _ = cr.stroke();
+    cr.set_source_rgba(ar, ag, ab, 0.94);
+    cr.set_line_width(1.5);
+    for (i, &v) in st.cpu_hist.iter().enumerate() {
+        let px = rx + (i as f64 / (HIST_LEN - 1) as f64) * rw;
+        let py = oy + oh - 3.0 - (v.clamp(0.0, 100.0) / 100.0) * (oh - 6.0);
+        if i == 0 { cr.move_to(px, py); } else { cr.line_to(px, py); }
+    }
+    let _ = cr.stroke();
+
+    draw_mono(cr, rx, 95.0, &format!("SONAR LOAD {:02.0}%  ·  MEM {:.1}/{:.0}G", st.cpu_pct, st.ram_used_g, st.ram_total_g), fr, fg, fb, 0.88, 8.2, true);
+    draw_segmented_meter(cr, rx, 102.0, rw, 7.0, ram_f, 14, ar, ag, ab, fr, fg, fb);
+    let tmp_s = st.temp_c.map(|t| format!("{t:.0}°C")).unwrap_or_else(|| "—".into());
+    draw_mono(cr, rx, h - 12.0, &format!("THERMAL {}  ·  FOCUS {}  ·  UP {}", tmp_s, st.win_class.to_uppercase(), st.uptime), fr, fg, fb, 0.72, 7.6, false);
+}
+
+/// Theme 21 — Origami Paper: Sculpted Folded-Facet Tessellation & Golden Ratio Canvas
+pub fn draw_origami_tessellation_canvas(cr: &cairo::Context, w: i32, h: i32, st: &LiveTelemetry) {
+    let w = w as f64;
+    let h = h as f64;
+    let (ar, ag, ab) = st.accent_rgb;
+    let (fr, fg, fb) = st.fg_rgb;
+    let hi = (ar * 0.48 + fr * 0.52, ag * 0.48 + fg * 0.52, ab * 0.48 + fb * 0.52);
+    let og = creative_fx::origami_from_size(1920, 1080, st.cpu_pct);
+
+    // Matte architectural card stock surface
+    cr.set_source_rgba(0.04, 0.04, 0.05, 0.82);
+    cr.rectangle(0.5, 0.5, w - 1.0, h - 1.0);
+    let _ = cr.fill();
+
+    // Sculpted folded origami geometric facets across the canvas
+    let fold_shift = (og.fold_angle - 18.0) * 0.35;
+    let px = w * 0.34 + fold_shift;
+    let py = h * 0.48;
+
+    // Facet 1 (deep lit accent wing)
+    cr.set_source_rgba(ar, ag, ab, 0.24);
+    cr.move_to(0.0, 0.0);
+    cr.line_to(px, py);
+    cr.line_to(0.0, h);
+    cr.close_path();
+    let _ = cr.fill();
+
+    // Facet 2 (crisp highlight ridge)
+    cr.set_source_rgba(hi.0, hi.1, hi.2, 0.14);
+    cr.move_to(0.0, 0.0);
+    cr.line_to(w * 0.62, 0.0);
+    cr.line_to(px, py);
+    cr.close_path();
+    let _ = cr.fill();
+
+    // Facet 3 (diagonal shadow valley)
+    cr.set_source_rgba(ar, ag, ab, 0.12);
+    cr.move_to(px, py);
+    cr.line_to(w, h * 0.24);
+    cr.line_to(w, h);
+    cr.line_to(w * 0.22, h);
+    cr.close_path();
+    let _ = cr.fill();
+
+    // Razor-sharp crease lines
+    cr.set_source_rgba(ar, ag, ab, 0.82);
+    cr.set_line_width(1.2);
+    cr.move_to(0.0, 0.0);
+    cr.line_to(px, py);
+    cr.line_to(w * 0.62, 0.0);
+    cr.move_to(px, py);
+    cr.line_to(0.0, h);
+    cr.move_to(px, py);
+    cr.line_to(w, h * 0.24);
+    cr.move_to(px, py);
+    cr.line_to(w * 0.22, h);
+    let _ = cr.stroke();
+
+    // Golden-ratio architectural frame inset on right
+    let fx = w - 134.0;
+    let fy = 16.0;
+    let fw = 116.0;
+    let fh = fw / creative_fx::PHI;
+    cr.set_source_rgba(hi.0, hi.1, hi.2, 0.64);
+    cr.set_line_width(1.0);
+    cr.rectangle(fx, fy, fw, fh);
+    let _ = cr.stroke();
+    let sq = fh;
+    cr.set_source_rgba(ar, ag, ab, 0.72);
+    cr.move_to(fx + sq, fy);
+    cr.line_to(fx + sq, fy + fh);
+    let _ = cr.stroke();
+    cr.set_source_rgba(ar, ag, ab, 0.88);
+    cr.arc(fx + sq, fy + sq, sq, PI, 1.5 * PI);
+    let _ = cr.stroke();
+
+    // Telemetry Typography
+    draw_mono(cr, 14.0, 24.0, &format!("ORIGAMI FOLD {:.0}°  ·  φ {}%", og.fold_angle, og.phi_pct), hi.0, hi.1, hi.2, 0.96, 8.8, true);
+    draw_mono(cr, 14.0, h - 32.0, &format!("CPU {:02.0}%  ·  MEM {:.1}/{:.0}G", st.cpu_pct, st.ram_used_g, st.ram_total_g), fr, fg, fb, 0.90, 8.4, true);
+    draw_segmented_meter(cr, 14.0, h - 22.0, w - 28.0, 6.0, st.cpu_pct / 100.0, 16, ar, ag, ab, fr, fg, fb);
+
+    cr.set_source_rgba(ar, ag, ab, 0.68);
+    cr.set_line_width(1.1);
+    cr.rectangle(0.5, 0.5, w - 1.0, h - 1.0);
+    let _ = cr.stroke();
+}
+
+/// Theme 22 — Synthwave Tape: Live Dual Analog VU-Meters & Spinning Mastering Reels
+pub fn draw_tape_deck_vu_canvas(cr: &cairo::Context, w: i32, h: i32, st: &LiveTelemetry) {
+    let w = w as f64;
+    let h = h as f64;
+    let (ar, ag, ab) = st.accent_rgb;
+    let (fr, fg, fb) = st.fg_rgb;
+    let hi = (ar * 0.55 + fr * 0.45, ag * 0.55 + fg * 0.45, ab * 0.55 + fb * 0.45);
+    let lv = creative_fx::tape_from_bands(&st.audio_bands, st.audio_peak, creative_fx::unix_secs_f64());
+
+    // Anodized dark mastering deck bezel
+    cr.set_source_rgba(0.03, 0.02, 0.05, 0.86);
+    cr.rectangle(0.5, 0.5, w - 1.0, h - 1.0);
+    let _ = cr.fill();
+    cr.set_source_rgba(ar, ag, ab, 0.66);
+    cr.set_line_width(1.1);
+    cr.rectangle(0.5, 0.5, w - 1.0, h - 1.0);
+    let _ = cr.stroke();
+
+    // Helper: Illuminated Analog VU Meter Box
+    let draw_vu = |x: f64, y: f64, mw: f64, mh: f64, label: &str, level: f64, db: f64| {
+        // Warm backlit analog meter window
+        let bg = cairo::LinearGradient::new(x, y, x, y + mh);
+        bg.add_color_stop_rgba(0.0, ar, ag, ab, 0.22);
+        bg.add_color_stop_rgba(1.0, ar, ag, ab, 0.07);
+        let _ = cr.set_source(&bg);
+        cr.rectangle(x, y, mw, mh);
+        let _ = cr.fill();
+        cr.set_source_rgba(ar, ag, ab, 0.55);
+        cr.set_line_width(1.0);
+        cr.rectangle(x, y, mw, mh);
+        let _ = cr.stroke();
+
+        // Scale arc & calibrated ticks (-20 to +3 dB)
+        let px = x + mw * 0.5;
+        let py = y + mh + 12.0;
+        let r = mh * 0.94;
+        let a_min = -2.26;
+        let a_max = -0.88;
+        cr.set_source_rgba(fr, fg, fb, 0.58);
+        cr.set_line_width(1.0);
+        cr.arc(px, py, r, a_min, -1.16);
+        let _ = cr.stroke();
+        // Hot zone arc (0..+3 dB)
+        cr.set_source_rgba(ar, ag, ab, 0.96);
+        cr.set_line_width(2.2);
+        cr.arc(px, py, r, -1.16, a_max);
+        let _ = cr.stroke();
+
+        for i in 0..=8 {
+            let t = i as f64 / 8.0;
+            let a = a_min + t * (a_max - a_min);
+            cr.set_source_rgba(hi.0, hi.1, hi.2, if i >= 6 { 0.95 } else { 0.55 });
+            cr.set_line_width(1.0);
+            cr.move_to(px + a.cos() * (r - 5.0), py + a.sin() * (r - 5.0));
+            cr.line_to(px + a.cos() * (r + 1.5), py + a.sin() * (r + 1.5));
+            let _ = cr.stroke();
+        }
+
+        // Moving VU needle
+        let ang = a_min + level.clamp(0.02, 1.0) * (a_max - a_min);
+        cr.set_source_rgba(hi.0, hi.1, hi.2, 0.98);
+        cr.set_line_width(1.7);
+        cr.move_to(px, py);
+        cr.line_to(px + ang.cos() * (r + 2.0), py + ang.sin() * (r + 2.0));
+        let _ = cr.stroke();
+
+        draw_mono(cr, x + 7.0, y + 14.0, label, hi.0, hi.1, hi.2, 0.92, 8.2, true);
+        draw_mono(cr, x + mw - 42.0, y + 14.0, &format!("{:+.0}dB", db), fr, fg, fb, 0.78, 7.6, true);
+    };
+
+    let vu_w = (w - 36.0) * 0.5;
+    let vu_h = 68.0;
+    draw_vu(12.0, 12.0, vu_w, vu_h, "VU-L", lv.vu_left, lv.db_left);
+    draw_vu(24.0 + vu_w, 12.0, vu_w, vu_h, "VU-R", lv.vu_right, lv.db_right);
+
+    // Lower Twin Spinning Magnetic Tape Reels + Transport Status
+    let ry = h - 22.0;
+    for (cx, off) in [(32.0, 0.0), (w - 32.0, 0.9)] {
+        cr.set_source_rgba(ar, ag, ab, 0.78);
+        cr.set_line_width(1.2);
+        cr.arc(cx, ry, 13.0, 0.0, 2.0 * PI);
+        let _ = cr.stroke();
+        cr.set_source_rgba(hi.0, hi.1, hi.2, 0.86);
+        for k in 0..3 {
+            let a = lv.reel_angle + off + k as f64 * (2.0 * PI / 3.0);
+            cr.move_to(cx + a.cos() * 3.0, ry + a.sin() * 3.0);
+            cr.line_to(cx + a.cos() * 11.5, ry + a.sin() * 11.5);
+        }
+        let _ = cr.stroke();
+    }
+    let play_lbl = if st.audio_peak > 0.015 { "▶ MASTERING LIVE" } else { "▪ DECK STANDBY" };
+    draw_mono(cr, 62.0, ry + 3.5, &format!("{}  ·  TRK A{:02}  ·  CPU {:02.0}%", play_lbl, st.active_ws.max(1), st.cpu_pct), hi.0, hi.1, hi.2, 0.90, 8.3, true);
+}
+
+/// Theme 23 — Biolum Reef: Abyssal Organic Bioluminescent Coral & Cellular Pulse Graph
+pub fn draw_biolum_reef_canvas(cr: &cairo::Context, w: i32, h: i32, st: &LiveTelemetry) {
+    let w = w as f64;
+    let h = h as f64;
+    let (ar, ag, ab) = st.accent_rgb;
+    let (fr, fg, fb) = st.fg_rgb;
+    let hi = (ar * 0.45 + fr * 0.55, ag * 0.45 + fg * 0.55, ab * 0.45 + fb * 0.55);
+    let ram_f = (st.ram_used_g / st.ram_total_g.max(1.0)).clamp(0.0, 1.0);
+    let bio = creative_fx::biolum_state(st.cpu_pct, ram_f, st.temp_c, creative_fx::unix_secs_f64());
+
+    // Deep abyssal sanctuary capsule backdrop
+    let bg = cairo::RadialGradient::new(w * 0.5, h * 0.5, 10.0, w * 0.5, h * 0.5, w * 0.6);
+    bg.add_color_stop_rgba(0.0, ar, ag, ab, 0.16);
+    bg.add_color_stop_rgba(1.0, 0.01, 0.02, 0.05, 0.84);
+    let _ = cr.set_source(&bg);
+    cr.rectangle(0.0, 0.0, w, h);
+    let _ = cr.fill();
+
+    // Flowing organic bioluminescent filaments
+    let steps = 72;
+    for (harm, amp, off, lw, a) in [(1.5, 14.0, 0.0, 2.2, 0.30), (2.4, 10.0, 1.6, 1.3, 0.82), (3.3, 6.5, 3.1, 0.9, 0.65)] {
+        cr.set_source_rgba(ar, ag, ab, a);
+        cr.set_line_width(lw);
+        for i in 0..=steps {
+            let xn = i as f64 / steps as f64;
+            let px = 14.0 + xn * (w - 28.0);
+            let py = h * 0.52 + creative_fx::filament_wave(xn, bio.phase + off, harm, amp);
+            if i == 0 { cr.move_to(px, py); } else { cr.line_to(px, py); }
+        }
+        let _ = cr.stroke();
+    }
+
+    // 7 interconnected pulsing cellular coral nodes
+    let mut nodes: Vec<(f64, f64, f64)> = Vec::with_capacity(7);
+    for i in 0..7 {
+        let xn = (i as f64 + 0.5) / 7.0;
+        let nx = 22.0 + xn * (w - 44.0);
+        let ny = h * 0.50 + creative_fx::filament_wave(xn, bio.phase + 0.5, 2.0, 15.0);
+        let pulse = 0.5 + 0.5 * (bio.phase + i as f64 * 0.9).sin();
+        nodes.push((nx, ny, pulse));
+    }
+    // Delicate synaptic coral bridges
+    cr.set_source_rgba(hi.0, hi.1, hi.2, 0.25);
+    cr.set_line_width(0.85);
+    for pair in nodes.windows(2) {
+        cr.move_to(pair[0].0, pair[0].1);
+        cr.line_to(pair[1].0, pair[1].1);
+    }
+    let _ = cr.stroke();
+    for (idx, &(nx, ny, pulse)) in nodes.iter().enumerate() {
+        let active = (idx as i64 + 1) == st.active_ws.clamp(1, 7);
+        let r_halo = if active { 16.0 + pulse * 4.0 } else { 9.0 + pulse * 3.0 };
+        let g = cairo::RadialGradient::new(nx, ny, 1.0, nx, ny, r_halo);
+        g.add_color_stop_rgba(0.0, hi.0, hi.1, hi.2, if active { 0.85 } else { 0.45 });
+        g.add_color_stop_rgba(0.5, ar, ag, ab, if active { 0.36 } else { 0.16 });
+        g.add_color_stop_rgba(1.0, ar, ag, ab, 0.0);
+        let _ = cr.set_source(&g);
+        cr.arc(nx, ny, r_halo, 0.0, 2.0 * PI);
+        let _ = cr.fill();
+        cr.set_source_rgba(hi.0, hi.1, hi.2, 0.96);
+        cr.arc(nx, ny, if active { 3.5 } else { 2.1 }, 0.0, 2.0 * PI);
+        let _ = cr.fill();
+    }
+
+    draw_mono(cr, 14.0, 20.0, &format!("BIOLUM {}  ·  {}m", bio.zone, bio.depth_m), hi.0, hi.1, hi.2, 0.94, 8.6, true);
+    let tmp_s = st.temp_c.map(|t| format!("{t:.0}°C")).unwrap_or_else(|| "—".into());
+    draw_mono(cr, 14.0, h - 12.0, &format!("PULSE {} bpm  ·  TEMP {}  ·  CPU {:02.0}%  ·  MEM {:.1}G", bio.bpm, tmp_s, st.cpu_pct, st.ram_used_g), fr, fg, fb, 0.84, 8.0, true);
 }

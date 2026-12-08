@@ -1,3 +1,4 @@
+mod creative_fx;
 mod hermetic;
 
 use gtk4::cairo;
@@ -28,6 +29,11 @@ enum HudMode {
     Aurora,
     Portal,
     Baphomet,
+    Chronos,
+    Sonar,
+    Origami,
+    Tape,
+    Biolum,
 }
 
 impl HudMode {
@@ -42,6 +48,11 @@ impl HudMode {
             "aurora" | "soundstage" => Some(Self::Aurora),
             "portal" | "c137" | "rickmorty" => Some(Self::Portal),
             "baphomet" | "sigil" | "occult" | "sanctum" => Some(Self::Baphomet),
+            "chronos" | "astrolabe" | "horology" => Some(Self::Chronos),
+            "sonar" | "radar" => Some(Self::Sonar),
+            "origami" | "paper" => Some(Self::Origami),
+            "tape" | "synthwave" | "cassette" => Some(Self::Tape),
+            "biolum" | "reef" | "abyssal" => Some(Self::Biolum),
             _ => None,
         }
     }
@@ -57,6 +68,11 @@ impl HudMode {
             Self::Aurora => "aurora",
             Self::Portal => "portal",
             Self::Baphomet => "baphomet",
+            Self::Chronos => "chronos",
+            Self::Sonar => "sonar",
+            Self::Origami => "origami",
+            Self::Tape => "tape",
+            Self::Biolum => "biolum",
         }
     }
 }
@@ -88,6 +104,13 @@ struct HudState {
     audio_bands: [f64; 14],
     audio_peak: f64,
     hora_hour: i32,
+    net_rx_kbps: f64,
+    net_tx_kbps: f64,
+    prev_net_bytes: (u64, u64),
+    prev_net_ts: f64,
+    cpu_hist: [f64; 24],
+    net_hist: [f64; 24],
+    tick_seq: u64,
 }
 
 impl Default for HudState {
@@ -118,6 +141,13 @@ impl Default for HudState {
             audio_bands: [0.0; 14],
             audio_peak: 0.0,
             hora_hour: -1,
+            net_rx_kbps: 0.0,
+            net_tx_kbps: 0.0,
+            prev_net_bytes: creative_fx::read_net_totals_bytes(),
+            prev_net_ts: creative_fx::unix_secs_f64(),
+            cpu_hist: [0.0; 24],
+            net_hist: [0.0; 24],
+            tick_seq: 0,
         }
     }
 }
@@ -318,6 +348,24 @@ fn update_sys_metrics(st: &mut HudState, prev_cpu: &mut (u64, u64)) {
     st.load_1m = l;
     st.uptime = u;
     st.hora_hour = glib::DateTime::now_local().map(|d| d.hour()).unwrap_or(-1);
+
+    let now_ts = creative_fx::unix_secs_f64();
+    let (rx_now, tx_now) = creative_fx::read_net_totals_bytes();
+    let dt_s = (now_ts - st.prev_net_ts).max(0.25);
+    if st.prev_net_ts > 0.0 && now_ts > st.prev_net_ts {
+        let drx = rx_now.saturating_sub(st.prev_net_bytes.0) as f64;
+        let dtx = tx_now.saturating_sub(st.prev_net_bytes.1) as f64;
+        st.net_rx_kbps = (drx / 1024.0) / dt_s;
+        st.net_tx_kbps = (dtx / 1024.0) / dt_s;
+    }
+    st.prev_net_bytes = (rx_now, tx_now);
+    st.prev_net_ts = now_ts;
+
+    st.cpu_hist.rotate_left(1);
+    st.cpu_hist[23] = (st.cpu_pct / 100.0).clamp(0.0, 1.0);
+    let net_norm = ((st.net_rx_kbps + st.net_tx_kbps).max(0.0).ln_1p() / 8.5).clamp(0.0, 1.0);
+    st.net_hist.rotate_left(1);
+    st.net_hist[23] = net_norm;
 }
 
 fn should_refresh_event(line: &str) -> bool {
@@ -1114,6 +1162,463 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
                 draw_text(cr, w - ext.width() - 12.0, 25.5, &rsub, ar, ag, ab, 0.84, 7.6, true, true);
             }
         }
+        HudMode::Chronos => {
+            // Theme 19 / Preset 22 — Chronos Astrolabe: Top Horology Meridian Crown & Escapement
+            let ch = creative_fx::chronos_now(st.cpu_pct);
+            let hi = (ar * 0.52 + fr * 0.48, ag * 0.52 + fg_c * 0.48, ab * 0.52 + fb * 0.48);
+
+            // Obsidian observatory lintel with chamfered lower corners
+            cr.set_source_rgba(0.03, 0.04, 0.07, 0.82);
+            cr.move_to(0.0, 0.0);
+            cr.line_to(w, 0.0);
+            cr.line_to(w - 14.0, h - 1.5);
+            cr.line_to(14.0, h - 1.5);
+            cr.close_path();
+            let _ = cr.fill();
+
+            // Double engraved astrolabe rule along bottom
+            cr.set_source_rgba(ar, ag, ab, 0.72);
+            cr.set_line_width(1.1);
+            cr.move_to(14.0, h - 1.5);
+            cr.line_to(w - 14.0, h - 1.5);
+            let _ = cr.stroke();
+            cr.set_source_rgba(hi.0, hi.1, hi.2, 0.28);
+            cr.set_line_width(0.7);
+            cr.move_to(22.0, h - 4.2);
+            cr.line_to(w - 22.0, h - 4.2);
+            let _ = cr.stroke();
+
+            // Left: Mechanical Balance Wheel & Rotating Gear Escapement
+            let gx = 28.0;
+            let gy = h * 0.48;
+            let gr = 9.0;
+            cr.set_source_rgba(ar, ag, ab, 0.88);
+            cr.set_line_width(1.1);
+            cr.arc(gx, gy, gr, 0.0, std::f64::consts::TAU);
+            let _ = cr.stroke();
+            for t in 0..8 {
+                let ang = ch.gear_angle + t as f64 * (std::f64::consts::TAU / 8.0);
+                cr.move_to(gx + ang.cos() * (gr - 1.8), gy + ang.sin() * (gr - 1.8));
+                cr.line_to(gx + ang.cos() * (gr + 2.2), gy + ang.sin() * (gr + 2.2));
+            }
+            let _ = cr.stroke();
+            // Oscillating balance cross-spoke
+            cr.set_source_rgba(hi.0, hi.1, hi.2, 0.95);
+            cr.set_line_width(1.2);
+            let ba = ch.balance_angle;
+            cr.move_to(gx - ba.cos() * (gr - 2.0), gy - ba.sin() * (gr - 2.0));
+            cr.line_to(gx + ba.cos() * (gr - 2.0), gy + ba.sin() * (gr - 2.0));
+            let _ = cr.stroke();
+            cr.set_source_rgba(ar, ag, ab, 0.95);
+            cr.arc(gx, gy, 2.0, 0.0, std::f64::consts::TAU);
+            let _ = cr.fill();
+
+            let ltxt = format!("@{:05.1}  ·  UTC {}:{:02}", ch.beats, ch.utc_hm, ch.utc_sec);
+            draw_text(cr, 46.0, 16.5, &ltxt, hi.0, hi.1, hi.2, 0.94, 9.2, true, true);
+
+            // Center: Engraved Celestial Meridian Ruler (0°..360° with GMST diamond index)
+            let rw = (w * 0.34).clamp(180.0, 420.0);
+            let rx0 = (w - rw) * 0.5;
+            cr.set_source_rgba(ar, ag, ab, 0.42);
+            cr.set_line_width(0.8);
+            for i in 0..=36 {
+                let tx = rx0 + (i as f64 / 36.0) * rw;
+                let major = i % 6 == 0;
+                let th = if major { 7.5 } else { 3.5 };
+                cr.move_to(tx, 3.0);
+                cr.line_to(tx, 3.0 + th);
+            }
+            let _ = cr.stroke();
+            let gmst_x = rx0 + (ch.gmst_deg / 360.0) * rw;
+            cr.set_source_rgba(ar, ag, ab, 0.95);
+            cr.move_to(gmst_x, 2.0);
+            cr.line_to(gmst_x + 4.5, 9.5);
+            cr.line_to(gmst_x, 15.0);
+            cr.line_to(gmst_x - 4.5, 9.5);
+            cr.close_path();
+            let _ = cr.fill();
+            let mtxt = format!("GMST {:05.1}°", ch.gmst_deg);
+            draw_text(cr, rx0 + rw * 0.5 - 32.0, 22.0, &mtxt, fr, fg_c, fb, 0.78, 7.8, true, true);
+
+            // Right: Horological Telemetry & Active Focus
+            let focus = if st.has_win {
+                st.win_class.to_uppercase()
+            } else {
+                format!("ORBIT {:02}", st.active_ws.max(1))
+            };
+            let rtxt = format!("{}  ·  CPU {:02.0}%  ·  MEM {:.1}G", focus, st.cpu_pct, st.ram_used_g);
+            cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
+            cr.set_font_size(8.8);
+            if let Ok(ext) = cr.text_extents(&rtxt) {
+                draw_text(cr, w - ext.width() - 22.0, 16.5, &rtxt, fr, fg_c, fb, 0.88, 8.8, true, true);
+            }
+        }
+        HudMode::Sonar => {
+            // Theme 20 / Preset 23 — Radar Sonar: Bottom Abyssal Scope & Dual Oscilloscope
+            let now = creative_fx::unix_secs_f64();
+            let sweep_deg = creative_fx::sonar_sweep_deg(now);
+            let sweep_rad = sweep_deg.to_radians();
+            let hi = (ar * 0.58 + fr * 0.42, ag * 0.58 + fg_c * 0.42, ab * 0.58 + fb * 0.42);
+
+            // Dark abyssal submarine hull strip with chamfered upper corners
+            cr.set_source_rgba(0.02, 0.05, 0.07, 0.84);
+            cr.move_to(12.0, 1.0);
+            cr.line_to(w - 12.0, 1.0);
+            cr.line_to(w, h);
+            cr.line_to(0.0, h);
+            cr.close_path();
+            let _ = cr.fill();
+
+            cr.set_source_rgba(ar, ag, ab, 0.68);
+            cr.set_line_width(1.1);
+            cr.move_to(12.0, 1.0);
+            cr.line_to(w - 12.0, 1.0);
+            let _ = cr.stroke();
+
+            // Left: Miniature Live Sweeping PPI Radar Disc
+            let cx = 26.0;
+            let cy = h * 0.52;
+            let rr = 10.5;
+            cr.set_source_rgba(ar, ag, ab, 0.16);
+            cr.arc(cx, cy, rr, 0.0, std::f64::consts::TAU);
+            let _ = cr.fill();
+            cr.set_source_rgba(ar, ag, ab, 0.72);
+            cr.set_line_width(0.9);
+            cr.arc(cx, cy, rr, 0.0, std::f64::consts::TAU);
+            let _ = cr.stroke();
+            cr.set_source_rgba(ar, ag, ab, 0.32);
+            cr.arc(cx, cy, rr * 0.52, 0.0, std::f64::consts::TAU);
+            let _ = cr.stroke();
+            // Trailing sonar wedge
+            cr.set_source_rgba(ar, ag, ab, 0.34);
+            cr.move_to(cx, cy);
+            cr.arc(cx, cy, rr, sweep_rad - 0.65, sweep_rad);
+            cr.close_path();
+            let _ = cr.fill();
+            cr.set_source_rgba(hi.0, hi.1, hi.2, 0.96);
+            cr.set_line_width(1.2);
+            cr.move_to(cx, cy);
+            cr.line_to(cx + sweep_rad.cos() * rr, cy + sweep_rad.sin() * rr);
+            let _ = cr.stroke();
+
+            let ltxt = format!("BRG {:03.0}°  ·  SEC {:02}", sweep_deg, st.active_ws.max(1));
+            draw_text(cr, 44.0, 17.5, &ltxt, hi.0, hi.1, hi.2, 0.94, 9.0, true, true);
+
+            // Center: Dual Scrolling Oscilloscope (CPU in accent, Net in highlight)
+            let ow = (w * 0.36).clamp(180.0, 460.0);
+            let ox0 = (w - ow) * 0.5;
+            let oy_base = h - 4.0;
+            let oh = h - 8.0;
+            cr.set_source_rgba(ar, ag, ab, 0.14);
+            cr.rectangle(ox0, 4.0, ow, oh);
+            let _ = cr.fill();
+            // Rangefinder center hairline
+            cr.set_source_rgba(ar, ag, ab, 0.26);
+            cr.set_line_width(0.6);
+            cr.move_to(ox0, 4.0 + oh * 0.5);
+            cr.line_to(ox0 + ow, 4.0 + oh * 0.5);
+            let _ = cr.stroke();
+            // CPU trace
+            cr.set_source_rgba(ar, ag, ab, 0.94);
+            cr.set_line_width(1.4);
+            for (i, &val) in st.cpu_hist.iter().enumerate() {
+                let px = ox0 + (i as f64 / 23.0) * ow;
+                let py = oy_base - val.clamp(0.03, 1.0) * (oh - 2.0);
+                if i == 0 { cr.move_to(px, py); } else { cr.line_to(px, py); }
+            }
+            let _ = cr.stroke();
+            // Net trace
+            cr.set_source_rgba(hi.0, hi.1, hi.2, 0.78);
+            cr.set_line_width(1.1);
+            for (i, &val) in st.net_hist.iter().enumerate() {
+                let px = ox0 + (i as f64 / 23.0) * ow;
+                let py = oy_base - val.clamp(0.02, 1.0) * (oh - 3.0);
+                if i == 0 { cr.move_to(px, py); } else { cr.line_to(px, py); }
+            }
+            let _ = cr.stroke();
+
+            // Right: Live Network Rate & Thermal Depth
+            let rx_s = creative_fx::format_rate_compact(st.net_rx_kbps);
+            let tx_s = creative_fx::format_rate_compact(st.net_tx_kbps);
+            let t_s = st.temp_c.map(|t| format!("{t:.0}°C")).unwrap_or_else(|| "—".into());
+            let rtxt = format!("↓{} ↑{}  ·  CPU {:02.0}%  ·  {}", rx_s, tx_s, st.cpu_pct, t_s);
+            cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
+            cr.set_font_size(8.8);
+            if let Ok(ext) = cr.text_extents(&rtxt) {
+                draw_text(cr, w - ext.width() - 18.0, 17.5, &rtxt, fr, fg_c, fb, 0.90, 8.8, true, true);
+            }
+        }
+        HudMode::Origami => {
+            // Theme 21 / Preset 24 — Origami Paper: Right-Edge Vertical Folded-Facet Ribbon
+            let (rw, rh) = if st.has_win { (st.win_w, st.win_h) } else { (st.mon_w.round() as i64, st.mon_h.round() as i64) };
+            let og = creative_fx::origami_from_size(rw, rh, st.cpu_pct);
+            let hi = (ar * 0.45 + fr * 0.55, ag * 0.45 + fg_c * 0.55, ab * 0.45 + fb * 0.55);
+
+            // Base folded paper vertical ribbon
+            cr.set_source_rgba(0.05, 0.05, 0.06, 0.84);
+            cr.rectangle(0.0, 0.0, w, h);
+            let _ = cr.fill();
+
+            // Alternating sculpted diagonal origami crease triangles along the ribbon
+            let step = 44.0;
+            let mut y = 0.0;
+            let mut flip = false;
+            while y < h {
+                cr.set_source_rgba(ar, ag, ab, if flip { 0.13 } else { 0.06 });
+                if flip {
+                    cr.move_to(0.0, y);
+                    cr.line_to(w, y + step * 0.5);
+                    cr.line_to(0.0, y + step);
+                } else {
+                    cr.move_to(w, y);
+                    cr.line_to(0.0, y + step * 0.5);
+                    cr.line_to(w, y + step);
+                }
+                cr.close_path();
+                let _ = cr.fill();
+                flip = !flip;
+                y += step;
+            }
+
+            // Sharp left crease border
+            cr.set_source_rgba(ar, ag, ab, 0.78);
+            cr.set_line_width(1.3);
+            cr.move_to(0.7, 0.0);
+            cr.line_to(0.7, h);
+            let _ = cr.stroke();
+
+            // Top: Active Window Miniature Wireframe Aspect Box
+            let box_w = (w - 8.0).max(12.0);
+            let box_h = 26.0;
+            let bx = 4.0;
+            let by = 14.0;
+            cr.set_source_rgba(fr, fg_c, fb, 0.18);
+            cr.set_line_width(0.9);
+            cr.rectangle(bx, by, box_w, box_h);
+            let _ = cr.stroke();
+            let scale = (box_w / rw.max(1) as f64).min(box_h / rh.max(1) as f64) * 0.85;
+            let fw = (rw as f64 * scale).max(4.0);
+            let fh = (rh as f64 * scale).max(4.0);
+            let fx = bx + (box_w - fw) * 0.5;
+            let fy = by + (box_h - fh) * 0.5;
+            cr.set_source_rgba(ar, ag, ab, 0.35);
+            cr.rectangle(fx, fy, fw, fh);
+            let _ = cr.fill();
+            cr.set_source_rgba(hi.0, hi.1, hi.2, 0.92);
+            cr.rectangle(fx, fy, fw, fh);
+            let _ = cr.stroke();
+            // Diagonal fold crease inside active window wireframe
+            cr.set_source_rgba(ar, ag, ab, 0.85);
+            cr.move_to(fx, fy);
+            cr.line_to(fx + fw, fy + fh);
+            let _ = cr.stroke();
+
+            // Center: Vertical Origami Diamond Sector Rail (1..9)
+            let mid_y = h * 0.5;
+            let pitch = 18.0;
+            for i in 1..=9 {
+                let dy = mid_y + (i as f64 - 5.0) * pitch;
+                let active = st.active_ws == i;
+                let r = if active { 6.2 } else { 3.4 };
+                if active {
+                    cr.set_source_rgba(ar, ag, ab, 0.95);
+                } else {
+                    cr.set_source_rgba(fr, fg_c, fb, 0.28);
+                }
+                cr.move_to(w * 0.5, dy - r);
+                cr.line_to(w * 0.5 + r, dy);
+                cr.line_to(w * 0.5, dy + r);
+                cr.line_to(w * 0.5 - r, dy);
+                cr.close_path();
+                if active { let _ = cr.fill(); } else { let _ = cr.stroke(); }
+            }
+
+            // Bottom: Vertical Rotated Golden Ratio Label + Twin Vertical Bars (CPU / MEM)
+            let _ = cr.save();
+            cr.translate(w * 0.5 + 3.0, h - 94.0);
+            cr.rotate(-std::f64::consts::FRAC_PI_2);
+            let lbl = format!("{}:{} φ{}%", og.num, og.den, og.phi_pct);
+            draw_text(cr, 0.0, 0.0, &lbl, hi.0, hi.1, hi.2, 0.90, 8.2, true, true);
+            let _ = cr.restore();
+
+            let bar_h = 64.0;
+            let bar_y = h - 78.0;
+            let cpu_f = (st.cpu_pct / 100.0).clamp(0.0, 1.0);
+            let ram_f = (st.ram_used_g / st.ram_total_g.max(1.0)).clamp(0.0, 1.0);
+            for (idx, frac) in [cpu_f, ram_f].iter().enumerate() {
+                let gx = 6.0 + idx as f64 * 9.0;
+                cr.set_source_rgba(fr, fg_c, fb, 0.14);
+                cr.rectangle(gx, bar_y, 5.0, bar_h);
+                let _ = cr.fill();
+                let fh_bar = (bar_h * frac).max(2.0);
+                cr.set_source_rgba(ar, ag, ab, if idx == 0 { 0.94 } else { 0.62 });
+                cr.rectangle(gx, bar_y + (bar_h - fh_bar), 5.0, fh_bar);
+                let _ = cr.fill();
+            }
+        }
+        HudMode::Tape => {
+            // Theme 22 / Preset 25 — Synthwave Tape: Top Analog Hi-Fi Dual VU & Spinning Reel Deck
+            let now = creative_fx::unix_secs_f64();
+            let lv = creative_fx::tape_from_bands(&st.audio_bands, st.audio_peak, now);
+            let hi = (ar * 0.55 + fr * 0.45, ag * 0.55 + fg_c * 0.45, ab * 0.55 + fb * 0.45);
+
+            // Brushed anodized aluminum faceplate
+            cr.set_source_rgba(0.04, 0.03, 0.06, 0.88);
+            cr.rectangle(0.0, 0.0, w, h);
+            let _ = cr.fill();
+            cr.set_source_rgba(ar, ag, ab, 0.72);
+            cr.set_line_width(1.2);
+            cr.move_to(0.0, h - 1.0);
+            cr.line_to(w, h - 1.0);
+            let _ = cr.stroke();
+
+            // Helper: draw spinning 3-spoke reel-to-reel spool
+            let draw_reel = |cx: f64, cy: f64, r: f64, ang: f64| {
+                cr.set_source_rgba(ar, ag, ab, 0.22);
+                cr.arc(cx, cy, r, 0.0, std::f64::consts::TAU);
+                let _ = cr.fill();
+                cr.set_source_rgba(ar, ag, ab, 0.85);
+                cr.set_line_width(1.1);
+                cr.arc(cx, cy, r, 0.0, std::f64::consts::TAU);
+                let _ = cr.stroke();
+                cr.set_source_rgba(hi.0, hi.1, hi.2, 0.90);
+                for k in 0..3 {
+                    let a = ang + k as f64 * (std::f64::consts::TAU / 3.0);
+                    cr.move_to(cx + a.cos() * 2.5, cy + a.sin() * 2.5);
+                    cr.line_to(cx + a.cos() * (r - 1.5), cy + a.sin() * (r - 1.5));
+                }
+                let _ = cr.stroke();
+                cr.set_source_rgba(fr, fg_c, fb, 0.90);
+                cr.arc(cx, cy, 2.2, 0.0, std::f64::consts::TAU);
+                let _ = cr.fill();
+            };
+
+            let reel_r = 10.5;
+            draw_reel(24.0, h * 0.5, reel_r, lv.reel_angle);
+            draw_reel(w - 24.0, h * 0.5, reel_r, lv.reel_angle + 0.7);
+
+            // Magnetic tape ribbon connecting reels
+            cr.set_source_rgba(ar, ag, ab, 0.24);
+            cr.set_line_width(0.8);
+            cr.move_to(35.0, h - 4.0);
+            cr.line_to(w - 35.0, h - 4.0);
+            let _ = cr.stroke();
+
+            // Dual Analog VU Meter Bays flanking center transport
+            let draw_vu_bay = |bx: f64, bw: f64, label: &str, level: f64, db: f64| {
+                cr.set_source_rgba(ar, ag, ab, 0.10);
+                cr.rectangle(bx, 3.0, bw, h - 7.0);
+                let _ = cr.fill();
+                cr.set_source_rgba(ar, ag, ab, 0.42);
+                cr.set_line_width(0.8);
+                cr.rectangle(bx, 3.0, bw, h - 7.0);
+                let _ = cr.stroke();
+
+                draw_text(cr, bx + 5.0, 14.0, label, hi.0, hi.1, hi.2, 0.85, 7.8, true, true);
+                let db_s = format!("{:+.0}dB", db);
+                draw_text(cr, bx + 5.0, 22.5, &db_s, fr, fg_c, fb, 0.70, 7.2, false, true);
+
+                // Segmented LED VU ladder + swinging needle arc
+                let seg_x0 = bx + 42.0;
+                let seg_w = (bw - 48.0).max(40.0);
+                let segs = 16;
+                let lit = (level.clamp(0.0, 1.0) * segs as f64).round() as usize;
+                let sw = (seg_w - (segs - 1) as f64 * 1.8) / segs as f64;
+                for s in 0..segs {
+                    let sx = seg_x0 + s as f64 * (sw + 1.8);
+                    if s < lit {
+                        if s >= 13 {
+                            cr.set_source_rgba(er, eg, eb, 0.96);
+                        } else if s >= 10 {
+                            cr.set_source_rgba(hi.0, hi.1, hi.2, 0.94);
+                        } else {
+                            cr.set_source_rgba(ar, ag, ab, 0.92);
+                        }
+                    } else {
+                        cr.set_source_rgba(fr, fg_c, fb, 0.12);
+                    }
+                    cr.rectangle(sx, 8.0, sw, h - 17.0);
+                    let _ = cr.fill();
+                }
+            };
+
+            let vu_w = ((w - 300.0) * 0.42).clamp(130.0, 280.0);
+            let mid = w * 0.5;
+            draw_vu_bay(mid - 88.0 - vu_w, vu_w, "VU-L", lv.vu_left, lv.db_left);
+            draw_vu_bay(mid + 88.0, vu_w, "VU-R", lv.vu_right, lv.db_right);
+
+            // Center Transport Pill
+            let mode_s = if st.audio_peak > 0.015 { "▶ PLAY" } else { "▪ DECK" };
+            let ctxt = format!("{}  ·  TRK A{:02}", mode_s, st.active_ws.max(1));
+            cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
+            cr.set_font_size(8.8);
+            if let Ok(ext) = cr.text_extents(&ctxt) {
+                draw_text(cr, mid - ext.width() * 0.5, 17.5, &ctxt, hi.0, hi.1, hi.2, 0.96, 8.8, true, true);
+            }
+        }
+        HudMode::Biolum => {
+            // Theme 23 / Preset 26 — Biolum Reef: Borderless Organic Jellyfish Filaments & Cellular Nodes
+            let now = creative_fx::unix_secs_f64();
+            let ram_f = (st.ram_used_g / st.ram_total_g.max(1.0)).clamp(0.0, 1.0);
+            let bio = creative_fx::biolum_state(st.cpu_pct, ram_f, st.temp_c, now);
+            let hi = (ar * 0.48 + fr * 0.52, ag * 0.48 + fg_c * 0.52, ab * 0.48 + fb * 0.52);
+
+            // Soft abyssal floor veil (completely borderless — zero hard box)
+            let veil = cairo::LinearGradient::new(0.0, 0.0, 0.0, h);
+            veil.add_color_stop_rgba(0.0, 0.0, 0.0, 0.0, 0.0);
+            veil.add_color_stop_rgba(1.0, 0.01, 0.02, 0.05, 0.62);
+            let _ = cr.set_source(&veil);
+            cr.rectangle(0.0, 0.0, w, h);
+            let _ = cr.fill();
+
+            // 3 interwoven bioluminescent jellyfish/coral filaments spanning width
+            let layers = [
+                (1.6, 5.2, 0.0, 2.4, 0.24, (ar, ag, ab)),
+                (2.3, 4.0, 1.4, 1.3, 0.72, (ar, ag, ab)),
+                (3.1, 2.8, 2.7, 0.95, 0.82, hi),
+            ];
+            let steps = 96;
+            for (harm, amp, ph_off, lw, alpha, (lr, lg, lb)) in layers {
+                cr.set_source_rgba(lr, lg, lb, alpha);
+                cr.set_line_width(lw);
+                for i in 0..=steps {
+                    let xn = i as f64 / steps as f64;
+                    let px = 18.0 + xn * (w - 36.0);
+                    let py = h * 0.58 + creative_fx::filament_wave(xn, bio.phase + ph_off, harm, amp);
+                    if i == 0 { cr.move_to(px, py); } else { cr.line_to(px, py); }
+                }
+                let _ = cr.stroke();
+            }
+
+            // 9 pulsing bioluminescent cellular sector nodes along center reef
+            let n_span = (w * 0.34).clamp(180.0, 380.0);
+            let nx0 = (w - n_span) * 0.5;
+            for i in 1..=9 {
+                let xn = (i - 1) as f64 / 8.0;
+                let nx = nx0 + xn * n_span;
+                let ny = h * 0.56 + creative_fx::filament_wave(0.33 + xn * 0.34, bio.phase, 2.3, 4.0);
+                let active = st.active_ws == i;
+                let pulse = 0.5 + 0.5 * (bio.phase + i as f64 * 0.7).sin();
+                let halo_r = if active { 8.5 + pulse * 2.5 } else { 4.2 + pulse * 1.2 };
+                cr.set_source_rgba(ar, ag, ab, if active { 0.32 } else { 0.14 });
+                cr.arc(nx, ny, halo_r, 0.0, std::f64::consts::TAU);
+                let _ = cr.fill();
+                cr.set_source_rgba(hi.0, hi.1, hi.2, if active { 0.98 } else { 0.55 });
+                cr.arc(nx, ny, if active { 3.2 } else { 1.8 }, 0.0, std::f64::consts::TAU);
+                let _ = cr.fill();
+            }
+
+            // Translucent floating bio-telemetry labels on left & right
+            let ltxt = format!("{}  ·  {}m", bio.zone, bio.depth_m);
+            draw_text(cr, 22.0, 17.0, &ltxt, hi.0, hi.1, hi.2, 0.88, 8.6, true, true);
+            let t_s = st.temp_c.map(|t| format!("{t:.0}°C")).unwrap_or_else(|| "—".into());
+            let rtxt = format!("{} bpm  ·  {}  ·  CPU {:02.0}%", bio.bpm, t_s, st.cpu_pct);
+            cr.select_font_face("JetBrainsMono Nerd Font", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
+            cr.set_font_size(8.6);
+            if let Ok(ext) = cr.text_extents(&rtxt) {
+                draw_text(cr, w - ext.width() - 22.0, 17.0, &rtxt, fr, fg_c, fb, 0.86, 8.6, true, true);
+            }
+        }
     }
 }
 
@@ -1363,6 +1868,66 @@ fn build_ui(app: &Application, mode: HudMode) {
             area.set_content_height(24);
             area.set_hexpand(true);
         }
+        HudMode::Chronos => {
+            window.set_layer(Layer::Top);
+            window.set_anchor(Edge::Top, true);
+            window.set_anchor(Edge::Left, true);
+            window.set_anchor(Edge::Right, true);
+            window.set_margin(Edge::Top, 4);
+            window.set_margin(Edge::Left, 18);
+            window.set_margin(Edge::Right, 18);
+            window.auto_exclusive_zone_enable();
+            area.set_content_height(26);
+            area.set_hexpand(true);
+        }
+        HudMode::Sonar => {
+            window.set_layer(Layer::Top);
+            window.set_anchor(Edge::Bottom, true);
+            window.set_anchor(Edge::Left, true);
+            window.set_anchor(Edge::Right, true);
+            window.set_margin(Edge::Bottom, 4);
+            window.set_margin(Edge::Left, 12);
+            window.set_margin(Edge::Right, 12);
+            window.auto_exclusive_zone_enable();
+            area.set_content_height(26);
+            area.set_hexpand(true);
+        }
+        HudMode::Origami => {
+            window.set_layer(Layer::Top);
+            window.set_anchor(Edge::Right, true);
+            window.set_anchor(Edge::Top, true);
+            window.set_anchor(Edge::Bottom, true);
+            window.set_margin(Edge::Right, 4);
+            window.set_margin(Edge::Top, 12);
+            window.set_margin(Edge::Bottom, 12);
+            window.auto_exclusive_zone_enable();
+            area.set_content_width(28);
+            area.set_vexpand(true);
+        }
+        HudMode::Tape => {
+            window.set_layer(Layer::Top);
+            window.set_anchor(Edge::Top, true);
+            window.set_anchor(Edge::Left, true);
+            window.set_anchor(Edge::Right, true);
+            window.set_margin(Edge::Top, 4);
+            window.set_margin(Edge::Left, 14);
+            window.set_margin(Edge::Right, 14);
+            window.auto_exclusive_zone_enable();
+            area.set_content_height(28);
+            area.set_hexpand(true);
+        }
+        HudMode::Biolum => {
+            window.set_layer(Layer::Top);
+            window.set_anchor(Edge::Bottom, true);
+            window.set_anchor(Edge::Left, true);
+            window.set_anchor(Edge::Right, true);
+            window.set_margin(Edge::Bottom, 2);
+            window.set_margin(Edge::Left, 16);
+            window.set_margin(Edge::Right, 16);
+            window.auto_exclusive_zone_enable();
+            area.set_content_height(28);
+            area.set_hexpand(true);
+        }
     }
 
     let provider = CssProvider::new();
@@ -1424,8 +1989,24 @@ fn build_ui(app: &Application, mode: HudMode) {
         let prev_ref = Rc::new(RefCell::new(prev_cpu));
         let st_tick = Rc::clone(&state);
         let da_tick = area.clone();
-        let track_sys = matches!(mode, HudMode::Cyberpunk | HudMode::Retro | HudMode::Crimson | HudMode::Stealth | HudMode::Zen | HudMode::Portal | HudMode::Baphomet);
-        glib::timeout_add_local(std::time::Duration::from_millis(2000), move || {
+        let track_sys = matches!(
+            mode,
+            HudMode::Cyberpunk
+                | HudMode::Retro
+                | HudMode::Crimson
+                | HudMode::Stealth
+                | HudMode::Zen
+                | HudMode::Portal
+                | HudMode::Baphomet
+                | HudMode::Chronos
+                | HudMode::Sonar
+                | HudMode::Origami
+                | HudMode::Tape
+                | HudMode::Biolum
+        );
+        let smooth_tick = matches!(mode, HudMode::Chronos | HudMode::Sonar | HudMode::Biolum);
+        let interval_ms = if smooth_tick { 1000 } else { 2000 };
+        glib::timeout_add_local(std::time::Duration::from_millis(interval_ms), move || {
             let mut cur = st_tick.borrow_mut();
             let prev_val = cur.clone();
             let (acc, fgc, errc) = load_palette();
@@ -1436,6 +2017,9 @@ fn build_ui(app: &Application, mode: HudMode) {
                 let mut pc = prev_ref.borrow_mut();
                 update_sys_metrics(&mut cur, &mut pc);
             }
+            if smooth_tick && !cur.fullscreen {
+                cur.tick_seq = cur.tick_seq.wrapping_add(1);
+            }
             if *cur != prev_val {
                 da_tick.queue_draw();
             }
@@ -1443,8 +2027,8 @@ fn build_ui(app: &Application, mode: HudMode) {
         });
     }
 
-    // Live PipeWire audio spectrum analyzer for Aurora Soundstage
-    if mode == HudMode::Aurora {
+    // Live PipeWire audio spectrum analyzer for Aurora Soundstage & Synthwave Tape VU Deck
+    if matches!(mode, HudMode::Aurora | HudMode::Tape) {
         spawn_aurora_audio_monitor();
     }
 
@@ -1566,6 +2150,98 @@ fn run_watch(mode_str: &str) -> i32 {
                     ),
                 )
             }
+            "chronos" => {
+                let ch = creative_fx::chronos_now(s.cpu_pct);
+                (
+                    format!("@{:05.1} · {:03.0}°", ch.beats, ch.gmst_deg),
+                    format!(
+                        "Chronos Astrolabe · Orbit {:02}\nSwatch Internet Time: @{:05.1} beats (BMT)\nMeridiano Sideral GMST: {:05.1}° · UTC {}:{:02}\nCPU {:.0}% · RAM {:.1}/{:.0} GiB · Up {}",
+                        s.active_ws.max(1),
+                        ch.beats,
+                        ch.gmst_deg,
+                        ch.utc_hm,
+                        ch.utc_sec,
+                        s.cpu_pct,
+                        s.ram_used_g,
+                        s.ram_total_g,
+                        s.uptime
+                    ),
+                )
+            }
+            "sonar" => {
+                let brg = creative_fx::sonar_sweep_deg(creative_fx::unix_secs_f64());
+                let rx_s = creative_fx::format_rate_compact(s.net_rx_kbps);
+                let tx_s = creative_fx::format_rate_compact(s.net_tx_kbps);
+                (
+                    format!("{:03.0}° · ↓{} ↑{}", brg, rx_s, tx_s),
+                    format!(
+                        "Radar Sonar · Setor {:02} · Azimute {:03.0}°\nTráfego de Rede: ↓{}/s · ↑{}/s\nCPU {:.0}% · RAM {:.1}/{:.0} GiB · Load {}",
+                        s.active_ws.max(1),
+                        brg,
+                        rx_s,
+                        tx_s,
+                        s.cpu_pct,
+                        s.ram_used_g,
+                        s.ram_total_g,
+                        s.load_1m
+                    ),
+                )
+            }
+            "origami" => {
+                let (rw, rh) = if s.has_win { (s.win_w, s.win_h) } else { (s.mon_w.round() as i64, s.mon_h.round() as i64) };
+                let og = creative_fx::origami_from_size(rw, rh, s.cpu_pct);
+                (
+                    format!("{}:{} · φ{}%", og.num, og.den, og.phi_pct),
+                    format!(
+                        "Origami Paper · Geometria {}×{} ({}:{})\nHarmonia Áurea (φ): {}% · Dobra {:.0}°\nFoco: {} · Setor {:02}",
+                        rw,
+                        rh,
+                        og.num,
+                        og.den,
+                        og.phi_pct,
+                        og.fold_angle,
+                        if s.has_win { s.win_class.as_str() } else { "Desktop" },
+                        s.active_ws.max(1)
+                    ),
+                )
+            }
+            "tape" => {
+                let (vol, muted) = creative_fx::read_pipewire_volume_compact();
+                let state_s = if muted { "MUTE" } else { "PLAY" };
+                let txt = format!("{} {}% · A{:02}", state_s, vol, s.active_ws.max(1));
+                (
+                    txt,
+                    format!(
+                        "Synthwave Tape Mastering Deck · Faixa A{:02}\nSaída PipeWire: {}% ({})\nCPU {:.0}% · RAM {:.1}/{:.0} GiB · Up {}",
+                        s.active_ws.max(1),
+                        vol,
+                        if muted { "Silenciado" } else { "Ativo" },
+                        s.cpu_pct,
+                        s.ram_used_g,
+                        s.ram_total_g,
+                        s.uptime
+                    ),
+                )
+            }
+            "biolum" => {
+                let ram_f = (s.ram_used_g / s.ram_total_g.max(1.0)).clamp(0.0, 1.0);
+                let bio = creative_fx::biolum_state(s.cpu_pct, ram_f, s.temp_c, creative_fx::unix_secs_f64());
+                let t = s.temp_c.map(|v| format!("{v:.0}°C")).unwrap_or_else(|| "—".into());
+                (
+                    format!("{} bpm · {}", bio.bpm, t),
+                    format!(
+                        "Biolum Reef · Zona {} ({}m)\nPulso Metabólico: {} bpm · Vitalidade {:.0}%\nTemp {} · CPU {:.0}% · RAM {:.1}/{:.0} GiB",
+                        bio.zone,
+                        bio.depth_m,
+                        bio.bpm,
+                        bio.vitality * 100.0,
+                        t,
+                        s.cpu_pct,
+                        s.ram_used_g,
+                        s.ram_total_g
+                    ),
+                )
+            }
             _ => {
                 let t = if s.has_win && !s.fullscreen {
                     format!("// {} · {}×{}", s.win_class.to_uppercase(), s.win_w, s.win_h)
@@ -1596,16 +2272,37 @@ fn run_watch(mode_str: &str) -> i32 {
         return 0;
     }
 
+    let periodic_watch = matches!(mode_str, "chronos" | "sonar" | "tape" | "biolum" | "retro" | "eclipse");
     if let Some(d) = dir {
         if let Ok(stream) = UnixStream::connect(d.join(".socket2.sock")) {
-            let reader = BufReader::new(stream);
-            for line in reader.lines().map_while(Result::ok) {
-                if should_refresh_event(&line) {
-                    query_hypr_into(&d, &mut st);
-                    update_sys_metrics(&mut st, &mut prev_cpu);
-                    if !emit(&mut out, &mut prev, &st) {
-                        break;
+            if periodic_watch {
+                let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(2)));
+            }
+            let mut reader = BufReader::new(stream);
+            let mut line = String::new();
+            loop {
+                line.clear();
+                match reader.read_line(&mut line) {
+                    Ok(0) => break,
+                    Ok(_) => {
+                        if should_refresh_event(&line) {
+                            query_hypr_into(&d, &mut st);
+                            update_sys_metrics(&mut st, &mut prev_cpu);
+                            if !emit(&mut out, &mut prev, &st) {
+                                break;
+                            }
+                        }
                     }
+                    Err(e)
+                        if e.kind() == io::ErrorKind::WouldBlock
+                            || e.kind() == io::ErrorKind::TimedOut =>
+                    {
+                        update_sys_metrics(&mut st, &mut prev_cpu);
+                        if !emit(&mut out, &mut prev, &st) {
+                            break;
+                        }
+                    }
+                    Err(_) => break,
                 }
             }
         }
@@ -1616,7 +2313,7 @@ fn run_watch(mode_str: &str) -> i32 {
 fn main() -> glib::ExitCode {
     let args: Vec<String> = env::args().collect();
     if args.iter().any(|a| a == "--help" || a == "-h") {
-        println!("soberano-theme-hud-rs [--hud <cyberpunk|swiss|retro|crimson|stealth|zen|aurora|portal|baphomet>] [--watch <cyber|retro|eclipse|portal|baphomet>]");
+        println!("soberano-theme-hud-rs [--hud <cyberpunk|swiss|retro|crimson|stealth|zen|aurora|portal|baphomet|chronos|sonar|origami|tape|biolum>] [--watch <cyber|retro|eclipse|portal|baphomet|chronos|sonar|origami|tape|biolum>]");
         return glib::ExitCode::SUCCESS;
     }
 
