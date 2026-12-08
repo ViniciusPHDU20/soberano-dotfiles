@@ -1,7 +1,9 @@
+#version 300 es
 // Retro CRT Terminal Shader with Scanlines & Barrel Distortion for Hyprland
-precision mediump float;
-varying vec2 v_texcoord;
+precision highp float;
+in vec2 v_texcoord;
 uniform sampler2D tex;
+layout(location = 0) out vec4 fragColor;
 
 // Gentle CRT curve preserving screen corners & top/bottom bars
 vec2 curve(vec2 uv) {
@@ -19,14 +21,14 @@ void main() {
 
     // Soft bevel outside gentle CRT frame
     if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
-        gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+        fragColor = vec4(0.0, 0.0, 0.0, 1.0);
         return;
     }
 
     // Subtle RGB phosphor subpixel shift
-    float r = texture2D(tex, vec2(uv.x + 0.0006, uv.y)).r;
-    float g = texture2D(tex, vec2(uv.x, uv.y)).g;
-    float b = texture2D(tex, vec2(uv.x - 0.0006, uv.y)).b;
+    float r = texture(tex, vec2(uv.x + 0.0006, uv.y)).r;
+    float g = texture(tex, vec2(uv.x, uv.y)).g;
+    float b = texture(tex, vec2(uv.x - 0.0006, uv.y)).b;
     vec3 col = vec3(r, g, b);
 
     // Subtle horizontal scanlines (legible for daily terminal use)
@@ -41,5 +43,5 @@ void main() {
     col.r *= 1.01;
     col.g *= 1.03;
 
-    gl_FragColor = vec4(col, 1.0);
+    fragColor = vec4(col, 1.0);
 }

@@ -1,7 +1,9 @@
+#version 300 es
 // Vibrance & Filmic Contrast Shader for Hyprland
-precision mediump float;
-varying vec2 v_texcoord;
+precision highp float;
+in vec2 v_texcoord;
 uniform sampler2D tex;
+layout(location = 0) out vec4 fragColor;
 
 // Vibrance: boosts unsaturated colors more than saturated ones
 vec3 applyVibrance(vec3 color, float vibrance) {
@@ -18,11 +20,11 @@ vec3 applyContrast(vec3 color, float contrast) {
 }
 
 void main() {
-    vec4 pix = texture2D(tex, v_texcoord);
+    vec4 pix = texture(tex, v_texcoord);
     vec3 col = pix.rgb;
 
     col = applyVibrance(col, 0.35);
     col = applyContrast(col, 1.08);
 
-    gl_FragColor = vec4(col, pix.a);
+    fragColor = vec4(col, pix.a);
 }

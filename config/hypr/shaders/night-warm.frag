@@ -1,10 +1,12 @@
+#version 300 es
 // Night Warm / Blue Light Filter Shader for Hyprland
-precision mediump float;
-varying vec2 v_texcoord;
+precision highp float;
+in vec2 v_texcoord;
 uniform sampler2D tex;
+layout(location = 0) out vec4 fragColor;
 
 void main() {
-    vec4 pix = texture2D(tex, v_texcoord);
+    vec4 pix = texture(tex, v_texcoord);
     vec3 col = pix.rgb;
 
     // Warm amber shift matrix (approx. 3600K color temperature)
@@ -18,5 +20,5 @@ void main() {
     // Subtle brightness compensation
     warm = clamp(warm * 1.02, 0.0, 1.0);
 
-    gl_FragColor = vec4(warm, pix.a);
+    fragColor = vec4(warm, pix.a);
 }
