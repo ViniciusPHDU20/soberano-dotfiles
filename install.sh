@@ -309,7 +309,11 @@ elif [ "$CLI_LIVEWALLPAPER" = "on" ]; then
     INSTALL_LIVEWALLPAPER=true
 fi
 ENABLE_TOUCHPAD="$IS_LAPTOP"
-CHOSEN_PRESET="10"
+CHOSEN_THEME="1"
+if [ -f "${XDG_CACHE_HOME:-$HOME/.cache}/soberano_active_theme.txt" ]; then
+    _cur_t=$(tr -d '[:space:]' < "${XDG_CACHE_HOME:-$HOME/.cache}/soberano_active_theme.txt" 2>/dev/null || true)
+    [[ "$_cur_t" =~ ^[0-9]+$ ]] && [ "$_cur_t" -ge 1 ] && [ "$_cur_t" -le 18 ] && CHOSEN_THEME="$_cur_t"
+fi
 
 # Setup High-Contrast Dark Theme for Dialog (Eliminates low-contrast purple/lavender)
 TMP_DIALOGRC=$(mktemp)
@@ -481,39 +485,36 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
         if echo "$COMPONENTS" | grep -qw "LOGIN_MGR"; then INSTALL_GREETD=true; else INSTALL_GREETD=false; fi
     fi
 
-    # Screen 4: Initial Wayle Bar Layout Selection
-    PRESET_CHOICES=(
-        "10" "Stealth Zen (Workspaces + App + Bandeja + Relógio)" "on"
-        "1"  "Floating Pill Top (Pílula Flutuante Suave • Gaps 10/8)" "off"
-        "2"  "Block-Prefix Chips (Padrão Wayle Nativo • Gaps 8/8)" "off"
-        "3"  "Full-Width Top Blade (Lâmina Cyberpunk • Gaps 2px)" "off"
-        "4"  "Floating macOS Dock (Dock Inferior Flutuante)" "off"
-        "5"  "Split Dual-Wings HUD (Asas nos Cantos • Centro Livre)" "off"
-        "6"  "Dynamic Island Capsule (Cápsula Central • Round 14px)" "off"
-        "7"  "Island Floating Clusters (Ilhas Transparentes)" "off"
-        "8"  "Audiophile Soundstage (Foco CAVA & Player Musical)" "off"
-        "9"  "Glassmorphism Frost (Vidro Fosco Translúcido 50%)" "off"
-        "11" "Lateral Vertical Blade (Barra Vertical Esquerda • Espaço Livre)" "off"
-        "12" "ROG Telemetry Cyber-HUD (Aero Cyber-Militar • 0px Sharp)" "off"
-        "13" "Dynamic Top Notch (Cápsula Flutuante no Topo • Round 14px)" "off"
-        "14" "Swiss Editorial Typographic (Design Editorial Suíço Inferior)" "off"
-        "15" "Retro-Terminal Synth (Mainframe Monospace • Blocos Retro)" "off"
-        "16" "Floating Archipelago (Trio de Ilhas Flutuantes • 3 Barras)" "off"
-        "17" "Tactical Cyber-Blocks (4 Ilhas Quadradas • 0px Sharp)" "off"
-        "18" "Cockpit Split Dual-Surface (Topo e Base • 4 Blocos)" "off"
-        "19" "Drafting Title-Block (Carimbo Técnico Inferior • 0px CAD)" "off"
-        "20" "Portal C-137 Lab Capsules (Cápsulas C1..C9 + Portal Gun HUD)" "off"
-        "21" "Occult Sanctum Arch (Cuneiforme Sumério 𒁹..𒐝 + Ilhas Góticas)" "off"
+    # Screen 4: Initial Soberano Unified Theme Bundle Selection
+    THEME_CHOICES=(
+        "1"  "Nordic Slate        (Chips Sobrio • Neutral • Fast-Snappy)" "$([ "$CHOSEN_THEME" = "1" ] && echo "on" || echo "off")"
+        "2"  "Cyberpunk Glow      (Cyber-Deck + HUD • Vibrant • Cyberpunk)" "$([ "$CHOSEN_THEME" = "2" ] && echo "on" || echo "off")"
+        "3"  "Catppuccin Velvet   (Pílula Aveludada • Tonal-Spot • Soft-Bloom)" "$([ "$CHOSEN_THEME" = "3" ] && echo "on" || echo "off")"
+        "4"  "Japanese Minimalist (Shoji + Hanko HUD • Fidelity • Washi-Zen)" "$([ "$CHOSEN_THEME" = "4" ] && echo "on" || echo "off")"
+        "5"  "Everforest Mist     (Ilhas Orgânicas • Content • Cozy-Cinematic)" "$([ "$CHOSEN_THEME" = "5" ] && echo "on" || echo "off")"
+        "6"  "Crimson Eclipse     (Corona HUD 0px • Expressive • Eclipse-Corona)" "$([ "$CHOSEN_THEME" = "6" ] && echo "on" || echo "off")"
+        "7"  "Aurora Soundstage   (CAVA + Spectrum • Rainbow • Vibrance)" "$([ "$CHOSEN_THEME" = "7" ] && echo "on" || echo "off")"
+        "8"  "Tokyo Sakura        (Top-Notch Flush • Expressive • Bouncy-Spring)" "$([ "$CHOSEN_THEME" = "8" ] && echo "on" || echo "off")"
+        "9"  "Glassmorphism Frost (Cristal Glacial • Vibrant • Frost-Lens)" "$([ "$CHOSEN_THEME" = "9" ] && echo "on" || echo "off")"
+        "10" "ROG Cyber-HUD       (Cockpit ROG Wing • Expressive • Fast-Snappy)" "$([ "$CHOSEN_THEME" = "10" ] && echo "on" || echo "off")"
+        "11" "Swiss Editorial     (Editorial + Grid • Fidelity • Swiss-Grid)" "$([ "$CHOSEN_THEME" = "11" ] && echo "on" || echo "off")"
+        "12" "Retro Terminal      (TTY + Scanlines • Neutral • CRT-Retro)" "$([ "$CHOSEN_THEME" = "12" ] && echo "on" || echo "off")"
+        "13" "Archipelago Float   (Trio de Ilhas • Tonal-Spot • Cozy-Cinematic)" "$([ "$CHOSEN_THEME" = "13" ] && echo "on" || echo "off")"
+        "14" "macOS Dock          (Dock Cápsula Base • Vibrant • Bouncy-Spring)" "$([ "$CHOSEN_THEME" = "14" ] && echo "on" || echo "off")"
+        "15" "Stealth Dark        (Wings P&B + HUD • Neutral • Stealth-Noir)" "$([ "$CHOSEN_THEME" = "15" ] && echo "on" || echo "off")"
+        "16" "Blueprint Cyanotype (Carimbo Prancha • Vibrant • Plotter-Draft)" "$([ "$CHOSEN_THEME" = "16" ] && echo "on" || echo "off")"
+        "17" "Portal C-137        (Cápsulas Lab C137 • Vibrant • Portal-Warp)" "$([ "$CHOSEN_THEME" = "17" ] && echo "on" || echo "off")"
+        "18" "Baphomet Sigil      (Altar Hermético • Fidelity • Ritual-Flame)" "$([ "$CHOSEN_THEME" = "18" ] && echo "on" || echo "off")"
     )
 
-    CHOSEN_PRESET=$(dialog --colors \
+    CHOSEN_THEME=$(dialog --colors \
         --backtitle "$BACKTITLE" \
-        --title "\Zb\Z3 Layout Inicial da Barra Wayle \ZB\Zn" \
+        --title "\Zb\Z3 Tema Inicial Soberano (18 Bundles Coesos) \ZB\Zn" \
         --radiolist \
-"Escolha o layout e geometria visual da barra para iniciar seu desktop:\n(Você poderá trocar a qualquer momento usando Super + Ctrl + B)" \
-        21 76 15 \
-        "${PRESET_CHOICES[@]}" \
-        3>&1 1>&2 2>&3) || CHOSEN_PRESET="10"
+"Escolha o tema unificado inicial (Barra Wayle + Dashboard + Wallpaper + Cursor + Shader):\n(Você poderá trocar tudo em 1 clique depois com Super + Ctrl + B)" \
+        22 78 15 \
+        "${THEME_CHOICES[@]}" \
+        3>&1 1>&2 2>&3) || CHOSEN_THEME="${CHOSEN_THEME:-1}"
 
     # Screen 5: Final Confirmation
     CONFIRM_MSG="Deseja iniciar a instalação com as seguintes opções?\n\n"
@@ -521,7 +522,7 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
     CONFIRM_MSG+=" • \Zb\Z7Distro / Arch:\Zn     $DISTRO_NAME ($HOST_ARCH)\n"
     CONFIRM_MSG+=" • \Zb\Z7Perfil / Build:\Zn    ${INSTALL_PROFILE^^} • $([ "$BUILD_MODE" = "source" ] && echo "Compilação Máxima (Source)" || echo "Híbrido Rápido + Rust Local")\n"
     CONFIRM_MSG+=" • \Zb\Z7Perfil GPU:\Zn        $CHOSEN_GPU\n"
-    CONFIRM_MSG+=" • \Zb\Z7Preset Wayle:\Zn      Preset $CHOSEN_PRESET\n"
+    CONFIRM_MSG+=" • \Zb\Z7Tema Inicial:\Zn      Tema Soberano #$CHOSEN_THEME\n"
     CONFIRM_MSG+=" • \Zb\Z7Otimização Makepkg:\Zn $([ "$INSTALL_OPTIMIZE" = true ] && echo "CFLAGS/MAKEFLAGS ($CPU_ARCH • -j$SAFE_JOBS)" || echo "Padrão Arch Linux")\n"
     CONFIRM_MSG+=" • \Zb\Z7Auto-Atualização:\Zn  $([ "$INSTALL_AUTOUPDATE" = true ] && echo "Ativo (Sincronização contínua via Git)" || echo "Manual")\n"
     CONFIRM_MSG+=" • \Zb\Z7Wallpaper Engine:\Zn  $([ "$INSTALL_LIVEWALLPAPER" = true ] && echo "Sim (Vídeos e cenas animadas)" || echo "Não (Apenas estáticos awww)")\n"
@@ -561,7 +562,7 @@ if [ "$DRY_RUN" = true ]; then
         REPORT_MSG+=" • \Zb\Z7Otimização Makepkg:\Zn $([ "$INSTALL_OPTIMIZE" = true ] && echo "makepkg.conf calibrado para $CPU_ARCH ($CPU_SIMD) com -j$SAFE_JOBS" || echo "Ignorado")\n"
         REPORT_MSG+=" • \Zb\Z7Auto-Atualização:\Zn  $([ "$INSTALL_AUTOUPDATE" = true ] && echo "systemd timer ativado (soberano-autoupdate.timer)" || echo "Manual")\n"
         REPORT_MSG+=" • \Zb\Z7Stack Gráfica:\Zn       $([ "$INSTALL_PROFILE" = "minimal" ] && echo "Núcleo Minimal (Hyprland + Wayle + Matugen + Kitty + Fuzzel + Rust)" || echo "Completa (Hyprland + Wayle + Matugen + Pipewire + Fontes + Extras)")\n"
-        REPORT_MSG+=" • \Zb\Z7Layout da Barra:\Zn     Preset $CHOSEN_PRESET\n"
+        REPORT_MSG+=" • \Zb\Z7Tema Inicial:\Zn      Tema Soberano #$CHOSEN_THEME\n"
         REPORT_MSG+=" • \Zb\Z7Wallpaper Engine:\Zn    $([ "$INSTALL_LIVEWALLPAPER" = true ] && echo "linux-wallpaperengine (Vídeos Steam)" || echo "Ignorado (Apenas estáticos awww)")\n"
         REPORT_MSG+=" • \Zb\Z7Stack Gamer:\Zn         $([ "$INSTALL_GAMING" = true ] && echo "Steam, Gamemode, Mangohud, Wine" || echo "Ignorado")\n"
         REPORT_MSG+=" • \Zb\Z7Shaders Hyprland:\Zn    $([ "$INSTALL_SHADERS" = true ] && echo "Ativados (Super + Alt + S)" || echo "Ignorado")\n"
@@ -594,7 +595,7 @@ if [ "$DRY_RUN" = true ]; then
         printf " • Flags Makepkg:     %s\n" "$([ "$INSTALL_OPTIMIZE" = true ] && echo "$OPTIMIZED_CFLAGS ($CPU_ARCH) -j$SAFE_JOBS" || echo "Padrão")"
         printf " • Auto-Atualização:  %s\n" "$([ "$INSTALL_AUTOUPDATE" = true ] && echo "Ativo (Timer Git)" || echo "Manual")"
         printf " • Wallpaper Engine:  %s\n" "$([ "$INSTALL_LIVEWALLPAPER" = true ] && echo "Sim (linux-wallpaperengine)" || echo "Não (Apenas estáticos)")"
-        printf " • Preset Wayle:      Preset %s\n" "$CHOSEN_PRESET"
+        printf " • Tema Soberano:     Tema #%s\n" "$CHOSEN_THEME"
         printf " • Stack Gamer:       %s\n" "$([ "$INSTALL_GAMING" = true ] && echo "Sim" || echo "Não")"
         printf " • Shaders GLSL:      %s\n" "$([ "$INSTALL_SHADERS" = true ] && echo "Sim" || echo "Não")"
         printf " • Menu de Login:     %s\n" "$([ "$INSTALL_GREETD" = true ] && echo "greetd + tuigreet (Hyprland no boot)" || echo "${EXISTING_DM:-Manual via TTY}")"
@@ -915,6 +916,20 @@ else
     fi
 fi
 
+# 8b. Shared-library ABI sanity check for fuzzel (handles upstream Arch resvg/fuzzel soname mismatch)
+if command -v fuzzel >/dev/null 2>&1 && ! fuzzel --version >/dev/null 2>&1; then
+    warn "fuzzel falhou ao abrir (incompatibilidade de biblioteca no repositório, ex: libresvg) — sincronizando..."
+    sudo pacman -Syu --noconfirm fuzzel resvg >/dev/null 2>&1 || true
+    if ! fuzzel --version >/dev/null 2>&1; then
+        warn "Compilando fuzzel-git contra a versão atual do resvg do sistema..."
+        sudo pacman -Rdd --noconfirm fuzzel >/dev/null 2>&1 || true
+        if ! $AUR_CMD -S --needed --noconfirm fuzzel-git; then
+            sudo pacman -S --needed --noconfirm fuzzel >/dev/null 2>&1 || true
+            warn "Não foi possível recompilar fuzzel-git automaticamente."
+        fi
+    fi
+fi
+
 # Persist installation & compilation preferences for soberano-sysup / soberano-update
 mkdir -p "$CONFIG_DIR/soberano"
 cat > "$CONFIG_DIR/soberano/system.conf" << CONF_EOF
@@ -1143,11 +1158,7 @@ for bin_name in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs so
     fi
 done
 
-# 11. Apply Chosen Wayle Bar Preset
-info "Aplicando preset selecionado ($CHOSEN_PRESET)..."
-"$DOTFILES_DIR/scripts/WayleBarPresetSelect.sh" "$CHOSEN_PRESET" >/dev/null 2>&1 || true
-
-# 11b. Portabilidade do estado do Wayle
+# 11. Portabilidade do estado do Wayle
 # O config.toml versionado carrega caminhos absolutos da máquina do mantenedor.
 # Reescreve para o diretório desta instalação e, se o wallpaper apontar para
 # arquivo inexistente (instalação nova em outro HOME), cai no primeiro da coleção.
@@ -1168,7 +1179,7 @@ if [ -f "$WAYLE_CFG" ]; then
     fi
 fi
 
-# 11c. Sincronizar ícones customizados e referenciados do Wayle (incl. Beastie)
+# 11b. Sincronizar ícones customizados e referenciados do Wayle (incl. Beastie)
 if [ "$DRY_RUN" != true ] && command -v wayle >/dev/null 2>&1; then
     info "Sincronizando ícones do painel Wayle..."
     wayle icons setup >/dev/null 2>&1 || true
@@ -1176,10 +1187,16 @@ if [ "$DRY_RUN" != true ] && command -v wayle >/dev/null 2>&1; then
     wayle icons sync >/dev/null 2>&1 || true
 fi
 
-# 11d. Gerar pacotes duais (Hyprcursor + Xcursor) dos 18 temas e aplicar cursor ativo
+# 11c. Gerar pacotes duais (Hyprcursor + Xcursor) dos 18 temas antes de aplicar o tema coeso
 if [ "$DRY_RUN" != true ] && [ -x "$DOTFILES_DIR/scripts/soberano-cursors-gen-rs" ]; then
     info "Gerando cursores vetoriais por tema (Hyprcursor + Xcursor)..."
-    "$DOTFILES_DIR/scripts/soberano-cursors-gen-rs" --all --restore --quiet >/dev/null 2>&1 || true
+    "$DOTFILES_DIR/scripts/soberano-cursors-gen-rs" --all --quiet >/dev/null 2>&1 || true
+fi
+
+# 11d. Aplicar o Tema Soberano unificado selecionado (Barra + Dashboard + Wallpaper + Matugen + Cursor + Animação + Shader)
+if [ "$DRY_RUN" != true ] && [ -x "$DOTFILES_DIR/scripts/soberano-theme.sh" ]; then
+    info "Aplicando Tema Soberano unificado (#$CHOSEN_THEME)..."
+    "$DOTFILES_DIR/scripts/soberano-theme.sh" "$CHOSEN_THEME" >/dev/null 2>&1 || true
 fi
 
 # 12. User Services
