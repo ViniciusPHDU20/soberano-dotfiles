@@ -94,7 +94,7 @@ L_DOCK = """[[bar.layout]]
 monitor = "*"
 show = true
 left = []
-center = [{ name = "dock-capsule", modules = ["dashboard", "hyprland-workspaces", "volume", "network", "systray", "clock", "notifications"] }]
+center = [{ name = "dock-capsule", modules = ["dashboard", "hyprland-workspaces", "volume", "network", "clock", "notifications"] }, "systray"]
 right = []"""
 
 L_WINGS = """[[bar.layout]]
@@ -165,7 +165,7 @@ L_NOTCH = """[[bar.layout]]
 monitor = "*"
 show = true
 left = []
-center = [{ name = "notch-capsule", modules = ["dashboard", "hyprland-workspaces", "clock", "media", "volume", "systray", "notifications"] }]
+center = [{ name = "notch-capsule", modules = ["dashboard", "hyprland-workspaces", "clock", "media", "volume", "notifications"] }, "systray"]
 right = []"""
 
 L_SWISS = """[[bar.layout]]
@@ -187,14 +187,15 @@ monitor = "*"
 show = true
 left = [{ name = "nav-island", modules = ["dashboard", "hyprland-workspaces"] }]
 center = [{ name = "focus-island", modules = ["clock"] }]
-right = [{ name = "status-island", modules = ["systray", "volume", "network", "notifications"] }]"""
+right = ["systray", { name = "status-island", modules = ["volume", "network", "notifications"] }]"""
 
 L_TACTICAL_BLOCKS = """[[bar.layout]]
 monitor = "*"
 show = true
 left = [
     { name = "block-ws", modules = ["dashboard", "hyprland-workspaces"] },
-    { name = "block-apps", modules = ["window-title", "systray"] }
+    { name = "block-apps", modules = ["window-title"] },
+    "systray"
 ]
 center = [
     { name = "block-clock", modules = ["clock"] }
@@ -211,7 +212,8 @@ left = [
 ]
 center = []
 right = [
-    { name = "block-apps", modules = ["window-title", "systray"] }
+    "systray",
+    { name = "block-apps", modules = ["window-title"] }
 ]"""
 
 L_TITLE_BLOCK = """[[bar.layout]]
@@ -225,7 +227,8 @@ center = [
     { name = "bp-scope", modules = ["cava"] }
 ]
 right = [
-    { name = "bp-carimbo", modules = ["cpu", "ram", "netstat", "volume", "network", "custom-updates", "systray"] },
+    "systray",
+    { name = "bp-carimbo", modules = ["cpu", "ram", "netstat", "volume", "network", "custom-updates"] },
     { name = "bp-stamp", modules = [{ module = "clock", class = "bp-clock" }, "notifications"] }
 ]"""
 
@@ -238,7 +241,8 @@ left = [
 ]
 center = []
 right = [
-    { name = "portal-telemetry", modules = ["cpu", "ram", "volume", "systray", "clock", "notifications"] }
+    "systray",
+    { name = "portal-telemetry", modules = ["cpu", "ram", "volume", "clock", "notifications"] }
 ]"""
 
 L_BAPHOMET = """[[bar.layout]]
@@ -252,7 +256,8 @@ center = [
     { name = "sanctum-seal", modules = [{ module = "dashboard", class = "baphomet-emblem" }, { module = "custom-baphomet", class = "baphomet-sigil" }, "clock"] }
 ]
 right = [
-    { name = "sanctum-athanor", modules = ["cpu", "ram", "volume", "network", "custom-updates", "systray", "notifications"] }
+    "systray",
+    { name = "sanctum-athanor", modules = ["cpu", "ram", "volume", "network", "custom-updates", "notifications"] }
 ]"""
 
 WS_KANJI = '{ 1 = { label = "一" }, 2 = { label = "二" }, 3 = { label = "三" }, 4 = { label = "四" }, 5 = { label = "五" }, 6 = { label = "六" }, 7 = { label = "七" }, 8 = { label = "八" }, 9 = { label = "九" } }'
