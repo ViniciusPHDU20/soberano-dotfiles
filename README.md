@@ -208,7 +208,7 @@ sudo pacman -S --needed git base-devel
 ### 2. Clonar o Repositório
 
 ```bash
-git clone https://github.com/ViniciusPHDU20/soberano-dotfiles.git ~/dotfiles
+git clone https://github.com/ViniciusPHDU20/soberano.git ~/dotfiles
 cd ~/dotfiles
 ```
 
@@ -331,7 +331,7 @@ O GameMode usa a mesma camada (`scripts/soberano-hw-lib.sh`) e, ao desligar, dev
 ## Estrutura do Projeto
 
 ```text
-soberano-dotfiles/
+soberano/
 ├── assets/
 │   └── screenshots/        # Capturas reais do desktop, do overview e das ferramentas
 ├── bench/
