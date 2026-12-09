@@ -695,10 +695,15 @@ dependencies = [
  "gtk4-layer-shell",
  "libc",
  "serde_json",
+ "soberano-theme-style",
  "wayland-client",
  "wayland-protocols",
  "wayland-protocols-wlr",
 ]
+
+[[package]]
+name = "soberano-theme-style"
+version = "1.7.0"
 
 [[package]]
 name = "syn"

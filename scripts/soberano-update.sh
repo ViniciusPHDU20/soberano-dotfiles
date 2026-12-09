@@ -364,75 +364,15 @@ restore_runtime_backups() {
     for rel in "${BACKED_UP_RUNTIME[@]}"; do
         [ -f "$BACKUP_DIR/$rel" ] || continue
 
-        # Skip restoring precompiled binaries if their Rust crate source changed upstream
+        # Skip restoring precompiled binaries if their Rust crate (or shared style lib) changed upstream
         case "$rel" in
-            scripts/wallpaper-picker-rs)
-                if printf '%s\n' "$changed_files" | grep -q "^tools/wallpaper-picker-rs/"; then
+            scripts/*-rs)
+                _crate_name="${rel#scripts/}"
+                if printf '%s\n' "$changed_files" | grep -q "^tools/${_crate_name}/"; then
                     continue
                 fi
-                ;;
-            scripts/display-picker-rs)
-                if printf '%s\n' "$changed_files" | grep -q "^tools/display-picker-rs/"; then
-                    continue
-                fi
-                ;;
-            scripts/soberano-cockpit-bar-rs)
-                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-cockpit-bar-rs/"; then
-                    continue
-                fi
-                ;;
-            scripts/soberano-draft-ruler-rs)
-                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-draft-ruler-rs/"; then
-                    continue
-                fi
-                ;;
-            scripts/soberano-theme-hud-rs)
-                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-theme-hud-rs/"; then
-                    continue
-                fi
-                ;;
-            scripts/soberano-theme-rs)
-                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-theme-rs/"; then
-                    continue
-                fi
-                ;;
-            scripts/soberano-overview-rs)
-                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-overview-rs/"; then
-                    continue
-                fi
-                ;;
-            scripts/soberano-soundd-rs)
-                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-soundd-rs/"; then
-                    continue
-                fi
-                ;;
-            scripts/soberano-keybinds-rs)
-                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-keybinds-rs/"; then
-                    continue
-                fi
-                ;;
-            scripts/soberano-hardware-menu-rs)
-                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-hardware-menu-rs/"; then
-                    continue
-                fi
-                ;;
-            scripts/soberano-wallpaper-watcher-rs)
-                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-wallpaper-watcher-rs/"; then
-                    continue
-                fi
-                ;;
-            scripts/soberano-dashboard-rs)
-                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-dashboard-rs/"; then
-                    continue
-                fi
-                ;;
-            scripts/soberano-cursors-gen-rs)
-                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-cursors-gen-rs/"; then
-                    continue
-                fi
-                ;;
-            scripts/soberano-sysup-rs)
-                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-sysup-rs/"; then
+                if grep -q 'soberano-theme-style' "$DOTFILES_DIR/tools/${_crate_name}/Cargo.toml" 2>/dev/null \
+                    && printf '%s\n' "$changed_files" | grep -q "^tools/soberano-theme-style/"; then
                     continue
                 fi
                 ;;
@@ -584,7 +524,11 @@ post_pull() {
         else
             rc=127
         fi
-        if printf '%s\n' "$CHANGED_FILES" | grep -q "^tools/$crate/" || [ "$rc" -eq 127 ] || [ "$rc" -eq 132 ] || [ "$rc" -eq 139 ]; then
+        _needs_theme_style=false
+        if grep -q 'soberano-theme-style' "$DOTFILES_DIR/tools/$crate/Cargo.toml" 2>/dev/null && printf '%s\n' "$CHANGED_FILES" | grep -q "^tools/soberano-theme-style/"; then
+            _needs_theme_style=true
+        fi
+        if printf '%s\n' "$CHANGED_FILES" | grep -q "^tools/$crate/" || [ "$_needs_theme_style" = true ] || [ "$rc" -eq 127 ] || [ "$rc" -eq 132 ] || [ "$rc" -eq 139 ]; then
             CRATES_TO_BUILD+=("$crate")
         fi
     done

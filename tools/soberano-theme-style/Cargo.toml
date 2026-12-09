@@ -1,0 +1,7 @@
+[package]
+name = "soberano-theme-style"
+version = "1.7.0"
+edition = "2021"
+description = "Shared 23-theme adaptive GTK4 geometry, texture and typography styles for the Soberano Rust GUI suite (100% wallpaper-adaptive via Matugen)"
+
+[dependencies]

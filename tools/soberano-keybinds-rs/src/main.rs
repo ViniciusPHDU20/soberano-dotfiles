@@ -421,6 +421,12 @@ fn extract_rgba_hex(line: &str) -> Option<String> {
 
 fn build_css() -> String {
     let colors = load_matugen_css();
+    let st = soberano_theme_style::ThemeUiStyle::active();
+    let shell_bg = st.shell_bg_css("@window_bg_color");
+    let shell_border = st.shell_border_css("@accent_color", "@window_fg_color");
+    let texture = st.texture_css(".hud-shell", ".cat-card");
+    let entry_sb = st.entry_and_scrollbar_css("@accent_color", "@window_fg_color");
+    let keycap_r = st.pill_radius.min(6);
     format!(
         "{colors}
         window {{
@@ -430,11 +436,12 @@ fn build_css() -> String {
             background-color: rgba(6, 8, 12, 0.42);
         }}
         .hud-shell {{
-            background-color: alpha(@window_bg_color, 0.94);
-            border: 1px solid alpha(@accent_color, 0.55);
-            border-radius: 16px;
+            background-color: {shell_bg};
+            border: {shell_bw}px solid {shell_border};
+            border-radius: {shell_radius}px;
             padding: 22px 26px;
             box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55);
+            font-family: {font_family};
         }}
         .hud-header {{
             padding-bottom: 12px;
@@ -445,22 +452,27 @@ fn build_css() -> String {
             font-size: 20px;
             font-weight: 800;
             color: @accent_color;
+            text-transform: {title_transform};
+            letter-spacing: {letter_spacing};
         }}
         .hud-subtitle {{
             font-size: 12px;
             color: alpha(@window_fg_color, 0.65);
             margin-top: 2px;
         }}
-        .hud-close-btn {{
+        button.hud-close-btn, .hud-close-btn {{
+            background-image: none;
             background-color: alpha(@destructive_color, 0.16);
             border: 1px solid alpha(@destructive_color, 0.45);
             color: @destructive_color;
             font-size: 12px;
             font-weight: 700;
             padding: 6px 14px;
-            border-radius: 10px;
+            border-radius: {control_radius}px;
+            box-shadow: none;
         }}
-        .hud-close-btn:hover {{
+        button.hud-close-btn:hover, .hud-close-btn:hover {{
+            background-image: none;
             background-color: @destructive_color;
             color: @window_bg_color;
         }}
@@ -468,7 +480,7 @@ fn build_css() -> String {
             background-image: none;
             background-color: alpha(@card_bg_color, 0.85);
             border: 1px solid alpha(@window_fg_color, 0.14);
-            border-radius: 10px;
+            border-radius: {card_radius}px;
             padding: 6px 12px;
             color: @window_fg_color;
             caret-color: @accent_color;
@@ -490,20 +502,23 @@ fn build_css() -> String {
             background-color: alpha(@accent_color, 0.35);
             color: @window_fg_color;
         }}
-        .hud-tab {{
+        button.hud-tab, .hud-tab {{
+            background-image: none;
             background-color: alpha(@card_bg_color, 0.82);
             border: 1px solid alpha(@window_fg_color, 0.12);
             color: alpha(@window_fg_color, 0.72);
             font-size: 12px;
             font-weight: 600;
             padding: 7px 12px;
-            border-radius: 8px;
+            border-radius: {control_radius}px;
+            box-shadow: none;
         }}
-        .hud-tab:hover {{
+        button.hud-tab:hover, .hud-tab:hover {{
             color: @window_fg_color;
             border-color: @accent_color;
         }}
-        .hud-tab.active {{
+        button.hud-tab.active, .hud-tab.active {{
+            background-image: none;
             background-color: @accent_color;
             color: @accent_fg_color;
             border-color: @accent_color;
@@ -512,7 +527,7 @@ fn build_css() -> String {
         .cat-card {{
             background-color: alpha(@card_bg_color, 0.56);
             border: 1px solid alpha(@window_fg_color, 0.10);
-            border-radius: 12px;
+            border-radius: {card_radius}px;
             padding: 14px;
         }}
         .cat-title {{
@@ -521,6 +536,8 @@ fn build_css() -> String {
             padding-bottom: 8px;
             margin-bottom: 6px;
             border-bottom: 1px solid alpha(@window_fg_color, 0.10);
+            text-transform: {title_transform};
+            letter-spacing: {letter_spacing};
         }}
         .cat-rice .cat-title {{ color: @accent_color; }}
         .cat-win .cat-title {{ color: @accent_color; }}
@@ -528,7 +545,7 @@ fn build_css() -> String {
         .cat-utils .cat-title {{ color: @accent_color; }}
         .shortcut-row {{
             padding: 6px 8px;
-            border-radius: 8px;
+            border-radius: {thumb_radius}px;
         }}
         .shortcut-row:hover {{
             background-color: alpha(@window_fg_color, 0.06);
@@ -546,7 +563,7 @@ fn build_css() -> String {
             background-color: alpha(@headerbar_bg_color, 0.95);
             border: 1px solid alpha(@accent_color, 0.45);
             border-bottom: 2px solid rgba(0, 0, 0, 0.45);
-            border-radius: 5px;
+            border-radius: {keycap_r}px;
             padding: 2px 7px;
             font-family: 'MesloLGS Nerd Font', 'JetBrainsMono Nerd Font', monospace;
             font-size: 11px;
@@ -565,7 +582,17 @@ fn build_css() -> String {
             color: alpha(@window_fg_color, 0.6);
             padding: 36px;
         }}
-        "
+        {texture}
+        {entry_sb}
+        ",
+        shell_bw = st.shell_bw,
+        shell_radius = st.shell_radius,
+        font_family = st.font_family,
+        title_transform = st.title_transform,
+        letter_spacing = st.letter_spacing,
+        control_radius = st.control_radius,
+        card_radius = st.card_radius,
+        thumb_radius = st.thumb_radius,
     )
 }
 
@@ -597,13 +624,16 @@ fn create_key_combo_widget(keys: &[(&str, &str)]) -> GtkBox {
 }
 
 fn build_ui(app: &Application, sock_path: PathBuf) {
+    if let Some(settings) = gtk4::Settings::default() {
+        settings.set_gtk_application_prefer_dark_theme(true);
+    }
     let provider = CssProvider::new();
     provider.load_from_string(&build_css());
     if let Some(display) = gdk::Display::default() {
         gtk4::style_context_add_provider_for_display(
             &display,
             &provider,
-            gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
+            gtk4::STYLE_PROVIDER_PRIORITY_USER,
         );
     }
 

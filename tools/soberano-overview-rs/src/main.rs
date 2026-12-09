@@ -17,7 +17,7 @@ use gtk4::{
     gdk, glib, Align, Application, ApplicationWindow, Box as GtkBox, CssProvider,
     EventControllerKey, EventControllerMotion, Fixed, GestureClick, IconLookupFlags,
     IconTheme, Image, Label, Orientation, Overflow, Picture, TextDirection,
-    STYLE_PROVIDER_PRIORITY_APPLICATION,
+    STYLE_PROVIDER_PRIORITY_USER,
 };
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 use serde_json::Value;
@@ -180,21 +180,32 @@ fn mix(first: &str, second: &str, p: f64) -> String {
 }
 
 fn stylesheet(palette: &Palette) -> String {
+    let st = soberano_theme_style::ThemeUiStyle::active();
+    let panel_bg = rgba(&palette.background, st.shell_bg_alpha as f64);
+    let panel_border = st.shell_border_css(&palette.primary, &palette.on_surface_variant);
+    let texture = st.texture_css_with_tokens(
+        ".panel",
+        ".tile",
+        &palette.primary,
+        &palette.on_surface_variant,
+    );
+    let tooltip_r = st.pill_radius.min(12);
     format!(
         r#"
 window {{ background: transparent; }}
 .root {{ background: transparent; }}
 .panel {{
-    background: {background};
-    border: 1px solid {panel_border};
-    border-radius: 23px;
+    background: {panel_bg};
+    border: {shell_bw}px solid {panel_border};
+    border-radius: {shell_radius}px;
     padding: {padding}px;
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    font-family: {font_family};
 }}
 .tile {{
     background: {surface_low};
     border: 1px solid {tile_border};
-    border-radius: 14px;
+    border-radius: {card_radius}px;
     transition: background 180ms ease, border-color 180ms ease;
 }}
 .tile:hover {{
@@ -203,7 +214,7 @@ window {{ background: transparent; }}
 }}
 .num {{
     color: {on_surface_dim};
-    font-family: sans-serif;
+    font-family: {font_family};
     font-size: 40px;
     font-weight: 600;
 }}
@@ -211,18 +222,18 @@ window {{ background: transparent; }}
 .outline {{
     background: {primary_soft};
     border: 2px solid {active_border};
-    border-radius: 14px;
+    border-radius: {card_radius}px;
 }}
-.preview {{ border-radius: 12px; }}
-.preview-picture {{ border-radius: 12px; }}
+.preview {{ border-radius: {thumb_radius}px; }}
+.preview-picture {{ border-radius: {thumb_radius}px; }}
 .preview-frame {{
     border: 1px solid {preview_border};
-    border-radius: 12px;
+    border-radius: {thumb_radius}px;
     background: transparent;
 }}
 .scrim {{
     background: {scrim};
-    border-radius: 12px;
+    border-radius: {thumb_radius}px;
     opacity: 0;
     transition: opacity 150ms ease;
 }}
@@ -234,14 +245,22 @@ window {{ background: transparent; }}
 tooltip {{
     background: {tooltip_bg};
     color: {tooltip_fg};
-    border-radius: 7px;
+    border-radius: {tooltip_r}px;
     padding: 5px 10px;
 }}
 tooltip label {{ font-size: 12px; }}
+{texture}
 "#,
-        background = palette.background,
-        panel_border = mix(&palette.outline_variant, &palette.background, 0.4),
+        panel_bg = panel_bg,
+        shell_bw = st.shell_bw,
+        panel_border = panel_border,
+        shell_radius = st.shell_radius,
         padding = PADDING,
+        font_family = st.font_family,
+        card_radius = st.card_radius,
+        thumb_radius = st.thumb_radius,
+        tooltip_r = tooltip_r,
+        texture = texture,
         surface_low = palette.surface_low,
         surface_low_hover = mix(&palette.surface_low, &palette.on_surface_variant, 0.92),
         tile_border = rgba(&palette.outline_variant, 0.28),
@@ -1037,6 +1056,9 @@ fn capture_worker(
 }
 
 fn build_ui(app: &Application) {
+    if let Some(settings) = gtk4::Settings::default() {
+        settings.set_gtk_application_prefer_dark_theme(true);
+    }
     let palette = load_palette();
     let provider = CssProvider::new();
     provider.load_from_string(&stylesheet(&palette));
@@ -1044,7 +1066,7 @@ fn build_ui(app: &Application) {
         gtk4::style_context_add_provider_for_display(
             &display,
             &provider,
-            STYLE_PROVIDER_PRIORITY_APPLICATION,
+            STYLE_PROVIDER_PRIORITY_USER,
         );
     }
 

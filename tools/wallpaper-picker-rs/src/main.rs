@@ -768,17 +768,37 @@ fn stop_live_wallpaper() {
 }
 
 fn load_css() {
+    if let Some(settings) = gtk4::Settings::default() {
+        settings.set_gtk_application_prefer_dark_theme(true);
+    }
     let provider = gtk4::CssProvider::new();
     let colors = load_system_colors();
+    let st = soberano_theme_style::ThemeUiStyle::active();
 
     let accent = &colors.accent;
     let window_bg = &colors.window_bg;
     let card_bg = &colors.card_bg;
     let window_fg = &colors.window_fg;
 
-    let deck_bg = hex_to_rgba(window_bg, 0.94);
-    let deck_border = hex_to_rgba(accent, 0.38);
+    let deck_bg = hex_to_rgba(window_bg, st.shell_bg_alpha);
+    let deck_border = st.shell_border_css(accent, window_fg);
     let deck_glow = hex_to_rgba(accent, 0.55);
+    let texture = st.texture_css_with_tokens(
+        ".studio-deck",
+        ".vault-card, .hero-stage, .settings-card",
+        accent,
+        window_fg,
+    );
+    let shell_bw = st.shell_bw;
+    let shell_radius = st.shell_radius;
+    let card_radius = st.card_radius;
+    let control_radius = st.control_radius;
+    let pill_radius = st.pill_radius;
+    let thumb_radius = st.thumb_radius;
+    let badge_radius = st.pill_radius.min(6);
+    let font_family = st.font_family;
+    let title_transform = st.title_transform;
+    let letter_spacing = st.letter_spacing;
 
     let hero_bg = hex_to_rgba(card_bg, 0.70);
     let hero_border = hex_to_rgba(accent, 0.25);
@@ -813,23 +833,24 @@ fn load_css() {
         /* The Cinema Studio Floating Deck */
         .studio-deck {{
             background-color: {deck_bg};
-            border: 1px solid {deck_border};
-            border-radius: 30px;
+            border: {shell_bw}px solid {deck_border};
+            border-radius: {shell_radius}px;
             box-shadow: 0 35px 90px rgba(0, 0, 0, 0.9), 0 0 2px {deck_glow};
             padding: 24px;
+            font-family: {font_family};
         }}
 
         /* Left Hero Stage (Curator Showcase) */
         .hero-stage {{
             background-color: {hero_bg};
             border: 1px solid {hero_border};
-            border-radius: 26px;
+            border-radius: {card_radius}px;
             padding: 22px;
             min-width: 480px;
         }}
 
         .hero-image-frame {{
-            border-radius: 20px;
+            border-radius: {thumb_radius}px;
             border: 2px solid {hero_frame_border};
             box-shadow: 0 18px 40px rgba(0, 0, 0, 0.70), 0 0 30px {hero_frame_glow};
             min-width: 440px;
@@ -840,7 +861,8 @@ fn load_css() {
             font-size: 20px;
             font-weight: 800;
             color: #ffffff;
-            letter-spacing: 0.5px;
+            letter-spacing: {letter_spacing};
+            text-transform: {title_transform};
             margin-top: 12px;
         }}
 
@@ -850,7 +872,7 @@ fn load_css() {
             color: {accent};
             background-color: {accent_badge_bg};
             border: 1px solid {accent_badge_border};
-            border-radius: 9999px;
+            border-radius: {pill_radius}px;
             padding: 4px 12px;
             letter-spacing: 0.5px;
         }}
@@ -858,7 +880,7 @@ fn load_css() {
         .hero-status-pill {{
             font-size: 11px;
             font-weight: 700;
-            border-radius: 9999px;
+            border-radius: {pill_radius}px;
             padding: 4px 12px;
         }}
 
@@ -874,9 +896,10 @@ fn load_css() {
         }}
 
         .hero-btn-apply {{
+            background-image: none;
             background-color: {accent};
             border: none;
-            border-radius: 16px;
+            border-radius: {control_radius}px;
             color: #ffffff;
             font-size: 14px;
             font-weight: 800;
@@ -887,15 +910,17 @@ fn load_css() {
         }}
 
         .hero-btn-apply:hover {{
+            background-image: none;
             background-color: {accent};
             box-shadow: 0 8px 30px {btn_apply_hover_shadow};
             transform: translateY(-2px);
         }}
 
         .hero-btn-random {{
+            background-image: none;
             background-color: {accent_badge_bg};
             border: 1px solid {accent_badge_border};
-            border-radius: 16px;
+            border-radius: {control_radius}px;
             color: {accent};
             font-size: 13px;
             font-weight: 700;
@@ -904,15 +929,17 @@ fn load_css() {
         }}
 
         .hero-btn-random:hover {{
+            background-image: none;
             background-color: {accent};
             color: #ffffff;
             box-shadow: 0 4px 16px {card_hover_glow};
         }}
 
         .hero-btn-stop {{
+            background-image: none;
             background-color: rgba(255, 84, 80, 0.16);
             border: 1px solid rgba(255, 84, 80, 0.45);
-            border-radius: 16px;
+            border-radius: {control_radius}px;
             color: #ff5450;
             font-size: 13px;
             font-weight: 700;
@@ -921,6 +948,7 @@ fn load_css() {
         }}
 
         .hero-btn-stop:hover {{
+            background-image: none;
             background-color: #ff5450;
             color: #ffffff;
             box-shadow: 0 4px 16px rgba(255, 84, 80, 0.4);
@@ -942,7 +970,7 @@ fn load_css() {
             background-image: none;
             background-color: rgba(255, 255, 255, 0.06);
             border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 16px;
+            border-radius: {card_radius}px;
             color: #ffffff;
             caret-color: {search_focus_border};
             font-size: 13px;
@@ -966,9 +994,10 @@ fn load_css() {
 
         /* Top Navigation Tabs */
         .tab-btn {{
+            background-image: none;
             background-color: rgba(255, 255, 255, 0.05);
             border: 1px solid rgba(255, 255, 255, 0.10);
-            border-radius: 14px;
+            border-radius: {control_radius}px;
             color: {text_secondary};
             font-size: 12px;
             font-weight: 700;
@@ -977,11 +1006,13 @@ fn load_css() {
         }}
 
         .tab-btn:hover {{
+            background-image: none;
             background-color: rgba(255, 255, 255, 0.12);
             color: #ffffff;
         }}
 
         .tab-btn.active {{
+            background-image: none;
             background-color: {accent};
             border-color: {accent};
             color: #ffffff;
@@ -990,9 +1021,10 @@ fn load_css() {
 
         /* Category Filter Chips */
         .category-chip {{
+            background-image: none;
             background-color: rgba(255, 255, 255, 0.05);
             border: 1px solid rgba(255, 255, 255, 0.10);
-            border-radius: 9999px;
+            border-radius: {pill_radius}px;
             color: {text_secondary};
             font-size: 12px;
             font-weight: 600;
@@ -1001,12 +1033,14 @@ fn load_css() {
         }}
 
         .category-chip:hover {{
+            background-image: none;
             background-color: rgba(255, 255, 255, 0.12);
             color: #ffffff;
             border-color: rgba(255, 255, 255, 0.25);
         }}
 
         .category-chip.active {{
+            background-image: none;
             background-color: {accent};
             border-color: {accent};
             color: #ffffff;
@@ -1014,9 +1048,10 @@ fn load_css() {
         }}
 
         .vault-close-btn {{
+            background-image: none;
             background-color: rgba(255, 255, 255, 0.06);
             border: 1px solid rgba(255, 255, 255, 0.10);
-            border-radius: 14px;
+            border-radius: {control_radius}px;
             color: {text_secondary};
             font-size: 13px;
             font-weight: bold;
@@ -1025,6 +1060,7 @@ fn load_css() {
         }}
 
         .vault-close-btn:hover {{
+            background-image: none;
             background-color: #ff5450;
             border-color: #ff5450;
             color: #ffffff;
@@ -1033,9 +1069,10 @@ fn load_css() {
 
         /* Wallpaper Thumbnails Grid */
         .vault-card {{
+            background-image: none;
             background-color: {card_bg_rgba};
             border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 18px;
+            border-radius: {card_radius}px;
             padding: 6px;
             margin: 5px;
             transition: all 220ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -1054,7 +1091,7 @@ fn load_css() {
         }}
 
         .card-thumb-image {{
-            border-radius: 13px;
+            border-radius: {thumb_radius}px;
         }}
 
         .card-caption {{
@@ -1074,7 +1111,7 @@ fn load_css() {
             font-weight: 800;
             color: #ffffff;
             background-color: {accent};
-            border-radius: 5px;
+            border-radius: {badge_radius}px;
             padding: 2px 6px;
             letter-spacing: 0.5px;
         }}
@@ -1085,7 +1122,7 @@ fn load_css() {
             color: #ffffff;
             background-color: #00bcd4;
             box-shadow: 0 0 8px rgba(0, 188, 212, 0.45);
-            border-radius: 5px;
+            border-radius: {badge_radius}px;
             padding: 2px 6px;
             letter-spacing: 0.5px;
         }}
@@ -1096,7 +1133,7 @@ fn load_css() {
             color: #ffffff;
             background-color: #9c27b0;
             box-shadow: 0 0 8px rgba(156, 39, 176, 0.45);
-            border-radius: 5px;
+            border-radius: {badge_radius}px;
             padding: 2px 6px;
             letter-spacing: 0.5px;
         }}
@@ -1106,7 +1143,7 @@ fn load_css() {
             font-weight: 800;
             color: #ffffff;
             background-color: #ff5450;
-            border-radius: 5px;
+            border-radius: {badge_radius}px;
             padding: 2px 6px;
             letter-spacing: 0.5px;
         }}
@@ -1115,7 +1152,7 @@ fn load_css() {
         .settings-card {{
             background-color: {card_bg_rgba};
             border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 20px;
+            border-radius: {card_radius}px;
             padding: 18px 22px;
             margin-bottom: 12px;
         }}
@@ -1124,7 +1161,8 @@ fn load_css() {
             font-size: 14px;
             font-weight: 800;
             color: #ffffff;
-            letter-spacing: 0.5px;
+            letter-spacing: {letter_spacing};
+            text-transform: {title_transform};
             margin-bottom: 8px;
         }}
 
@@ -1142,19 +1180,19 @@ fn load_css() {
         /* Modern GTK Scale Slider */
         scale trough {{
             background-color: rgba(255, 255, 255, 0.10);
-            border-radius: 9999px;
+            border-radius: {pill_radius}px;
             min-height: 8px;
         }}
 
         scale highlight {{
             background-color: {accent};
-            border-radius: 9999px;
+            border-radius: {pill_radius}px;
             min-height: 8px;
         }}
 
         scale slider {{
             background-color: #ffffff;
-            border-radius: 9999px;
+            border-radius: {pill_radius}px;
             min-width: 16px;
             min-height: 16px;
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
@@ -1163,7 +1201,7 @@ fn load_css() {
         /* Modern GTK Switch */
         switch {{
             background-color: rgba(255, 255, 255, 0.12);
-            border-radius: 9999px;
+            border-radius: {pill_radius}px;
             border: 1px solid rgba(255, 255, 255, 0.15);
             min-width: 44px;
             min-height: 24px;
@@ -1181,13 +1219,14 @@ fn load_css() {
         }}
         scrolledwindow scrollbar.vertical slider {{
             background-color: {scroll_slider_bg};
-            border-radius: 9999px;
+            border-radius: {pill_radius}px;
             min-width: 6px;
             transition: background-color 200ms ease;
         }}
         scrolledwindow scrollbar.vertical slider:hover {{
             background-color: {accent};
         }}
+        {texture}
         "#,
     );
 
@@ -1215,6 +1254,7 @@ fn build_ui(app: &Application) {
 
     // Wayland Layer Shell
     window.init_layer_shell();
+    window.set_namespace(Some("soberano-wallpaper-picker"));
     window.set_layer(Layer::Overlay);
     window.set_keyboard_mode(KeyboardMode::Exclusive);
     window.set_anchor(Edge::Top, true);

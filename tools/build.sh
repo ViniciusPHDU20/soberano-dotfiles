@@ -118,6 +118,12 @@ crate_needs_build() {
     if find "$src_dir/src" "$src_dir/Cargo.toml" "$src_dir/Cargo.lock" -maxdepth 4 -type f -newer "$bin_path" 2>/dev/null | grep -q .; then
         return 0
     fi
+    # Also rebuild when shared internal library crates (e.g. soberano-theme-style) change
+    if grep -q 'soberano-theme-style' "$src_dir/Cargo.toml" 2>/dev/null && [ -d "$SCRIPT_DIR/soberano-theme-style" ]; then
+        if find "$SCRIPT_DIR/soberano-theme-style/src" "$SCRIPT_DIR/soberano-theme-style/Cargo.toml" -maxdepth 4 -type f -newer "$bin_path" 2>/dev/null | grep -q .; then
+            return 0
+        fi
+    fi
     return 1
 }
 

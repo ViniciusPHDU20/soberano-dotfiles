@@ -7,6 +7,7 @@ edition = "2021"
 gtk4 = { version = "0.11", features = ["v4_12"] }
 gtk4-layer-shell = "0.8"
 glib = "0.22"
+soberano-theme-style = { path = "../soberano-theme-style" }
 
 [profile.release]
 opt-level = 3

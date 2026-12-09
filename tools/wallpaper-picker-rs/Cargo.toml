@@ -10,6 +10,7 @@ glib = "0.22"
 walkdir = "2.5"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
+soberano-theme-style = { path = "../soberano-theme-style" }
 
 [profile.release]
 opt-level = 3

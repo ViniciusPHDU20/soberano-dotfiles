@@ -170,6 +170,11 @@ fn load_matugen_css() -> String {
 
 fn build_css() -> String {
     let colors = load_matugen_css();
+    let st = soberano_theme_style::ThemeUiStyle::active();
+    let shell_bg = st.shell_bg_css("@window_bg_color");
+    let shell_border = st.shell_border_css("@accent_color", "@window_fg_color");
+    let texture = st.texture_css(".sysup-shell", ".sysup-stats, button.mode-btn");
+    let entry_sb = st.entry_and_scrollbar_css("@accent_color", "@window_fg_color");
     format!(
         "{colors}
         window {{
@@ -179,16 +184,19 @@ fn build_css() -> String {
             background-color: rgba(6, 8, 12, 0.44);
         }}
         .sysup-shell {{
-            background-color: alpha(@window_bg_color, 0.95);
-            border: 1px solid alpha(@accent_color, 0.55);
-            border-radius: 14px;
+            background-color: {shell_bg};
+            border: {shell_bw}px solid {shell_border};
+            border-radius: {shell_radius}px;
             padding: 20px;
             box-shadow: 0 22px 52px rgba(0, 0, 0, 0.58);
+            font-family: {font_family};
         }}
         .sysup-title {{
             font-size: 16px;
             font-weight: 800;
             color: @accent_color;
+            text-transform: {title_transform};
+            letter-spacing: {letter_spacing};
         }}
         .sysup-sub {{
             font-size: 11.5px;
@@ -197,7 +205,7 @@ fn build_css() -> String {
         .sysup-stats {{
             background-color: alpha(@card_bg_color, 0.55);
             border: 1px solid alpha(@window_fg_color, 0.10);
-            border-radius: 10px;
+            border-radius: {card_radius}px;
             padding: 10px 12px;
         }}
         .sysup-stat-val {{
@@ -209,16 +217,19 @@ fn build_css() -> String {
             font-size: 10.5px;
             color: alpha(@window_fg_color, 0.65);
         }}
-        .mode-btn {{
+        button.mode-btn, .mode-btn {{
+            background-image: none;
             background-color: alpha(@card_bg_color, 0.52);
             border: 1px solid alpha(@window_fg_color, 0.12);
-            border-radius: 10px;
+            border-radius: {card_radius}px;
             padding: 10px 12px;
+            box-shadow: none;
         }}
-        .mode-btn:hover {{
+        button.mode-btn:hover, .mode-btn:hover {{
             border-color: alpha(@accent_color, 0.65);
         }}
-        .mode-btn.selected {{
+        button.mode-btn.selected, .mode-btn.selected {{
+            background-image: none;
             background-color: alpha(@accent_color, 0.16);
             border: 1px solid @accent_color;
         }}
@@ -236,37 +247,53 @@ fn build_css() -> String {
             font-size: 11px;
             color: alpha(@window_fg_color, 0.72);
         }}
-        .scope-btn {{
+        button.scope-btn, .scope-btn {{
+            background-image: none;
             background-color: alpha(@card_bg_color, 0.65);
             border: 1px solid alpha(@window_fg_color, 0.14);
-            border-radius: 8px;
+            border-radius: {control_radius}px;
             padding: 6px 12px;
             font-size: 11.5px;
             font-weight: 700;
             color: alpha(@window_fg_color, 0.78);
+            box-shadow: none;
         }}
-        .scope-btn.selected {{
+        button.scope-btn.selected, .scope-btn.selected {{
+            background-image: none;
             background-color: @accent_color;
             color: @accent_fg_color;
             border-color: @accent_color;
         }}
-        .action-cancel {{
+        button.action-cancel, .action-cancel {{
+            background-image: none;
             background-color: alpha(@card_bg_color, 0.7);
             border: 1px solid alpha(@window_fg_color, 0.14);
-            border-radius: 9px;
+            border-radius: {control_radius}px;
             padding: 8px 14px;
             font-weight: 700;
             color: @window_fg_color;
+            box-shadow: none;
         }}
-        .action-start {{
+        button.action-start, .action-start {{
+            background-image: none;
             background-color: @accent_color;
             border: 1px solid @accent_color;
-            border-radius: 9px;
+            border-radius: {control_radius}px;
             padding: 8px 16px;
             font-weight: 800;
             color: @accent_fg_color;
+            box-shadow: none;
         }}
-        "
+        {texture}
+        {entry_sb}
+        ",
+        shell_bw = st.shell_bw,
+        shell_radius = st.shell_radius,
+        font_family = st.font_family,
+        title_transform = st.title_transform,
+        letter_spacing = st.letter_spacing,
+        card_radius = st.card_radius,
+        control_radius = st.control_radius,
     )
 }
 
@@ -368,6 +395,9 @@ fn run_cli() -> glib::ExitCode {
 }
 
 fn build_ui(app: &Application, sock_path: PathBuf) {
+    if let Some(settings) = gtk4::Settings::default() {
+        settings.set_gtk_application_prefer_dark_theme(true);
+    }
     let (init_mode, init_scope, cpu_info) = load_system_conf();
 
     let provider = CssProvider::new();
@@ -376,7 +406,7 @@ fn build_ui(app: &Application, sock_path: PathBuf) {
         gtk4::style_context_add_provider_for_display(
             &display,
             &provider,
-            gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
+            gtk4::STYLE_PROVIDER_PRIORITY_USER,
         );
     }
 
@@ -487,7 +517,7 @@ fn build_ui(app: &Application, sock_path: PathBuf) {
             UpdateMode::Aur,
             "󱘗  Híbrido Nativo (AUR + Tools Rust)",
             "5–15 min",
-            "pacman -Syu + recompila Wayle, Matugen, AUR e todas as 10 tools Rust na sua CPU.",
+            "pacman -Syu + recompila Wayle, Matugen, AUR e todas as 14 tools Rust na sua CPU.",
         ),
         (
             UpdateMode::Source,

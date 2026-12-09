@@ -21,57 +21,14 @@ fn socket_path() -> PathBuf {
     PathBuf::from(dir).join("soberano_hw_menu.sock")
 }
 
-fn load_matugen_css() -> String {
-    let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
-    let gtk_colors = Path::new(&home).join(".config/gtk-4.0/colors.css");
-    if let Ok(content) = fs::read_to_string(&gtk_colors) {
-        if !content.trim().is_empty() {
-            return content;
-        }
-    }
-
-    let lua_colors = Path::new(&home).join("dotfiles/config/hypr/config/colors_dynamic.lua");
-    let mut accent = "#96cdf8".to_string();
-    let mut bg = "#101417".to_string();
-    if let Ok(lua) = fs::read_to_string(lua_colors) {
-        for line in lua.lines() {
-            if line.contains("DYNAMIC_ACTIVE_1") {
-                if let Some(hex) = extract_rgba_hex(line) {
-                    accent = hex;
-                }
-            } else if line.contains("DYNAMIC_SURFACE") {
-                if let Some(hex) = extract_rgba_hex(line) {
-                    bg = hex;
-                }
-            }
-        }
-    }
-
-    format!(
-        "@define-color accent_color {accent};\n\
-         @define-color accent_fg_color {bg};\n\
-         @define-color window_bg_color {bg};\n\
-         @define-color window_fg_color #e0e3e8;\n\
-         @define-color card_bg_color #24292e;\n\
-         @define-color headerbar_bg_color #1b2024;\n\
-         @define-color destructive_color #ffb4ab;\n"
-    )
-}
-
-fn extract_rgba_hex(line: &str) -> Option<String> {
-    let start = line.find("rgba(")? + 5;
-    let rest = &line[start..];
-    let end = rest.find(')')?;
-    let hex: String = rest[..end].chars().take(6).collect();
-    if hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit()) {
-        Some(format!("#{hex}"))
-    } else {
-        None
-    }
-}
-
 fn build_css() -> String {
-    let colors = load_matugen_css();
+    let colors = soberano_theme_style::load_matugen_gtk_css();
+    let st = soberano_theme_style::ThemeUiStyle::active();
+    let shell_bg = st.shell_bg_css("@window_bg_color");
+    let shell_border = st.shell_border_css("@accent_color", "@window_fg_color");
+    let texture = st.texture_css(".hw-card", ".hw-section");
+    let entry_sb = st.entry_and_scrollbar_css("@accent_color", "@window_fg_color");
+    let prog_r = st.pill_radius.min(999);
     format!(
         "{colors}
         window {{
@@ -81,26 +38,28 @@ fn build_css() -> String {
             background-color: transparent;
         }}
         .hw-card {{
-            background-color: alpha(@window_bg_color, 0.94);
-            border: 1px solid alpha(@accent_color, 0.45);
-            border-radius: 14px;
+            background-color: {shell_bg};
+            border: {shell_bw}px solid {shell_border};
+            border-radius: {shell_radius}px;
             padding: 16px;
             box-shadow: 0 16px 42px rgba(0, 0, 0, 0.52);
+            font-family: {font_family};
         }}
         .hw-header-title {{
             font-size: 13px;
             font-weight: 800;
             color: @accent_color;
-            letter-spacing: 0.3px;
+            letter-spacing: {letter_spacing};
+            text-transform: {title_transform};
         }}
         .hw-header-sub {{
             font-size: 11px;
             color: alpha(@window_fg_color, 0.58);
         }}
         .hw-section {{
-            background-color: alpha(@card_bg_color, 0.55);
-            border: 1px solid alpha(@window_fg_color, 0.08);
-            border-radius: 10px;
+            background-color: alpha(@card_bg_color, 0.58);
+            border: 1px solid alpha(@window_fg_color, 0.10);
+            border-radius: {card_radius}px;
             padding: 10px 12px;
         }}
         .hw-label {{
@@ -119,12 +78,12 @@ fn build_css() -> String {
         }}
         progressbar trough {{
             min-height: 7px;
-            border-radius: 4px;
+            border-radius: {prog_r}px;
             background-color: alpha(@window_fg_color, 0.12);
         }}
         progressbar progress {{
             min-height: 7px;
-            border-radius: 4px;
+            border-radius: {prog_r}px;
             background-color: @accent_color;
         }}
         .hw-proc-row {{
@@ -140,21 +99,33 @@ fn build_css() -> String {
             font-weight: 700;
             color: @accent_color;
         }}
-        .hw-btn {{
+        button.hw-btn, .hw-btn {{
+            background-image: none;
             background-color: alpha(@card_bg_color, 0.85);
             border: 1px solid alpha(@accent_color, 0.35);
-            border-radius: 9px;
+            border-radius: {control_radius}px;
             color: @window_fg_color;
             font-size: 12px;
             font-weight: 700;
             padding: 7px 10px;
+            box-shadow: none;
         }}
-        .hw-btn:hover {{
+        button.hw-btn:hover, .hw-btn:hover {{
+            background-image: none;
             background-color: @accent_color;
             color: @accent_fg_color;
             border-color: @accent_color;
         }}
-        "
+        {texture}
+        {entry_sb}
+        ",
+        shell_bw = st.shell_bw,
+        shell_radius = st.shell_radius,
+        font_family = st.font_family,
+        letter_spacing = st.letter_spacing,
+        title_transform = st.title_transform,
+        card_radius = st.card_radius,
+        control_radius = st.control_radius,
     )
 }
 
@@ -423,13 +394,16 @@ fn spawn_detached(cmd: &str, args: &[&str]) {
 }
 
 fn build_ui(app: &Application, sock_path: PathBuf) {
+    if let Some(settings) = gtk4::Settings::default() {
+        settings.set_gtk_application_prefer_dark_theme(true);
+    }
     let provider = CssProvider::new();
     provider.load_from_string(&build_css());
     if let Some(display) = gdk::Display::default() {
         gtk4::style_context_add_provider_for_display(
             &display,
             &provider,
-            gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
+            gtk4::STYLE_PROVIDER_PRIORITY_USER,
         );
     }
 

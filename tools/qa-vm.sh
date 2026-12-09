@@ -402,14 +402,69 @@ capture_studio() {
 }
 
 studio_wh=$(capture_studio "ferramenta-temas")
-# Also test adaptive morph on sharp 0px Origami Paper (Theme 21)
+
+# Helper to open, verify surface, optionally screenshot, and close any GTK4 tool
+capture_layer_tool() {
+    local cmd="$1" ns="$2" out_name="$3" close_cmd="$4" max_tries="${5:-30}"
+    systemd-run --user --scope --quiet -- $cmd >/dev/null 2>&1 &
+    local twh=""
+    for _ in $(seq 1 "$max_tries"); do
+        local ln=$(hyprctl layers 2>/dev/null | grep "$ns" | head -n1 || true)
+        twh=$(echo "$ln" | sed -n "s/.*xywh: [0-9-]* [0-9-]* \([0-9]*\) \([0-9]*\).*/\1x\2/p")
+        [ -n "$twh" ] && break
+        sleep 0.15
+    done
+    sleep 1.4
+    if [ "$CAPTURE_FLAG" -eq 1 ] && [ -n "$twh" ] && [ -n "$out_name" ]; then
+        grim "/tmp/qa-shots/${out_name}.png" 2>/dev/null || bad=1
+    fi
+    $close_cmd >/dev/null 2>&1 || true
+    sleep 0.35
+    echo "$twh"
+}
+
+# Verify morphed GTK4 suite on Biolum Reef (22px organic membrane)
+kb_bio=$(capture_layer_tool "$HOME/dotfiles/scripts/soberano-keybinds-rs" "soberano-keybinds" "suite-keybinds-biolum" "$HOME/dotfiles/scripts/soberano-keybinds-rs")
+hw_bio=$(capture_layer_tool "$HOME/dotfiles/scripts/soberano-hardware-menu-rs" "soberano-hardware-menu" "suite-hardware-biolum" "$HOME/dotfiles/scripts/soberano-hardware-menu-rs")
+
+# Switch to sharp 0px Origami Paper (Theme 21) and verify morph across Studio + GTK4 suite
 systemd-run --user --scope --quiet -- ~/dotfiles/scripts/soberano-theme.sh 21 >/dev/null 2>&1 || true
 if [ "$CAPTURE_FLAG" -eq 1 ]; then sleep 6.0; else sleep 1.4; fi
 studio_origami_wh=$(capture_studio "ferramenta-temas-origami")
+kb_ori=$(capture_layer_tool "$HOME/dotfiles/scripts/soberano-keybinds-rs" "soberano-keybinds" "suite-keybinds-origami" "$HOME/dotfiles/scripts/soberano-keybinds-rs")
+hw_ori=$(capture_layer_tool "$HOME/dotfiles/scripts/soberano-hardware-menu-rs" "soberano-hardware-menu" "suite-hardware-origami" "$HOME/dotfiles/scripts/soberano-hardware-menu-rs")
+sys_ori=$(capture_layer_tool "$HOME/dotfiles/scripts/soberano-sysup-rs" "soberano-sysup" "suite-sysup-origami" "$HOME/dotfiles/scripts/soberano-sysup-rs")
+wp_ori=$(capture_layer_tool "$HOME/dotfiles/scripts/wallpaper-picker-rs" "soberano-wallpaper-picker" "suite-wallpaper-origami" "pkill -f wallpaper-picker-rs" 240)
+ov_ori=$(capture_layer_tool "$HOME/dotfiles/scripts/soberano-overview.sh" "soberano-overview-rs" "suite-overview-origami" "$HOME/dotfiles/scripts/soberano-overview.sh")
+pkill -f '^/.*soberano-overview-rs$' >/dev/null 2>&1 || true
+
+# Verify Display Picker (regular Hyprland client window) live morph
+systemd-run --user --scope --quiet -- ~/dotfiles/scripts/display-picker-rs >/dev/null 2>&1 &
+dp_ori=""
+for _ in $(seq 1 30); do
+    if hyprctl clients 2>/dev/null | grep -qi "Soberano Display Manager\|display-picker"; then
+        dp_ori="ok"
+        break
+    fi
+    sleep 0.15
+done
+sleep 1.2
+if [ "$CAPTURE_FLAG" -eq 1 ] && [ -n "$dp_ori" ]; then
+    grim "/tmp/qa-shots/suite-display-origami.png" 2>/dev/null || bad=1
+fi
+pkill -f display-picker-rs >/dev/null 2>&1 || true
+sleep 0.35
+
 if [ -n "$studio_wh" ] && [ -n "$studio_origami_wh" ]; then
     printf "OK   Studio   | biolum=%-10s | origami=%-10s | morph=ok\n" "$studio_wh" "$studio_origami_wh"
 else
     printf "FAIL Studio   | biolum=%-10s | origami=%-10s\n" "${studio_wh:-NONE}" "${studio_origami_wh:-NONE}"
+    bad=1
+fi
+if [ -n "$kb_bio" ] && [ -n "$hw_bio" ] && [ -n "$kb_ori" ] && [ -n "$hw_ori" ] && [ -n "$sys_ori" ] && [ -n "$wp_ori" ] && [ -n "$ov_ori" ] && [ -n "$dp_ori" ]; then
+    printf "OK   GTK4Suite| kb=%s/%s | hw=%s/%s | sys=%s | wp=%s | ov=%s | disp=%s\n" "$kb_bio" "$kb_ori" "$hw_bio" "$hw_ori" "$sys_ori" "$wp_ori" "$ov_ori" "$dp_ori"
+else
+    printf "FAIL GTK4Suite| kb=%s/%s | hw=%s/%s | sys=%s | wp=%s | ov=%s | disp=%s\n" "${kb_bio:-NONE}" "${kb_ori:-NONE}" "${hw_bio:-NONE}" "${hw_ori:-NONE}" "${sys_ori:-NONE}" "${wp_ori:-NONE}" "${ov_ori:-NONE}" "${dp_ori:-NONE}"
     bad=1
 fi
 exit $bad

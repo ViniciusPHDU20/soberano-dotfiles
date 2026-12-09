@@ -18,6 +18,7 @@ Catorze crates em Rust que substituem shell web, Electron, Qt WebEngine e daemon
 | [`soberano-dashboard-rs`](soberano-dashboard-rs/README.md) | Dashboard adaptativo GTK4 que muda layout, estilo e emblema conforme o tema | Clique no emblema do dashboard na barra Wayle | `scripts/soberano-dashboard-rs` |
 | [`soberano-cursors-gen-rs`](soberano-cursors-gen-rs/README.md) | Gerador nativo paralelo (`Cairo` + Deflate `.hlc`) dos 23 cursores | `soberano-theme-rs`, `autostart.lua` e `migrations/0005` | `scripts/soberano-cursors-gen-rs` |
 | [`soberano-sysup-rs`](soberano-sysup-rs/README.md) | Central de atualização e compilação nativa opcional (`fast`, `aur`, `source`) | Clique em Updates / `soberano-sysup` | `scripts/soberano-sysup-rs` |
+| [`soberano-theme-style`](soberano-theme-style/README.md) | Biblioteca interna compartilhada de geometria, texturas e tipografia dos 23 temas (zero deps) | Linkada estaticamente nas 6 ferramentas GTK4 | *(crate lib interno)* |
 
 ## Build
 

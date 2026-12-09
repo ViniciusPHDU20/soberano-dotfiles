@@ -332,17 +332,31 @@ hl.monitor({{
 }
 
 fn setup_css(colors: &SystemColors) {
+    if let Some(settings) = gtk4::Settings::default() {
+        settings.set_gtk_application_prefer_dark_theme(true);
+    }
     let provider = gtk4::CssProvider::new();
+    let st = soberano_theme_style::ThemeUiStyle::active();
     let accent = &colors.accent;
     let window_bg = &colors.window_bg;
     let card_bg = &colors.card_bg;
     let window_fg = &colors.window_fg;
 
-    let bg_rgba = hex_to_rgba(window_bg, 0.95);
+    let bg_rgba = hex_to_rgba(window_bg, st.shell_bg_alpha);
     let card_bg_rgba = hex_to_rgba(card_bg, 0.70);
     let card_hover_bg = hex_to_rgba(card_bg, 0.95);
-    let accent_border = hex_to_rgba(accent, 0.40);
+    let accent_border = st.shell_border_css(accent, window_fg);
     let accent_glow = hex_to_rgba(accent, 0.25);
+    let texture = st.texture_css_with_tokens(".modal-card", ".mode-card", accent, window_fg);
+    let entry_sb = st.entry_and_scrollbar_css(accent, window_fg);
+    let shell_bw = st.shell_bw;
+    let shell_radius = st.shell_radius;
+    let card_radius = st.card_radius;
+    let control_radius = st.control_radius;
+    let hz_radius = st.pill_radius.min(8);
+    let font_family = st.font_family;
+    let title_transform = st.title_transform;
+    let letter_spacing = st.letter_spacing;
 
     let css = format!(
         r#"
@@ -352,10 +366,11 @@ fn setup_css(colors: &SystemColors) {
 
         .modal-card {{
             background-color: {bg_rgba};
-            border: 1px solid {accent_border};
-            border-radius: 24px;
+            border: {shell_bw}px solid {accent_border};
+            border-radius: {shell_radius}px;
             padding: 24px;
             box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px {accent_glow};
+            font-family: {font_family};
         }}
 
         .draggable-header {{
@@ -366,7 +381,8 @@ fn setup_css(colors: &SystemColors) {
             font-size: 18px;
             font-weight: 800;
             color: {window_fg};
-            letter-spacing: 0.3px;
+            letter-spacing: {letter_spacing};
+            text-transform: {title_transform};
         }}
 
         .header-subtitle {{
@@ -376,9 +392,10 @@ fn setup_css(colors: &SystemColors) {
         }}
 
         .btn-close {{
+            background-image: none;
             background-color: alpha({card_bg}, 0.8);
             border: 1px solid alpha({accent}, 0.3);
-            border-radius: 12px;
+            border-radius: {control_radius}px;
             color: {window_fg};
             font-weight: 700;
             font-size: 13px;
@@ -387,6 +404,7 @@ fn setup_css(colors: &SystemColors) {
         }}
 
         .btn-close:hover {{
+            background-image: none;
             background-color: #ff5450;
             border-color: #ff5450;
             color: #ffffff;
@@ -403,9 +421,10 @@ fn setup_css(colors: &SystemColors) {
         }}
 
         .display-tab-btn {{
+            background-image: none;
             background-color: alpha({card_bg}, 0.8);
             border: 1px solid alpha({accent}, 0.25);
-            border-radius: 12px;
+            border-radius: {control_radius}px;
             color: {window_fg};
             font-size: 13px;
             font-weight: 700;
@@ -414,6 +433,7 @@ fn setup_css(colors: &SystemColors) {
         }}
 
         .display-tab-btn.active {{
+            background-image: none;
             background-color: {accent};
             border-color: {accent};
             color: #140c0b;
@@ -425,9 +445,10 @@ fn setup_css(colors: &SystemColors) {
         }}
 
         .mode-card {{
+            background-image: none;
             background-color: {card_bg_rgba};
             border: 1px solid alpha({accent}, 0.20);
-            border-radius: 16px;
+            border-radius: {card_radius}px;
             padding: 10px 14px;
             margin: 3px;
             min-width: 160px;
@@ -457,7 +478,7 @@ fn setup_css(colors: &SystemColors) {
             font-weight: 800;
             color: {accent};
             background-color: alpha({accent}, 0.15);
-            border-radius: 6px;
+            border-radius: {hz_radius}px;
             padding: 2px 7px;
         }}
 
@@ -469,9 +490,10 @@ fn setup_css(colors: &SystemColors) {
         }}
 
         .chip-btn {{
+            background-image: none;
             background-color: alpha({card_bg}, 0.75);
             border: 1px solid alpha({accent}, 0.20);
-            border-radius: 12px;
+            border-radius: {control_radius}px;
             color: {window_fg};
             font-size: 12px;
             font-weight: 700;
@@ -485,12 +507,14 @@ fn setup_css(colors: &SystemColors) {
         }}
 
         .chip-btn.selected {{
+            background-image: none;
             background-color: {accent};
             border-color: {accent};
             color: #140c0b;
         }}
 
         .chip-status-active {{
+            background-image: none;
             background-color: alpha(#73d18a, 0.15);
             border: 1px solid #73d18a;
             color: #73d18a;
@@ -500,6 +524,7 @@ fn setup_css(colors: &SystemColors) {
         }}
 
         .chip-status-disabled {{
+            background-image: none;
             background-color: alpha(#ff5450, 0.15);
             border: 1px solid #ff5450;
             color: #ff5450;
@@ -509,10 +534,11 @@ fn setup_css(colors: &SystemColors) {
         }}
 
         .action-btn-primary {{
+            background-image: none;
             background-color: {accent};
             color: #140c0b;
             border: none;
-            border-radius: 12px;
+            border-radius: {control_radius}px;
             font-size: 13px;
             font-weight: 800;
             padding: 10px 20px;
@@ -525,10 +551,11 @@ fn setup_css(colors: &SystemColors) {
         }}
 
         .action-btn-secondary {{
+            background-image: none;
             background-color: alpha({card_bg}, 0.85);
             color: {window_fg};
             border: 1px solid alpha({accent}, 0.35);
-            border-radius: 12px;
+            border-radius: {control_radius}px;
             font-size: 13px;
             font-weight: 700;
             padding: 10px 18px;
@@ -539,18 +566,8 @@ fn setup_css(colors: &SystemColors) {
             color: {accent};
         }}
 
-        scrolledwindow scrollbar.vertical {{
-            background-color: transparent;
-            min-width: 6px;
-        }}
-        scrolledwindow scrollbar.vertical slider {{
-            background-color: alpha({accent}, 0.3);
-            border-radius: 9999px;
-            min-width: 6px;
-        }}
-        scrolledwindow scrollbar.vertical slider:hover {{
-            background-color: {accent};
-        }}
+        {texture}
+        {entry_sb}
         "#
     );
 

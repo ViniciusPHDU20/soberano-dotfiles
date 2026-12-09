@@ -599,7 +599,12 @@ dependencies = [
  "glib",
  "gtk4",
  "gtk4-layer-shell",
+ "soberano-theme-style",
 ]
+
+[[package]]
+name = "soberano-theme-style"
+version = "1.7.0"
 
 [[package]]
 name = "syn"
