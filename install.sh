@@ -843,13 +843,41 @@ else
         playerctl
         pavucontrol
 
-        # Nerd Fonts & Icons
+        # Nerd Fonts, Icons & 28-Theme Typography Suite (official Arch extra)
         ttf-jetbrains-mono-nerd
         ttf-meslo-nerd
         noto-fonts
         noto-fonts-cjk
         noto-fonts-emoji
         otf-font-awesome
+        inter-font
+        ttf-space-mono-nerd
+        ttf-nunito
+        adobe-source-serif-fonts
+        ttf-atkinson-hyperlegible
+        ttf-montserrat
+        ttf-lato
+        ttf-eurof
+        adobe-source-sans-fonts
+        ttf-cascadia-code
+        ttf-liberation
+        ttf-terminus-nerd
+        ttf-opensans
+        ttf-roboto
+        ttf-fira-mono
+        ttf-inconsolata
+        ttf-fantasque-sans-mono
+        ttf-cormorant
+        ttf-linux-libertine
+        ttf-anonymous-pro
+        ttf-fira-sans
+        ttf-mononoki-nerd
+        ttf-ubuntu-font-family
+        adobe-source-code-pro-fonts
+        ttf-fira-code
+        ttf-crimson-pro
+        ttf-gentium-plus
+        ttf-hack
 
         # Desktop Apps (bound in variables.lua)
         nemo

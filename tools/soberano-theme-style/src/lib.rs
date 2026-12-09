@@ -31,6 +31,7 @@ pub struct ThemeUiStyle {
 pub const ACTIVE_THEME_FILE: &str = "soberano_active_theme.txt";
 pub const ACTIVE_EXT_SLUG_FILE: &str = "soberano_active_ext_theme.txt";
 pub const ACTIVE_UI_OVERRIDE_FILE: &str = "soberano_active_theme_ui.toml";
+pub const ACTIVE_FONT_FILE: &str = "soberano_active_font.txt";
 
 /// Reads the active Soberano theme ID (`1..=23`) from `~/.cache/soberano_active_theme.txt`.
 pub fn active_theme_id() -> u8 {
@@ -64,14 +65,51 @@ fn cache_dir() -> PathBuf {
         .unwrap_or_else(|_| PathBuf::from(env::var("HOME").unwrap_or_default()).join(".cache"))
 }
 
-fn map_font_preset(preset: &str) -> Option<&'static str> {
+pub fn map_font_preset(preset: &str) -> Option<&'static str> {
     match preset.trim().to_ascii_lowercase().as_str() {
-        "sans" | "inter" => Some("'Inter', 'Noto Sans', sans-serif"),
+        "sans" | "inter" => Some("'Inter Variable', 'Inter', 'Noto Sans', sans-serif"),
         "mono" | "jetbrains" => Some("'JetBrainsMono Nerd Font', monospace"),
-        "serif" => Some("'Noto Serif', 'Noto Sans', serif"),
-        "editorial" => Some("'Inter', 'Helvetica Neue', 'Noto Sans', sans-serif"),
+        "serif" | "source-serif" => Some("'Source Serif 4', 'Noto Serif', serif"),
+        "editorial" | "liberation" => Some("'Liberation Sans', 'Noto Sans', sans-serif"),
+        "space-mono" => Some("'SpaceMono Nerd Font', 'JetBrainsMono Nerd Font', monospace"),
+        "nunito" => Some("'Nunito', 'Noto Sans', sans-serif"),
+        "atkinson" => Some("'Atkinson Hyperlegible', 'Noto Sans', sans-serif"),
+        "montserrat" => Some("'Montserrat', 'Noto Sans', sans-serif"),
+        "lato" => Some("'Lato', 'Noto Sans', sans-serif"),
+        "eurofurence" => Some("'eurofurence', 'Noto Sans', sans-serif"),
+        "source-sans" => Some("'Source Sans 3', 'Noto Sans', sans-serif"),
+        "cascadia" => Some("'Cascadia Code', 'JetBrainsMono Nerd Font', monospace"),
+        "terminess" | "terminus" => Some("'Terminess Nerd Font', 'JetBrainsMono Nerd Font', monospace"),
+        "open-sans" => Some("'Open Sans', 'Noto Sans', sans-serif"),
+        "roboto" => Some("'Roboto', 'Noto Sans', sans-serif"),
+        "fira-mono" => Some("'Fira Mono', 'JetBrainsMono Nerd Font', monospace"),
+        "inconsolata" => Some("'Inconsolata', 'JetBrainsMono Nerd Font', monospace"),
+        "fantasque" => Some("'Fantasque Sans Mono', 'JetBrainsMono Nerd Font', monospace"),
+        "cormorant" => Some("'Cormorant Garamond', 'Noto Serif', serif"),
+        "libertine" => Some("'Linux Libertine', 'Noto Serif', serif"),
+        "anonymous" => Some("'Anonymous Pro', 'JetBrainsMono Nerd Font', monospace"),
+        "fira-sans" => Some("'Fira Sans', 'Noto Sans', sans-serif"),
+        "mononoki" => Some("'Mononoki Nerd Font', 'JetBrainsMono Nerd Font', monospace"),
+        "ubuntu" => Some("'Ubuntu', 'Noto Sans', sans-serif"),
+        "source-code-pro" => Some("'Source Code Pro', 'JetBrainsMono Nerd Font', monospace"),
+        "fira-code" => Some("'Fira Code', 'JetBrainsMono Nerd Font', monospace"),
+        "crimson-pro" => Some("'Crimson Pro', 'Noto Serif', serif"),
+        "gentium" => Some("'Gentium Plus', 'Noto Serif', serif"),
+        "hack" => Some("'Hack', 'JetBrainsMono Nerd Font', monospace"),
         _ => None,
     }
+}
+
+/// Extracts the primary unquoted font family name from a CSS `font_family` stack
+/// (e.g., `"'Crimson Pro', 'Noto Serif', serif"` -> `"Crimson Pro"`).
+pub fn primary_font_name(font_stack: &str) -> &str {
+    font_stack
+        .split(',')
+        .next()
+        .unwrap_or("JetBrainsMono Nerd Font")
+        .trim()
+        .trim_matches('\'')
+        .trim_matches('"')
 }
 
 fn map_letter_spacing(val: &str) -> Option<&'static str> {
@@ -249,7 +287,7 @@ impl ThemeUiStyle {
                 control_radius: 10,
                 pill_radius: 8,
                 thumb_radius: 8,
-                font_family: "'Inter', 'Noto Sans', sans-serif",
+                font_family: "'Inter Variable', 'Inter', 'Noto Sans', sans-serif",
                 title_transform: "none",
                 letter_spacing: "0.35px",
             },
@@ -266,7 +304,7 @@ impl ThemeUiStyle {
                 control_radius: 0,
                 pill_radius: 0,
                 thumb_radius: 0,
-                font_family: "'JetBrainsMono Nerd Font', monospace",
+                font_family: "'SpaceMono Nerd Font', 'JetBrainsMono Nerd Font', monospace",
                 title_transform: "uppercase",
                 letter_spacing: "0.95px",
             },
@@ -283,7 +321,7 @@ impl ThemeUiStyle {
                 control_radius: 14,
                 pill_radius: 999,
                 thumb_radius: 10,
-                font_family: "'Noto Sans', 'Inter', sans-serif",
+                font_family: "'Nunito', 'Noto Sans', sans-serif",
                 title_transform: "none",
                 letter_spacing: "0.3px",
             },
@@ -300,7 +338,7 @@ impl ThemeUiStyle {
                 control_radius: 4,
                 pill_radius: 3,
                 thumb_radius: 3,
-                font_family: "'Noto Serif', 'Noto Sans', serif",
+                font_family: "'Source Serif 4', 'Noto Serif', serif",
                 title_transform: "none",
                 letter_spacing: "0.6px",
             },
@@ -317,7 +355,7 @@ impl ThemeUiStyle {
                 control_radius: 10,
                 pill_radius: 8,
                 thumb_radius: 9,
-                font_family: "'Noto Sans', 'Inter', sans-serif",
+                font_family: "'Atkinson Hyperlegible', 'Noto Sans', sans-serif",
                 title_transform: "none",
                 letter_spacing: "0.3px",
             },
@@ -334,7 +372,7 @@ impl ThemeUiStyle {
                 control_radius: 6,
                 pill_radius: 4,
                 thumb_radius: 4,
-                font_family: "'JetBrainsMono Nerd Font', 'Inter', sans-serif",
+                font_family: "'Montserrat', 'Noto Sans', sans-serif",
                 title_transform: "uppercase",
                 letter_spacing: "0.75px",
             },
@@ -351,7 +389,7 @@ impl ThemeUiStyle {
                 control_radius: 999,
                 pill_radius: 999,
                 thumb_radius: 12,
-                font_family: "'Inter', 'Noto Sans', sans-serif",
+                font_family: "'Lato', 'Noto Sans', sans-serif",
                 title_transform: "none",
                 letter_spacing: "0.35px",
             },
@@ -368,7 +406,7 @@ impl ThemeUiStyle {
                 control_radius: 999,
                 pill_radius: 999,
                 thumb_radius: 10,
-                font_family: "'Noto Sans', 'Inter', sans-serif",
+                font_family: "'eurofurence', 'Noto Sans', sans-serif",
                 title_transform: "none",
                 letter_spacing: "0.4px",
             },
@@ -385,7 +423,7 @@ impl ThemeUiStyle {
                 control_radius: 14,
                 pill_radius: 999,
                 thumb_radius: 11,
-                font_family: "'Inter', 'Noto Sans', sans-serif",
+                font_family: "'Source Sans 3', 'Noto Sans', sans-serif",
                 title_transform: "none",
                 letter_spacing: "0.35px",
             },
@@ -402,7 +440,7 @@ impl ThemeUiStyle {
                 control_radius: 3,
                 pill_radius: 2,
                 thumb_radius: 2,
-                font_family: "'JetBrainsMono Nerd Font', monospace",
+                font_family: "'Cascadia Code', 'JetBrainsMono Nerd Font', monospace",
                 title_transform: "uppercase",
                 letter_spacing: "0.9px",
             },
@@ -419,7 +457,7 @@ impl ThemeUiStyle {
                 control_radius: 0,
                 pill_radius: 0,
                 thumb_radius: 0,
-                font_family: "'Inter', 'Helvetica Neue', 'Noto Sans', sans-serif",
+                font_family: "'Liberation Sans', 'Noto Sans', sans-serif",
                 title_transform: "uppercase",
                 letter_spacing: "1.1px",
             },
@@ -436,7 +474,7 @@ impl ThemeUiStyle {
                 control_radius: 0,
                 pill_radius: 0,
                 thumb_radius: 0,
-                font_family: "'JetBrainsMono Nerd Font', monospace",
+                font_family: "'Terminess Nerd Font', 'JetBrainsMono Nerd Font', monospace",
                 title_transform: "uppercase",
                 letter_spacing: "1.0px",
             },
@@ -453,7 +491,7 @@ impl ThemeUiStyle {
                 control_radius: 999,
                 pill_radius: 999,
                 thumb_radius: 12,
-                font_family: "'Inter', 'Noto Sans', sans-serif",
+                font_family: "'Open Sans', 'Noto Sans', sans-serif",
                 title_transform: "none",
                 letter_spacing: "0.3px",
             },
@@ -470,7 +508,7 @@ impl ThemeUiStyle {
                 control_radius: 12,
                 pill_radius: 999,
                 thumb_radius: 10,
-                font_family: "'Inter', 'Noto Sans', sans-serif",
+                font_family: "'Roboto', 'Noto Sans', sans-serif",
                 title_transform: "none",
                 letter_spacing: "0.2px",
             },
@@ -487,7 +525,7 @@ impl ThemeUiStyle {
                 control_radius: 0,
                 pill_radius: 0,
                 thumb_radius: 0,
-                font_family: "'JetBrainsMono Nerd Font', monospace",
+                font_family: "'Fira Mono', 'JetBrainsMono Nerd Font', monospace",
                 title_transform: "uppercase",
                 letter_spacing: "0.85px",
             },
@@ -504,7 +542,7 @@ impl ThemeUiStyle {
                 control_radius: 0,
                 pill_radius: 0,
                 thumb_radius: 0,
-                font_family: "'JetBrainsMono Nerd Font', monospace",
+                font_family: "'Inconsolata', 'JetBrainsMono Nerd Font', monospace",
                 title_transform: "uppercase",
                 letter_spacing: "0.9px",
             },
@@ -521,7 +559,7 @@ impl ThemeUiStyle {
                 control_radius: 12,
                 pill_radius: 999,
                 thumb_radius: 9,
-                font_family: "'JetBrainsMono Nerd Font', 'Inter', sans-serif",
+                font_family: "'Fantasque Sans Mono', 'JetBrainsMono Nerd Font', monospace",
                 title_transform: "uppercase",
                 letter_spacing: "0.7px",
             },
@@ -538,7 +576,7 @@ impl ThemeUiStyle {
                 control_radius: 3,
                 pill_radius: 2,
                 thumb_radius: 2,
-                font_family: "'Noto Serif', 'JetBrainsMono Nerd Font', serif",
+                font_family: "'Cormorant Garamond', 'Noto Serif', serif",
                 title_transform: "uppercase",
                 letter_spacing: "1.1px",
             },
@@ -555,7 +593,7 @@ impl ThemeUiStyle {
                 control_radius: 6,
                 pill_radius: 4,
                 thumb_radius: 5,
-                font_family: "'Noto Serif', 'JetBrainsMono Nerd Font', serif",
+                font_family: "'Linux Libertine', 'Noto Serif', serif",
                 title_transform: "uppercase",
                 letter_spacing: "0.85px",
             },
@@ -572,7 +610,7 @@ impl ThemeUiStyle {
                 control_radius: 0,
                 pill_radius: 0,
                 thumb_radius: 0,
-                font_family: "'JetBrainsMono Nerd Font', monospace",
+                font_family: "'Anonymous Pro', 'JetBrainsMono Nerd Font', monospace",
                 title_transform: "uppercase",
                 letter_spacing: "0.95px",
             },
@@ -589,7 +627,7 @@ impl ThemeUiStyle {
                 control_radius: 0,
                 pill_radius: 0,
                 thumb_radius: 0,
-                font_family: "'Inter', 'Noto Sans', sans-serif",
+                font_family: "'Fira Sans', 'Noto Sans', sans-serif",
                 title_transform: "uppercase",
                 letter_spacing: "0.8px",
             },
@@ -606,7 +644,7 @@ impl ThemeUiStyle {
                 control_radius: 4,
                 pill_radius: 3,
                 thumb_radius: 3,
-                font_family: "'JetBrainsMono Nerd Font', monospace",
+                font_family: "'Mononoki Nerd Font', 'JetBrainsMono Nerd Font', monospace",
                 title_transform: "uppercase",
                 letter_spacing: "0.85px",
             },
@@ -623,7 +661,7 @@ impl ThemeUiStyle {
                 control_radius: 999,
                 pill_radius: 999,
                 thumb_radius: 12,
-                font_family: "'Noto Sans', 'Inter', sans-serif",
+                font_family: "'Ubuntu', 'Noto Sans', sans-serif",
                 title_transform: "none",
                 letter_spacing: "0.4px",
             },
@@ -923,5 +961,29 @@ mod tests {
         assert_eq!(morphed.font_family, "'JetBrainsMono Nerd Font', monospace");
         assert_eq!(morphed.title_transform, "uppercase");
         assert!(!morphed.texture_css(".s", ".c").contains('#'));
+    }
+
+    #[test]
+    fn all_23_builtins_and_5_store_presets_have_28_distinct_fonts() {
+        let mut fonts = HashSet::new();
+        for id in 1..=THEME_COUNT {
+            let st = ThemeUiStyle::for_theme(id);
+            let primary = primary_font_name(st.font_family);
+            assert!(
+                fonts.insert(primary),
+                "duplicate primary font '{primary}' on theme {id} ({})",
+                st.slug
+            );
+        }
+        assert_eq!(fonts.len(), 23);
+        for preset in ["source-code-pro", "fira-code", "crimson-pro", "gentium", "hack"] {
+            let stack = map_font_preset(preset).expect("valid store font preset");
+            let primary = primary_font_name(stack);
+            assert!(
+                fonts.insert(primary),
+                "store font preset '{preset}' ('{primary}') duplicates an existing theme font"
+            );
+        }
+        assert_eq!(fonts.len(), 28);
     }
 }

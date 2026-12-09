@@ -106,11 +106,24 @@ if [ -z "$theme" ]; then
 fi
 [ -n "$theme" ] || theme="nordic-slate"
 
-sound="${SOUNDS_DIR}/${theme}/${event}.opus"
-# O chime de boot é a própria assinatura do bundle: um arquivo por tema já
-# existe, então não há assets extras só para o login.
-if [ ! -f "$sound" ] && [ "$event" = "boot" ]; then
-    sound="${SOUNDS_DIR}/${theme}/theme.opus"
+sound=""
+ext_slug="$(cat "${CACHE_DIR}/soberano_active_ext_theme.txt" 2>/dev/null | tr -d '[:space:]' || true)"
+if [[ "$ext_slug" =~ ^[a-z0-9][a-z0-9-]{0,46}[a-z0-9]$ ]]; then
+    ext_dir="${XDG_DATA_HOME:-$HOME/.local/share}/soberano/themes/${ext_slug}/sounds"
+    if [ -f "${ext_dir}/${event}.opus" ]; then
+        sound="${ext_dir}/${event}.opus"
+    elif [ "$event" = "boot" ] && [ -f "${ext_dir}/theme.opus" ]; then
+        sound="${ext_dir}/theme.opus"
+    fi
+fi
+
+if [ -z "$sound" ]; then
+    sound="${SOUNDS_DIR}/${theme}/${event}.opus"
+    # O chime de boot é a própria assinatura do bundle: um arquivo por tema já
+    # existe, então não há assets extras só para o login.
+    if [ ! -f "$sound" ] && [ "$event" = "boot" ]; then
+        sound="${SOUNDS_DIR}/${theme}/theme.opus"
+    fi
 fi
 [ -f "$sound" ] || sound="${SOUNDS_DIR}/nordic-slate/${event}.opus"
 if [ ! -f "$sound" ] && [ "$event" = "boot" ]; then

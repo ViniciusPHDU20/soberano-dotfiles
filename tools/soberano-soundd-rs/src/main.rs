@@ -284,6 +284,31 @@ impl SharedState {
     }
 
     fn resolve_sound(&self, event: &str) -> Option<PathBuf> {
+        // Check bundled sounds inside active external Store theme first
+        let ext_file = self.paths.cache_dir.join("soberano_active_ext_theme.txt");
+        if let Ok(raw) = fs::read_to_string(&ext_file) {
+            let ext_slug = raw.trim();
+            if ext_slug.len() >= 2
+                && ext_slug.len() <= 48
+                && ext_slug
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+            {
+                let data_home = env::var("XDG_DATA_HOME")
+                    .map(PathBuf::from)
+                    .unwrap_or_else(|_| {
+                        PathBuf::from(env::var("HOME").unwrap_or_default()).join(".local/share")
+                    });
+                let ext_sound = data_home
+                    .join("soberano/themes")
+                    .join(ext_slug)
+                    .join("sounds")
+                    .join(format!("{}.opus", event));
+                if ext_sound.is_file() {
+                    return Some(ext_sound);
+                }
+            }
+        }
         let slug = self.active_theme_slug();
         let primary = self.paths.sounds_dir.join(&slug).join(format!("{}.opus", event));
         if primary.is_file() {

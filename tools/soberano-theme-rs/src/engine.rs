@@ -530,22 +530,20 @@ pub fn apply_preset(preset: &PresetSpec, notify: bool) -> Result<(), String> {
         run_quiet("hyprctl", &["eval", &eval_str]);
     }
 
-    // Sync Wayle custom SCSS partial
+    // Sync Wayle custom SCSS partial (+ per-theme typography override when present)
     let styles_dir = dotfiles.join("config/wayle/styles");
     let partial_file = styles_dir.join(format!("_{}.scss", preset.scss_partial));
-    let index_scss = if !preset.scss_partial.is_empty() && partial_file.is_file() {
-        format!(
-            "// Custom Wayle styles. Anything here overrides the built-in styling.\n\
-             // Managed automatically by soberano-theme-rs for Preset {}.\n\
-             @import \"icons_depth\";\n\
-             @import \"{}\";\n",
-            preset.id, preset.scss_partial
-        )
-    } else {
+    let has_font_partial = styles_dir.join("_theme_font.scss").is_file();
+    let mut index_scss = String::from(
         "// Custom Wayle styles. Anything here overrides the built-in styling.\n\
-         @import \"icons_depth\";\n"
-            .to_string()
-    };
+         @import \"icons_depth\";\n",
+    );
+    if !preset.scss_partial.is_empty() && partial_file.is_file() {
+        index_scss.push_str(&format!("@import \"{}\";\n", preset.scss_partial));
+    }
+    if has_font_partial {
+        index_scss.push_str("@import \"theme_font\";\n");
+    }
     let _ = write_file_ensuring_dir(&styles_dir.join("index.scss"), &index_scss);
 
     // Manage secondary Cairo/GTK4 HUD companions
@@ -610,6 +608,79 @@ fn sync_wayle_icons(dotfiles: &Path, dash_icon: &str) {
     run_quiet("wayle", &["icons", "sync"]);
 }
 
+/// Synchronizes the active theme's unique typography across Cairo HUDs, Wayle SCSS,
+/// Fuzzel launcher, and Kitty (keeping Kitty strictly monospace).
+fn sync_theme_typography(font_stack: &str, dotfiles: &Path) {
+    let primary = soberano_theme_style::primary_font_name(font_stack);
+    let _ = write_file_ensuring_dir(
+        &cache_dir().join(soberano_theme_style::ACTIVE_FONT_FILE),
+        &format!("{primary}\n"),
+    );
+
+    // Wayle SCSS typography partial (zero hardcoded hex colors, preserves Nerd icon fallback)
+    let font_scss = format!(
+        "// Managed automatically by soberano-theme-rs — per-theme typography\n\
+         :root {{\n\
+           --font-sans: {font_stack};\n\
+           --font-mono: {font_stack};\n\
+         }}\n\
+         .bar, .bar .module, .bar label, .bar button {{\n\
+           font-family: {font_stack};\n\
+         }}\n"
+    );
+    let _ = write_file_ensuring_dir(
+        &dotfiles.join("config/wayle/styles/_theme_font.scss"),
+        &font_scss,
+    );
+
+    // Fuzzel launcher font
+    let fuzzel_cfg = dotfiles.join("config/fuzzel/fuzzel.ini");
+    if let Ok(cur) = fs::read_to_string(&fuzzel_cfg) {
+        let fuzzel_font = format!("{primary}:size=11:weight=medium");
+        let next = upsert_ini_key(&cur, "font", &fuzzel_font, "=", None);
+        let _ = fs::write(&fuzzel_cfg, next);
+    }
+
+    // Kitty terminal font (monospace-only so terminal grid stays razor-sharp)
+    let is_mono = font_stack.contains("monospace");
+    let kitty_font = if is_mono {
+        primary
+    } else {
+        "JetBrainsMono Nerd Font"
+    };
+    let kitty_cfg = dotfiles.join("config/kitty/kitty.conf");
+    if let Ok(cur) = fs::read_to_string(&kitty_cfg) {
+        let mut replaced = false;
+        let mut out: Vec<String> = Vec::new();
+        for line in cur.lines() {
+            if !replaced && line.trim_start().starts_with("font_family") {
+                out.push(format!("font_family                 {kitty_font}"));
+                replaced = true;
+            } else {
+                out.push(line.to_string());
+            }
+        }
+        let mut joined = out.join("\n");
+        joined.push('\n');
+        let _ = fs::write(&kitty_cfg, joined);
+    }
+}
+
+fn import_store_svg_emblem(slug: &str, svg_path: &Path) -> Option<String> {
+    let body = fs::read_to_string(svg_path).ok()?;
+    let low = body.to_ascii_lowercase();
+    if !low.contains("<svg") || low.contains("<script") || body.len() > 65_536 {
+        return None;
+    }
+    let icon_name = format!("cm-store-{slug}-symbolic");
+    let dst = data_dir()
+        .join("wayle/icons/hicolor/scalable/actions")
+        .join(format!("{icon_name}.svg"));
+    write_file_ensuring_dir(&dst, &body).ok()?;
+    run_quiet("wayle", &["icons", "sync"]);
+    Some(icon_name)
+}
+
 pub fn apply_theme(theme: &ThemeSpec) -> Result<(), String> {
     let dotfiles = dotfiles_dir();
     let cache = cache_dir();
@@ -623,6 +694,9 @@ pub fn apply_theme(theme: &ThemeSpec) -> Result<(), String> {
     write_file_ensuring_dir(&cache.join("soberano_matugen_scheme.txt"), &format!("{}\n", theme.matugen_scheme))?;
     write_file_ensuring_dir(&cache.join("soberano_matugen_contrast.txt"), &format!("{}\n", theme.matugen_contrast))?;
     write_file_ensuring_dir(&cache.join("soberano_active_sound.txt"), &format!("{}\n", theme.sound_slug))?;
+
+    let ui_style = soberano_theme_style::ThemeUiStyle::for_theme(theme.id);
+    sync_theme_typography(ui_style.font_family, &dotfiles);
 
     println!(":: Aplicando Tema Soberano: {}", theme.name);
 
@@ -777,7 +851,11 @@ pub fn apply_external_theme(ext: &ExternalTheme) -> Result<(), String> {
 
     println!(":: Aplicando Tema da Loja: {} ({})", ext.name, ext.slug);
 
-    // 0. Sound chime + icon theme + dual Hyprcursor/Xcursor pack (base theme pack)
+    // Sync unique Store typography (Cairo HUD, Wayle SCSS, Fuzzel, Kitty)
+    let active_ui = soberano_theme_style::ThemeUiStyle::active();
+    sync_theme_typography(active_ui.font_family, &dotfiles);
+
+    // 0. Sound chime + icon theme + dual Hyprcursor/Xcursor pack (custom Store cursor or base fallback)
     let sound_sh = dotfiles.join("scripts/soberano-sound.sh");
     if sound_sh.is_file() {
         let _ = Command::new(&sound_sh)
@@ -791,18 +869,29 @@ pub fn apply_external_theme(ext: &ExternalTheme) -> Result<(), String> {
 
     let cursor_bin = dotfiles.join("scripts/soberano-cursors-gen-rs");
     if cursor_bin.is_file() {
-        let id_str = ext.base_theme_id.to_string();
-        run_quiet(
-            &cursor_bin.to_string_lossy(),
-            &["--theme", &id_str, "--apply", "--quiet"],
-        );
+        let bin_s = cursor_bin.to_string_lossy().to_string();
+        let custom_ok = !ext.cursor_theme.is_empty()
+            && run_quiet(&bin_s, &["--theme", &ext.cursor_theme, "--apply", "--quiet"]);
+        if !custom_ok {
+            let id_str = ext.base_theme_id.to_string();
+            run_quiet(&bin_s, &["--theme", &id_str, "--apply", "--quiet"]);
+        }
     }
 
-    // 1. Sync Matugen scheme/contrast + Dashboard SVG emblem in Wayle config.toml
+    // 1. Sync Matugen scheme/contrast + Dashboard SVG emblem (supports bundled .svg in Store archive!)
+    let effective_dash_icon = if ext.dash_icon.ends_with(".svg") {
+        let svg_src = ext.dir.join(&ext.dash_icon);
+        import_store_svg_emblem(&ext.slug, &svg_src)
+            .unwrap_or_else(|| "soberano-beastie-symbolic".to_string())
+    } else {
+        sync_wayle_icons(&dotfiles, &ext.dash_icon);
+        ext.dash_icon.clone()
+    };
+
     let wayle_cfg = dotfiles.join("config/wayle/config.toml");
     if let Ok(cur) = fs::read_to_string(&wayle_cfg) {
         let scheme_val = format!("\"{}\"", ext.matugen_scheme);
-        let icon_val = format!("\"{}\"", ext.dash_icon);
+        let icon_val = format!("\"{effective_dash_icon}\"");
         let mut next = update_toml_table(
             &cur,
             "styling",
@@ -814,7 +903,6 @@ pub fn apply_external_theme(ext: &ExternalTheme) -> Result<(), String> {
         next = update_toml_table(&next, "modules.dashboard", &[("icon-override", &icon_val)]);
         let _ = fs::write(&wayle_cfg, next);
     }
-    sync_wayle_icons(&dotfiles, &ext.dash_icon);
 
     // 2. Apply base Wayle preset + optional external Wayle/Hyprland/SCSS overrides
     let preset = resolve_preset(&ext.base_preset.to_string())
@@ -891,15 +979,19 @@ pub fn apply_external_theme(ext: &ExternalTheme) -> Result<(), String> {
                 let standalone = format!(
                     "// Custom Wayle styles (Standalone Store Theme: {}).\n\
                      @import \"icons_depth\";\n\
-                     @import \"external_theme\";\n",
+                     @import \"external_theme\";\n\
+                     @import \"theme_font\";\n",
                     ext.slug
                 );
                 let _ = fs::write(styles_dir.join("index.scss"), standalone);
             } else if let Ok(mut idx) = fs::read_to_string(styles_dir.join("index.scss")) {
                 if !idx.contains("@import \"external_theme\";") {
                     idx.push_str("@import \"external_theme\";\n");
-                    let _ = fs::write(styles_dir.join("index.scss"), idx);
                 }
+                if !idx.contains("@import \"theme_font\";") {
+                    idx.push_str("@import \"theme_font\";\n");
+                }
+                let _ = fs::write(styles_dir.join("index.scss"), idx);
             }
             needs_wayle_restart = true;
         }
@@ -960,16 +1052,40 @@ pub fn apply_external_theme(ext: &ExternalTheme) -> Result<(), String> {
         }
     }
 
-    // 3. Animation profile + Kitty opacity
-    let anim_src = dotfiles
-        .join("config/hypr/animations")
-        .join(format!("{}.lua", ext.anim_profile));
-    if anim_src.is_file() {
-        let _ = fs::copy(&anim_src, dotfiles.join("config/hypr/config/animations.lua"));
-        let _ = write_file_ensuring_dir(
-            &cache.join("soberano_animation.txt"),
-            &format!("{}\n", ext.anim_profile),
+    // 3. Animation profile (declarative [animation] table OR built-in profile) + Kitty opacity
+    if let Some([x1, y1, x2, y2]) = ext.anim_bezier {
+        let sp = ext.anim_speed.unwrap_or(3.2);
+        let sp_out = (sp * 0.85).max(1.0);
+        let sp_ws = (sp * 1.15).min(12.0);
+        let sp_fade = (sp * 0.65).max(1.0);
+        let win_st = ext.anim_win_style.as_deref().unwrap_or("popin 84%");
+        let ws_st = ext.anim_ws_style.as_deref().unwrap_or("slide");
+        let anim_lua = format!(
+            "-- Declarative Store Animation Curve ({})\n\
+             hl.curve(\"storeMain\", {{ type = \"bezier\", points = {{ {{{x1:.3}, {y1:.3}}}, {{{x2:.3}, {y2:.3}}} }} }})\n\
+             hl.animation({{ leaf = \"global\",              enabled = true, speed = {sp:.2}, bezier = \"storeMain\" }})\n\
+             hl.animation({{ leaf = \"windows\",             enabled = true, speed = {sp:.2}, bezier = \"storeMain\", style = \"{win_st}\" }})\n\
+             hl.animation({{ leaf = \"windowsOut\",          enabled = true, speed = {sp_out:.2}, bezier = \"storeMain\", style = \"{win_st}\" }})\n\
+             hl.animation({{ leaf = \"workspaces\",          enabled = true, speed = {sp_ws:.2}, bezier = \"storeMain\", style = \"{ws_st}\" }})\n\
+             hl.animation({{ leaf = \"specialWorkspaceIn\",  enabled = true, speed = {sp:.2}, bezier = \"storeMain\", style = \"slide top\" }})\n\
+             hl.animation({{ leaf = \"specialWorkspaceOut\", enabled = true, speed = {sp_out:.2}, bezier = \"storeMain\", style = \"slide bottom\" }})\n\
+             hl.animation({{ leaf = \"fadeIn\",              enabled = true, speed = {sp_fade:.2}, bezier = \"storeMain\" }})\n\
+             hl.animation({{ leaf = \"fadeOut\",             enabled = true, speed = {sp_fade:.2}, bezier = \"storeMain\" }})\n",
+            ext.slug
         );
+        let _ = write_file_ensuring_dir(&dotfiles.join("config/hypr/config/animations.lua"), &anim_lua);
+        let _ = write_file_ensuring_dir(&cache.join("soberano_animation.txt"), &format!("Store:{}\n", ext.slug));
+    } else {
+        let anim_src = dotfiles
+            .join("config/hypr/animations")
+            .join(format!("{}.lua", ext.anim_profile));
+        if anim_src.is_file() {
+            let _ = fs::copy(&anim_src, dotfiles.join("config/hypr/config/animations.lua"));
+            let _ = write_file_ensuring_dir(
+                &cache.join("soberano_animation.txt"),
+                &format!("{}\n", ext.anim_profile),
+            );
+        }
     }
     let kitty_cfg = dotfiles.join("config/kitty/kitty.conf");
     if let Ok(cur) = fs::read_to_string(&kitty_cfg) {

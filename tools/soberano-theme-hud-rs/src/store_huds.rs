@@ -11,7 +11,7 @@ use gtk4::glib;
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use crate::creative_fx;
-use crate::{draw_text, kanji_ws, HudState};
+use crate::{active_font_or, draw_text, kanji_ws, HudState};
 
 fn rounded_rect(cr: &cairo::Context, x: f64, y: f64, w: f64, h: f64, r: f64) {
     let r = r.min(w * 0.5).min(h * 0.5).max(0.0);
@@ -40,17 +40,18 @@ fn draw_text_centered(
     bold: bool,
     mono: bool,
 ) {
-    let family = if mono {
+    let fallback = if mono {
         "JetBrainsMono Nerd Font"
     } else {
         "Noto Serif"
     };
+    let family = active_font_or(fallback);
     let weight = if bold {
         cairo::FontWeight::Bold
     } else {
         cairo::FontWeight::Normal
     };
-    cr.select_font_face(family, cairo::FontSlant::Normal, weight);
+    cr.select_font_face(&family, cairo::FontSlant::Normal, weight);
     cr.set_font_size(size);
     let tx = cr
         .text_extents(text)
@@ -106,17 +107,18 @@ fn draw_text_right(
     bold: bool,
     mono: bool,
 ) {
-    let family = if mono {
+    let fallback = if mono {
         "JetBrainsMono Nerd Font"
     } else {
         "Noto Serif"
     };
+    let family = active_font_or(fallback);
     let weight = if bold {
         cairo::FontWeight::Bold
     } else {
         cairo::FontWeight::Normal
     };
-    cr.select_font_face(family, cairo::FontSlant::Normal, weight);
+    cr.select_font_face(&family, cairo::FontSlant::Normal, weight);
     cr.set_font_size(size);
     let tx = cr
         .text_extents(text)

@@ -229,6 +229,56 @@ fn pointer_geometry(spec: &CursorSpec, mirror_x: bool) -> (String, String) {
                 ),
             )
         }
+        PointerStyle::AeroCockpit => {
+            // Orbital Delta-Wing Avionics Pointer: swept delta fuselage + twin stabilizer notches + cyan reticle pip
+            let base = "M3.5 2.5 L19.0 10.6 L14.8 12.2 L16.4 14.0 L12.2 13.6 L14.8 19.8 L12.4 20.8 L9.4 14.4 L5.2 17.6 L4.6 13.4 Z";
+            (
+                format!(r#"<path d="{base}" fill="{sh_c}"/>"#),
+                format!(
+                    r#"<path d="{base}" fill="{fl}" stroke="{st}" stroke-width="1.45" stroke-linejoin="miter"/><path d="M4.8 3.9 L16.6 10.4 L11.4 12.4 L6.0 15.2 Z" fill="{f2}"/><path d="M5.2 4.4 L11.4 12.4 M7.8 9.2 L13.2 10.6" stroke="{ac}" stroke-width="1.15" stroke-linecap="square"/><circle cx="5.2" cy="4.4" r="1.0" fill="{a2}"/>"#
+                ),
+            )
+        }
+        PointerStyle::ObsidianPillars => {
+            // Brutalist Volcanic Basalt Chisel: monolithic stepped stone wedge + glowing amber magma cleft
+            let base = "M3.5 2.5 L17.6 11.8 L17.6 13.4 L12.0 13.4 L14.6 20.2 L11.6 21.0 L8.8 14.2 L4.4 18.0 L3.5 16.4 Z";
+            (
+                format!(r#"<path d="{base}" fill="{sh_c}"/>"#),
+                format!(
+                    r#"<path d="{base}" fill="{fl}" stroke="{st}" stroke-width="1.5" stroke-linejoin="miter"/><path d="M4.6 4.0 L16.4 12.0 L11.0 12.6 L4.6 15.6 Z" fill="{f2}"/><path d="M4.4 3.6 L8.6 9.8 L7.4 11.4 L11.8 19.8" fill="none" stroke="{ac}" stroke-width="1.3" stroke-linejoin="miter"/><path d="M5.4 5.2 L8.2 9.4" stroke="{a2}" stroke-width="0.9"/>"#
+                ),
+            )
+        }
+        PointerStyle::KyotoMirror => {
+            // Urushi Calligraphy Brush Nib: graceful S-curve lacquer silhouette + water ripple halo + vermilion dot
+            let base = "M3.5 2.5 C9.2 4.6 15.6 9.0 18.0 12.6 C15.2 13.4 12.8 13.2 11.6 13.6 L14.2 19.8 C13.2 20.8 11.8 20.9 11.2 19.8 L8.6 14.2 C6.4 15.6 5.0 17.2 4.0 18.6 C3.2 13.4 3.0 7.8 3.5 2.5 Z";
+            (
+                format!(r#"<path d="{base}" fill="{sh_c}"/>"#),
+                format!(
+                    r#"<path d="{base}" fill="{fl}" stroke="{st}" stroke-width="1.5" stroke-linejoin="round"/><path d="M4.8 4.4 C9.2 6.0 13.8 9.2 15.8 11.8 C12.4 12.4 9.2 12.6 5.8 15.2 Z" fill="{f2}"/><circle cx="9.2" cy="10.8" r="2.6" fill="none" stroke="{a2}" stroke-width="0.95" opacity="0.85"/><circle cx="9.2" cy="10.8" r="1.25" fill="{ac}"/>"#
+                ),
+            )
+        }
+        PointerStyle::SolarisFrame => {
+            // Eclipse Corona Astrolabe Needle: razor-slender pointer framing a glowing solar eclipse ring
+            let base = "M3.5 2.5 L18.2 11.8 L12.2 12.8 L15.2 19.8 L12.8 21.0 L9.6 14.0 L5.0 17.8 Z";
+            (
+                format!(r#"<path d="{base}" fill="{sh_c}"/>"#),
+                format!(
+                    r#"<path d="{base}" fill="{fl}" stroke="{st}" stroke-width="1.45" stroke-linejoin="round"/><path d="M4.6 3.8 L15.8 11.2 L10.6 12.0 Z" fill="{f2}"/><circle cx="9.2" cy="10.2" r="2.6" fill="{fl}" stroke="{st}" stroke-width="1.25"/><path d="M7.6 8.2 A2.6 2.6 0 0 1 11.4 11.4" fill="none" stroke="{a2}" stroke-width="1.15" stroke-linecap="round"/><path d="M10.4 13.6 L13.8 19.6" stroke="{ac}" stroke-width="1.1" stroke-linecap="round"/>"#
+                ),
+            )
+        }
+        PointerStyle::NeonGridline => {
+            // Laser-Etched Isometric CAD Vector Pointer: sharp polygonal outline + inner hollow laser frame + cyan axis cross
+            let base = "M3.5 2.5 L18.6 11.6 L12.8 12.6 L16.0 19.8 L13.4 21.0 L10.0 13.8 L5.4 17.8 Z";
+            (
+                format!(r#"<path d="{base}" fill="{sh_c}"/>"#),
+                format!(
+                    r#"<path d="{base}" fill="{fl}" stroke="{st}" stroke-width="1.5" stroke-linejoin="miter"/><path d="M5.6 5.0 L14.8 10.8 L10.4 11.6 L6.6 14.8 Z" fill="{f2}" stroke="{ac}" stroke-width="1.05" stroke-linejoin="miter"/><path d="M1.2 2.5 H2.6 M3.5 0.4 V1.8 M11.4 14.4 L14.4 20.0" stroke="{a2}" stroke-width="1.1" stroke-linecap="square"/>"#
+                ),
+            )
+        }
     };
 
     if mirror_x {

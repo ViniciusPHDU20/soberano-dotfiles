@@ -127,6 +127,7 @@ pub(crate) struct HudState {
     pub(crate) cpu_hist: [f64; 24],
     pub(crate) net_hist: [f64; 24],
     pub(crate) tick_seq: u64,
+    pub(crate) font_primary: String,
 }
 
 impl Default for HudState {
@@ -164,12 +165,38 @@ impl Default for HudState {
             cpu_hist: [0.0; 24],
             net_hist: [0.0; 24],
             tick_seq: 0,
+            font_primary: load_active_font(),
         }
     }
 }
 
 thread_local! {
     static HUD_SLOT: RefCell<Option<(Rc<RefCell<HudState>>, DrawingArea)>> = const { RefCell::new(None) };
+    static ACTIVE_HUD_FONT: RefCell<String> = const { RefCell::new(String::new()) };
+}
+
+fn load_active_font() -> String {
+    let cache = env::var("XDG_CACHE_HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from(env::var("HOME").unwrap_or_else(|_| "/tmp".to_string())).join(".cache"));
+    if let Ok(raw) = fs::read_to_string(cache.join("soberano_active_font.txt")) {
+        let f = raw.trim();
+        if !f.is_empty() && f.len() <= 64 && f.bytes().all(|b| b.is_ascii_alphanumeric() || b == b' ' || b == b'-') {
+            return f.to_string();
+        }
+    }
+    "JetBrainsMono Nerd Font".to_string()
+}
+
+pub(crate) fn active_font_or(fallback: &str) -> String {
+    ACTIVE_HUD_FONT.with(|cell| {
+        let s = cell.borrow();
+        if s.is_empty() {
+            fallback.to_string()
+        } else {
+            s.clone()
+        }
+    })
 }
 
 fn hypr_dir() -> Option<PathBuf> {
@@ -451,11 +478,17 @@ fn draw_text_face(
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn draw_text(cr: &cairo::Context, x: f64, y: f64, s: &str, r: f64, g: f64, b: f64, a: f64, size: f64, bold: bool, mono: bool) {
-    let family = if mono { "JetBrainsMono Nerd Font" } else { "Noto Sans" };
-    draw_text_face(cr, x, y, s, r, g, b, a, size, bold, family);
+    let fallback = if mono { "JetBrainsMono Nerd Font" } else { "Noto Sans" };
+    let family = active_font_or(fallback);
+    draw_text_face(cr, x, y, s, r, g, b, a, size, bold, &family);
 }
 
 fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &HudState) {
+    ACTIVE_HUD_FONT.with(|cell| {
+        let mut s = cell.borrow_mut();
+        s.clear();
+        s.push_str(&st.font_primary);
+    });
     let w = width as f64;
     let h = height as f64;
     let (ar, ag, ab) = st.accent;
@@ -2134,6 +2167,7 @@ fn build_ui(app: &Application, mode: HudMode) {
             cur.accent = acc;
             cur.fg = fgc;
             cur.err = errc;
+            cur.font_primary = load_active_font();
             if track_sys {
                 let mut pc = prev_ref.borrow_mut();
                 update_sys_metrics(&mut cur, &mut pc);

@@ -85,6 +85,10 @@ pub struct ExternalTheme {
     pub gaps_in: Option<u8>,
     pub gaps_out: Option<u8>,
     pub blur: Option<bool>,
+    pub anim_bezier: Option<[f64; 4]>,
+    pub anim_speed: Option<f64>,
+    pub anim_win_style: Option<String>,
+    pub anim_ws_style: Option<String>,
     pub studio_title: Option<String>,
     pub ui_toml: String,
 }
@@ -456,6 +460,10 @@ pub fn parse_theme_toml(
     let mut gaps_in: Option<u8> = None;
     let mut gaps_out: Option<u8> = None;
     let mut blur: Option<bool> = None;
+    let mut anim_bezier: Option<[f64; 4]> = None;
+    let mut anim_speed: Option<f64> = None;
+    let mut anim_win_style: Option<String> = None;
+    let mut anim_ws_style: Option<String> = None;
     let mut studio_title: Option<String> = None;
     let mut ui_lines: Vec<String> = Vec::new();
 
@@ -515,6 +523,62 @@ pub fn parse_theme_toml(
                 }
             } else {
                 ui_lines.push(format!("{key} = \"{clean_val}\""));
+            }
+            continue;
+        }
+
+        if section == "animation" {
+            let clean_val = strip_inline_comment(v_trim)
+                .trim()
+                .trim_matches('"')
+                .trim_matches('\'');
+            match key {
+                "bezier" => {
+                    let inner = v_trim.trim_start_matches('[').trim_end_matches(']');
+                    let nums: Vec<f64> = inner
+                        .split(',')
+                        .filter_map(|p| p.trim().parse::<f64>().ok())
+                        .collect();
+                    if nums.len() == 4
+                        && nums.iter().all(|v| v.is_finite() && (-1.0..=2.0).contains(v))
+                    {
+                        anim_bezier = Some([nums[0], nums[1], nums[2], nums[3]]);
+                    }
+                }
+                "speed" => {
+                    if let Ok(sp) = clean_val.parse::<f64>() {
+                        if sp.is_finite() && (0.5..=12.0).contains(&sp) {
+                            anim_speed = Some(sp);
+                        }
+                    }
+                }
+                "win_style" => {
+                    if matches!(
+                        clean_val,
+                        "popin 75%"
+                            | "popin 80%"
+                            | "popin 84%"
+                            | "popin 88%"
+                            | "popin 92%"
+                            | "slide"
+                            | "slide top"
+                            | "slide bottom"
+                            | "slide left"
+                            | "slide right"
+                            | "gnomed"
+                    ) {
+                        anim_win_style = Some(clean_val.to_string());
+                    }
+                }
+                "ws_style" => {
+                    if matches!(
+                        clean_val,
+                        "slide" | "slidevert" | "slidefade 15%" | "slidefadevert 15%" | "fade"
+                    ) {
+                        anim_ws_style = Some(clean_val.to_string());
+                    }
+                }
+                _ => {}
             }
             continue;
         }
@@ -675,6 +739,9 @@ pub fn parse_theme_toml(
     if shader.ends_with(".glsl") && !is_safe_rel_path(&shader) {
         return Err(format!("Caminho de shader inseguro: '{shader}'"));
     }
+    if dash_icon.ends_with(".svg") && !is_safe_rel_path(&dash_icon) {
+        return Err(format!("Caminho de emblema SVG inseguro: '{dash_icon}'"));
+    }
     if let Some(ref layout) = wayle_layout {
         validate_wayle_layout_no_systray(layout)?;
     }
@@ -718,6 +785,10 @@ pub fn parse_theme_toml(
         gaps_in,
         gaps_out,
         blur,
+        anim_bezier,
+        anim_speed,
+        anim_win_style,
+        anim_ws_style,
         studio_title,
         ui_toml,
     })
