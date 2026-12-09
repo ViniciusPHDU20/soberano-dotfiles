@@ -392,24 +392,29 @@ fn start_hud_companion(companion: HudCompanion, dotfiles: &Path) {
                 );
             }
         }
-        HudCompanion::ThemeHud(mode) => {
-            let bin = dotfiles.join("scripts/soberano-theme-hud-rs");
-            if bin.is_file() {
-                let b = bin.to_string_lossy().to_string();
-                run_quiet(
-                    "systemd-run",
-                    &[
-                        "--user",
-                        "--collect",
-                        "--property=StartLimitIntervalSec=0",
-                        "--unit=soberano-theme-hud",
-                        &b,
-                        "--hud",
-                        mode,
-                    ],
-                );
-            }
-        }
+        HudCompanion::ThemeHud(mode) => start_theme_hud_by_slug(mode, dotfiles),
+    }
+}
+
+fn start_theme_hud_by_slug(mode: &str, dotfiles: &Path) {
+    if !has_wayland() {
+        return;
+    }
+    let bin = dotfiles.join("scripts/soberano-theme-hud-rs");
+    if bin.is_file() {
+        let b = bin.to_string_lossy().to_string();
+        run_quiet(
+            "systemd-run",
+            &[
+                "--user",
+                "--collect",
+                "--property=StartLimitIntervalSec=0",
+                "--unit=soberano-theme-hud",
+                &b,
+                "--hud",
+                mode,
+            ],
+        );
     }
 }
 
@@ -818,18 +823,61 @@ pub fn apply_external_theme(ext: &ExternalTheme) -> Result<(), String> {
     apply_preset(preset, false)?;
 
     let mut needs_wayle_restart = false;
-    if ext.wayle_location.is_some() || ext.wayle_layout.is_some() {
+    if ext.wayle_location.is_some()
+        || ext.wayle_layout.is_some()
+        || !ext.wayle_bar_overrides.is_empty()
+        || !ext.wayle_module_overrides.is_empty()
+    {
         if let Ok(mut cfg) = fs::read_to_string(&wayle_cfg) {
             if let Some(ref loc) = ext.wayle_location {
                 let loc_val = format!("\"{loc}\"");
                 cfg = update_toml_table(&cfg, "bar", &[("location", &loc_val)]);
                 needs_wayle_restart = true;
             }
+            if !ext.wayle_bar_overrides.is_empty() {
+                let pairs: Vec<(&str, &str)> = ext
+                    .wayle_bar_overrides
+                    .iter()
+                    .map(|(k, v)| (k.as_str(), v.as_str()))
+                    .collect();
+                cfg = update_toml_table(&cfg, "bar", &pairs);
+                needs_wayle_restart = true;
+            }
             if let Some(ref layout) = ext.wayle_layout {
                 cfg = replace_bar_layout(&cfg, layout);
                 needs_wayle_restart = true;
             }
+            for (mod_name, kvs) in &ext.wayle_module_overrides {
+                let tbl = format!("modules.{mod_name}");
+                let pairs: Vec<(&str, &str)> = kvs
+                    .iter()
+                    .map(|(k, v)| (k.as_str(), v.as_str()))
+                    .collect();
+                cfg = update_toml_table(&cfg, &tbl, &pairs);
+                needs_wayle_restart = true;
+            }
+            // Always preserve native Rust dashboard click handlers
+            cfg = update_toml_table(
+                &cfg,
+                "modules.dashboard",
+                &[
+                    ("left-click", "\"bash -c '$HOME/dotfiles/scripts/soberano-dashboard-rs'\""),
+                    ("right-click", "\"bash -c '$HOME/dotfiles/scripts/soberano-dashboard-rs'\""),
+                    ("middle-click", "\"bash -c '$HOME/dotfiles/scripts/soberano-overview.sh'\""),
+                ],
+            );
             let _ = fs::write(&wayle_cfg, cfg);
+        }
+    }
+
+    // Override HUD companion when external theme specifies a dedicated `hud_mode`
+    if let Some(ref hud_req) = ext.hud_mode {
+        stop_hud_companions();
+        match hud_req.as_str() {
+            "none" | "off" => {}
+            "cockpit" => start_hud_companion(HudCompanion::CockpitBar, &dotfiles),
+            "ruler" => start_hud_companion(HudCompanion::DraftRuler, &dotfiles),
+            slug => start_theme_hud_by_slug(slug, &dotfiles),
         }
     }
 
@@ -839,7 +887,15 @@ pub fn apply_external_theme(ext: &ExternalTheme) -> Result<(), String> {
         let scss_src = ext.dir.join(scss_rel);
         if let Ok(scss_body) = fs::read_to_string(&scss_src) {
             let _ = write_file_ensuring_dir(&ext_scss_dst, &scss_body);
-            if let Ok(mut idx) = fs::read_to_string(styles_dir.join("index.scss")) {
+            if ext.replace_base_scss {
+                let standalone = format!(
+                    "// Custom Wayle styles (Standalone Store Theme: {}).\n\
+                     @import \"icons_depth\";\n\
+                     @import \"external_theme\";\n",
+                    ext.slug
+                );
+                let _ = fs::write(styles_dir.join("index.scss"), standalone);
+            } else if let Ok(mut idx) = fs::read_to_string(styles_dir.join("index.scss")) {
                 if !idx.contains("@import \"external_theme\";") {
                     idx.push_str("@import \"external_theme\";\n");
                     let _ = fs::write(styles_dir.join("index.scss"), idx);

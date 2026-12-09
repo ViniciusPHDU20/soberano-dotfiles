@@ -1,5 +1,6 @@
 mod creative_fx;
 mod hermetic;
+mod store_huds;
 
 use gtk4::cairo;
 use gtk4::glib;
@@ -34,6 +35,11 @@ enum HudMode {
     Origami,
     Tape,
     Biolum,
+    Viewfinder,
+    TelemetryTower,
+    LFrameRail,
+    BezelPill,
+    EditorialTicker,
 }
 
 impl HudMode {
@@ -53,6 +59,11 @@ impl HudMode {
             "origami" | "paper" => Some(Self::Origami),
             "tape" | "synthwave" | "cassette" => Some(Self::Tape),
             "biolum" | "reef" | "abyssal" => Some(Self::Biolum),
+            "viewfinder" | "quad-corner" => Some(Self::Viewfinder),
+            "telemetry-tower" | "tower" => Some(Self::TelemetryTower),
+            "lframe-rail" | "lframe" => Some(Self::LFrameRail),
+            "bezel-pill" | "bezel" => Some(Self::BezelPill),
+            "editorial-ticker" | "ticker" => Some(Self::EditorialTicker),
             _ => None,
         }
     }
@@ -73,44 +84,49 @@ impl HudMode {
             Self::Origami => "origami",
             Self::Tape => "tape",
             Self::Biolum => "biolum",
+            Self::Viewfinder => "viewfinder",
+            Self::TelemetryTower => "telemetry_tower",
+            Self::LFrameRail => "lframe_rail",
+            Self::BezelPill => "bezel_pill",
+            Self::EditorialTicker => "editorial_ticker",
         }
     }
 }
 
 #[derive(Clone, PartialEq)]
-struct HudState {
-    mon_w: f64,
-    mon_h: f64,
-    mon_hz: i64,
-    active_ws: i64,
-    has_win: bool,
-    win_x: i64,
-    win_y: i64,
-    win_w: i64,
-    win_h: i64,
-    floating: bool,
-    fullscreen: bool,
-    win_class: String,
-    cpu_pct: f64,
-    ram_used_g: f64,
-    ram_total_g: f64,
-    temp_c: Option<f64>,
-    load_1m: String,
-    uptime: String,
-    media_text: String,
-    accent: (f64, f64, f64),
-    fg: (f64, f64, f64),
-    err: (f64, f64, f64),
-    audio_bands: [f64; 14],
-    audio_peak: f64,
-    hora_hour: i32,
-    net_rx_kbps: f64,
-    net_tx_kbps: f64,
-    prev_net_bytes: (u64, u64),
-    prev_net_ts: f64,
-    cpu_hist: [f64; 24],
-    net_hist: [f64; 24],
-    tick_seq: u64,
+pub(crate) struct HudState {
+    pub(crate) mon_w: f64,
+    pub(crate) mon_h: f64,
+    pub(crate) mon_hz: i64,
+    pub(crate) active_ws: i64,
+    pub(crate) has_win: bool,
+    pub(crate) win_x: i64,
+    pub(crate) win_y: i64,
+    pub(crate) win_w: i64,
+    pub(crate) win_h: i64,
+    pub(crate) floating: bool,
+    pub(crate) fullscreen: bool,
+    pub(crate) win_class: String,
+    pub(crate) cpu_pct: f64,
+    pub(crate) ram_used_g: f64,
+    pub(crate) ram_total_g: f64,
+    pub(crate) temp_c: Option<f64>,
+    pub(crate) load_1m: String,
+    pub(crate) uptime: String,
+    pub(crate) media_text: String,
+    pub(crate) accent: (f64, f64, f64),
+    pub(crate) fg: (f64, f64, f64),
+    pub(crate) err: (f64, f64, f64),
+    pub(crate) audio_bands: [f64; 14],
+    pub(crate) audio_peak: f64,
+    pub(crate) hora_hour: i32,
+    pub(crate) net_rx_kbps: f64,
+    pub(crate) net_tx_kbps: f64,
+    pub(crate) prev_net_bytes: (u64, u64),
+    pub(crate) prev_net_ts: f64,
+    pub(crate) cpu_hist: [f64; 24],
+    pub(crate) net_hist: [f64; 24],
+    pub(crate) tick_seq: u64,
 }
 
 impl Default for HudState {
@@ -391,7 +407,7 @@ fn should_refresh_event(line: &str) -> bool {
     )
 }
 
-fn kanji_ws(id: i64) -> &'static str {
+pub(crate) fn kanji_ws(id: i64) -> &'static str {
     match id {
         1 => "一",
         2 => "二",
@@ -434,7 +450,7 @@ fn draw_text_face(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn draw_text(cr: &cairo::Context, x: f64, y: f64, s: &str, r: f64, g: f64, b: f64, a: f64, size: f64, bold: bool, mono: bool) {
+pub(crate) fn draw_text(cr: &cairo::Context, x: f64, y: f64, s: &str, r: f64, g: f64, b: f64, a: f64, size: f64, bold: bool, mono: bool) {
     let family = if mono { "JetBrainsMono Nerd Font" } else { "Noto Sans" };
     draw_text_face(cr, x, y, s, r, g, b, a, size, bold, family);
 }
@@ -1646,6 +1662,11 @@ fn draw_hud(mode: HudMode, cr: &cairo::Context, width: i32, height: i32, st: &Hu
                 draw_text(cr, rx + 10.0, 18.0, &rtxt, fr, fg_c, fb, 0.92, 8.8, true, true);
             }
         }
+        HudMode::Viewfinder => store_huds::draw_viewfinder(cr, w, h, st),
+        HudMode::TelemetryTower => store_huds::draw_telemetry_tower(cr, w, h, st),
+        HudMode::LFrameRail => store_huds::draw_lframe_rail(cr, w, h, st),
+        HudMode::BezelPill => store_huds::draw_bezel_pill(cr, w, h, st),
+        HudMode::EditorialTicker => store_huds::draw_editorial_ticker(cr, w, h, st),
     }
 }
 
@@ -1955,6 +1976,64 @@ fn build_ui(app: &Application, mode: HudMode) {
             area.set_content_height(28);
             area.set_hexpand(true);
         }
+        HudMode::Viewfinder => {
+            window.set_layer(Layer::Top);
+            window.set_anchor(Edge::Bottom, true);
+            window.set_anchor(Edge::Left, true);
+            window.set_anchor(Edge::Right, true);
+            window.set_margin(Edge::Bottom, 8);
+            window.set_margin(Edge::Left, 0);
+            window.set_margin(Edge::Right, 0);
+            window.set_exclusive_zone(0);
+            area.set_content_height(66);
+            area.set_hexpand(true);
+        }
+        HudMode::TelemetryTower => {
+            window.set_layer(Layer::Top);
+            window.set_anchor(Edge::Right, true);
+            window.set_anchor(Edge::Top, true);
+            window.set_anchor(Edge::Bottom, true);
+            window.set_margin(Edge::Right, 6);
+            window.set_margin(Edge::Top, 10);
+            window.set_margin(Edge::Bottom, 10);
+            window.auto_exclusive_zone_enable();
+            area.set_content_width(64);
+            area.set_vexpand(true);
+        }
+        HudMode::LFrameRail => {
+            window.set_layer(Layer::Top);
+            window.set_anchor(Edge::Left, true);
+            window.set_anchor(Edge::Top, true);
+            window.set_anchor(Edge::Bottom, true);
+            window.set_margin(Edge::Left, 0);
+            window.set_margin(Edge::Top, 0);
+            window.set_margin(Edge::Bottom, 0);
+            window.auto_exclusive_zone_enable();
+            area.set_content_width(50);
+            area.set_vexpand(true);
+        }
+        HudMode::BezelPill => {
+            // Anchored ONLY to Right edge -> compositor vertically centers the floating capsule;
+            // all 4 screen corners remain completely bare.
+            window.set_layer(Layer::Top);
+            window.set_anchor(Edge::Right, true);
+            window.set_margin(Edge::Right, 12);
+            window.set_exclusive_zone(0);
+            area.set_content_width(56);
+            area.set_content_height(352);
+        }
+        HudMode::EditorialTicker => {
+            window.set_layer(Layer::Top);
+            window.set_anchor(Edge::Bottom, true);
+            window.set_anchor(Edge::Left, true);
+            window.set_anchor(Edge::Right, true);
+            window.set_margin(Edge::Bottom, 0);
+            window.set_margin(Edge::Left, 0);
+            window.set_margin(Edge::Right, 0);
+            window.auto_exclusive_zone_enable();
+            area.set_content_height(38);
+            area.set_hexpand(true);
+        }
     }
 
     let provider = CssProvider::new();
@@ -2030,8 +2109,23 @@ fn build_ui(app: &Application, mode: HudMode) {
                 | HudMode::Origami
                 | HudMode::Tape
                 | HudMode::Biolum
+                | HudMode::Viewfinder
+                | HudMode::TelemetryTower
+                | HudMode::LFrameRail
+                | HudMode::BezelPill
+                | HudMode::EditorialTicker
         );
-        let smooth_tick = matches!(mode, HudMode::Chronos | HudMode::Sonar | HudMode::Biolum);
+        let smooth_tick = matches!(
+            mode,
+            HudMode::Chronos
+                | HudMode::Sonar
+                | HudMode::Biolum
+                | HudMode::Viewfinder
+                | HudMode::TelemetryTower
+                | HudMode::LFrameRail
+                | HudMode::BezelPill
+                | HudMode::EditorialTicker
+        );
         let interval_ms = if smooth_tick { 1000 } else { 2000 };
         glib::timeout_add_local(std::time::Duration::from_millis(interval_ms), move || {
             let mut cur = st_tick.borrow_mut();
@@ -2054,8 +2148,15 @@ fn build_ui(app: &Application, mode: HudMode) {
         });
     }
 
-    // Live PipeWire audio spectrum analyzer for Aurora Soundstage & Synthwave Tape VU Deck
-    if matches!(mode, HudMode::Aurora | HudMode::Tape) {
+    // Live PipeWire audio spectrum analyzer for Aurora, Tape & Store multi-edge instruments
+    if matches!(
+        mode,
+        HudMode::Aurora
+            | HudMode::Tape
+            | HudMode::Viewfinder
+            | HudMode::TelemetryTower
+            | HudMode::BezelPill
+    ) {
         spawn_aurora_audio_monitor();
     }
 
@@ -2340,7 +2441,7 @@ fn run_watch(mode_str: &str) -> i32 {
 fn main() -> glib::ExitCode {
     let args: Vec<String> = env::args().collect();
     if args.iter().any(|a| a == "--help" || a == "-h") {
-        println!("soberano-theme-hud-rs [--hud <cyberpunk|swiss|retro|crimson|stealth|zen|aurora|portal|baphomet|chronos|sonar|origami|tape|biolum>] [--watch <cyber|retro|eclipse|portal|baphomet|chronos|sonar|origami|tape|biolum>]");
+        println!("soberano-theme-hud-rs [--hud <cyberpunk|swiss|retro|crimson|stealth|zen|aurora|portal|baphomet|chronos|sonar|origami|tape|biolum|viewfinder|telemetry-tower|lframe-rail|bezel-pill|editorial-ticker>] [--watch <cyber|retro|eclipse|portal|baphomet|chronos|sonar|origami|tape|biolum>]");
         return glib::ExitCode::SUCCESS;
     }
 

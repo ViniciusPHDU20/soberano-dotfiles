@@ -1,6 +1,6 @@
 [package]
 name = "soberano-theme-rs"
-version = "1.8.1"
+version = "1.9.0"
 edition = "2021"
 description = "Native Rust Theme Bundle, Wayle Bar Preset Engine, GitHub Store & Adaptive GTK4 Studio for Soberano Linux"
 

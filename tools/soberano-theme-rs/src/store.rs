@@ -74,8 +74,12 @@ pub struct ExternalTheme {
     pub preview_rel: Option<String>,
     pub shader: String,
     pub bar_scss_rel: Option<String>,
+    pub replace_base_scss: bool,
+    pub hud_mode: Option<String>,
     pub wayle_location: Option<String>,
     pub wayle_layout: Option<String>,
+    pub wayle_bar_overrides: Vec<(String, String)>,
+    pub wayle_module_overrides: Vec<(String, Vec<(String, String)>)>,
     pub border_size: Option<u8>,
     pub rounding: Option<u8>,
     pub gaps_in: Option<u8>,
@@ -347,8 +351,74 @@ pub fn validate_scss_no_hardcoded_hex(scss: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Parses an external `theme.toml` manifest with support for `[ui]` section, string arrays,
-/// and triple-quoted multiline `wayle_layout = """..."""`.
+pub fn is_valid_hud_mode(s: &str) -> bool {
+    matches!(
+        s,
+        "none"
+            | "off"
+            | "cockpit"
+            | "ruler"
+            | "viewfinder"
+            | "telemetry-tower"
+            | "lframe-rail"
+            | "bezel-pill"
+            | "editorial-ticker"
+            | "cyberpunk"
+            | "swiss"
+            | "retro"
+            | "crimson"
+            | "stealth"
+            | "zen"
+            | "aurora"
+            | "portal"
+            | "baphomet"
+            | "chronos"
+            | "sonar"
+            | "origami"
+            | "tape"
+            | "biolum"
+    )
+}
+
+fn is_safe_wayle_key(k: &str) -> bool {
+    !k.is_empty()
+        && k.len() <= 48
+        && k.bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')
+}
+
+/// Blocks shell-execution keys inside external `[wayle.modules.*]` tables so community
+/// themes can customize any visual/display property with zero command-injection surface.
+fn is_safe_wayle_module_key(k: &str) -> bool {
+    if !is_safe_wayle_key(k) {
+        return false;
+    }
+    if k.starts_with("on-") {
+        return false;
+    }
+    let blocked = [
+        "click",
+        "command",
+        "exec",
+        "script",
+        "action",
+        "scroll-up",
+        "scroll-down",
+    ];
+    !blocked.iter().any(|b| k.contains(b))
+}
+
+fn is_safe_toml_value(v: &str) -> bool {
+    !v.is_empty()
+        && v.len() <= 384
+        && !v.contains('\n')
+        && !v.contains('\r')
+        && !v.contains("$(")
+        && !v.contains('`')
+}
+
+/// Parses an external `theme.toml` manifest with support for `[ui]`, `[wayle.bar]`,
+/// `[wayle.modules.<name>]`, string arrays, and triple-quoted multiline `wayle_layout`.
 pub fn parse_theme_toml(
     expected_slug: &str,
     dir: &Path,
@@ -375,8 +445,12 @@ pub fn parse_theme_toml(
     let mut preview_rel: Option<String> = None;
     let mut shader = String::from("off");
     let mut bar_scss_rel: Option<String> = None;
+    let mut replace_base_scss = false;
+    let mut hud_mode: Option<String> = None;
     let mut wayle_location: Option<String> = None;
     let mut wayle_layout: Option<String> = None;
+    let mut wayle_bar_overrides: Vec<(String, String)> = Vec::new();
+    let mut wayle_module_overrides: Vec<(String, Vec<(String, String)>)> = Vec::new();
     let mut border_size: Option<u8> = None;
     let mut rounding: Option<u8> = None;
     let mut gaps_in: Option<u8> = None;
@@ -445,6 +519,46 @@ pub fn parse_theme_toml(
             continue;
         }
 
+        if section == "wayle.bar" {
+            let clean_val = strip_inline_comment(v_trim).trim();
+            if !is_safe_wayle_key(key) || !is_safe_toml_value(clean_val) {
+                return Err(format!(
+                    "Override inválido em [wayle.bar]: '{key} = {clean_val}'"
+                ));
+            }
+            if let Some(slot) = wayle_bar_overrides.iter_mut().find(|(k, _)| k == key) {
+                slot.1 = clean_val.to_string();
+            } else {
+                wayle_bar_overrides.push((key.to_string(), clean_val.to_string()));
+            }
+            continue;
+        }
+
+        if let Some(mod_name) = section.strip_prefix("wayle.modules.") {
+            let clean_val = strip_inline_comment(v_trim).trim();
+            if !is_safe_wayle_key(mod_name) {
+                return Err(format!("Módulo Wayle inválido em theme.toml: '{mod_name}'"));
+            }
+            if !is_safe_wayle_module_key(key) || !is_safe_toml_value(clean_val) {
+                return Err(format!(
+                    "Chave bloqueada ou inválida em [wayle.modules.{mod_name}]: '{key}'"
+                ));
+            }
+            if let Some((_, kvs)) = wayle_module_overrides.iter_mut().find(|(m, _)| m == mod_name) {
+                if let Some(slot) = kvs.iter_mut().find(|(k, _)| k == key) {
+                    slot.1 = clean_val.to_string();
+                } else {
+                    kvs.push((key.to_string(), clean_val.to_string()));
+                }
+            } else {
+                wayle_module_overrides.push((
+                    mod_name.to_string(),
+                    vec![(key.to_string(), clean_val.to_string())],
+                ));
+            }
+            continue;
+        }
+
         if !section.is_empty() {
             continue;
         }
@@ -507,6 +621,20 @@ pub fn parse_theme_toml(
             "bar_scss" => {
                 if !val.is_empty() {
                     bar_scss_rel = Some(val.to_string());
+                }
+            }
+            "replace_base_scss" => {
+                if let Ok(b) = val.parse::<bool>() {
+                    replace_base_scss = b;
+                }
+            }
+            "hud_mode" => {
+                let low = val.to_ascii_lowercase();
+                if !low.is_empty() {
+                    if !is_valid_hud_mode(&low) {
+                        return Err(format!("hud_mode desconhecido em theme.toml: '{val}'"));
+                    }
+                    hud_mode = Some(low);
                 }
             }
             "wayle_location" => {
@@ -579,8 +707,12 @@ pub fn parse_theme_toml(
         preview_rel,
         shader,
         bar_scss_rel,
+        replace_base_scss,
+        hud_mode,
         wayle_location,
         wayle_layout,
+        wayle_bar_overrides,
+        wayle_module_overrides,
         border_size,
         rounding,
         gaps_in,
@@ -1129,5 +1261,51 @@ right = ["volume", "systray"]
         assert!(ext.wayle_layout.as_deref().unwrap().contains("[[bar.layout]]"));
         assert_eq!(ext.studio_title.as_deref(), Some("DUAL OBSIDIAN // STUDIO"));
         assert!(ext.ui_toml.contains("texture_preset = \"21\""));
+    }
+
+    #[test]
+    fn parse_theme_toml_supports_hud_mode_wayle_tables_and_blocks_exec_keys() {
+        let raw = r#"
+            schema = 1
+            slug = "quad-test"
+            name = "Quad Test"
+            wallpaper = "wallpaper.webp"
+            hud_mode = "viewfinder"
+            replace_base_scss = true
+            [wayle.bar]
+            bg = "transparent"
+            background-opacity = 0
+            scale = 0.92
+            [wayle.modules.hyprland-workspaces]
+            numbering = "roman"
+            min-workspace-count = 5
+            [wayle.modules.clock]
+            icon-show = true
+            format = "%H:%M"
+        "#;
+        let ext = parse_theme_toml("quad-test", Path::new("/tmp/quad-test"), raw)
+            .expect("valid v1.9 manifest");
+        assert_eq!(ext.hud_mode.as_deref(), Some("viewfinder"));
+        assert!(ext.replace_base_scss);
+        assert_eq!(ext.wayle_bar_overrides.len(), 3);
+        assert_eq!(ext.wayle_module_overrides.len(), 2);
+        assert_eq!(ext.wayle_module_overrides[0].0, "hyprland-workspaces");
+
+        let evil = r#"
+            slug = "evil-test"
+            name = "Evil"
+            wallpaper = "wallpaper.webp"
+            [wayle.modules.clock]
+            left-click = "rm -rf ~"
+        "#;
+        assert!(parse_theme_toml("evil-test", Path::new("/tmp/evil-test"), evil).is_err());
+
+        let bad_hud = r#"
+            slug = "bad-hud"
+            name = "Bad"
+            wallpaper = "wallpaper.webp"
+            hud_mode = "$(whoami)"
+        "#;
+        assert!(parse_theme_toml("bad-hud", Path::new("/tmp/bad-hud"), bad_hud).is_err());
     }
 }
