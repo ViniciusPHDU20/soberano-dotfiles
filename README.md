@@ -1,4 +1,4 @@
-# Soberano Dotfiles
+# Soberano — Desktop Wayland em Rust
 
 <p align="center">
   <img src="assets/screenshots/soberano-desktop.webp" alt="Desktop Soberano: Hyprland, barra Wayle e Matugen" width="100%">
@@ -10,7 +10,7 @@ Arquitetura enxuta, modular e de altíssimo desempenho para **Arch Linux** e **C
 
 ## Galeria Visual & Presets
 
-O Soberano Dotfiles foi desenvolvido com um motor de temas responsivo integrado ao Material Design 3. Ao trocar o tema, todos os componentes do sistema (Barra Wayle, Dashboard, Hyprland, Kitty, Fuzzel, Btop, GTK, o cursor dual e o pack de sons de interação) se adaptam harmonicamente em milissegundos.
+O **Soberano** foi desenvolvido com um motor de temas responsivo integrado ao Material Design 3. Ao trocar o tema, todos os componentes do sistema (Barra Wayle, Dashboard, Hyprland, Kitty, Fuzzel, Btop, GTK, o cursor dual e o pack de sons de interação) se adaptam harmonicamente em milissegundos.
 
 | Nordic Slate (Foco & Código) | Cyberpunk Glow (Neon Cyberpunk) |
 | :---: | :---: |
@@ -142,7 +142,7 @@ As quatro telas acima são nativas em Rust + GTK4 (`gtk4-layer-shell`): `soberan
 
 ## ⚡ Por que Rust? A Superioridade do Wayle e dos Utilitários Soberano
 
-O Soberano Dotfiles abandonou deliberadamente soluções obsoletas baseadas em JavaScript, GJS e Electron (como Noctalia, AGS ou shells web interpretados). Em seu lugar, adotamos uma arquitetura nativa focada em **desempenho determinístico, latência zero e consumo irrisório de memória**.
+O **Soberano** abandonou deliberadamente soluções obsoletas baseadas em JavaScript, GJS e Electron (como Noctalia, AGS ou shells web interpretados). Em seu lugar, adotamos uma arquitetura nativa focada em **desempenho determinístico, latência zero e consumo irrisório de memória**.
 
 ### 1. Wayle Shell (`wayle` em Rust puro)
 
@@ -386,5 +386,5 @@ As imagens em `wallpapers/` são de terceiros e não fazem parte da licença: co
 ---
 
 <p align="center">
-  <b>Soberano Dotfiles</b> • Arquitetura de Elite para Arch Linux & CachyOS
+  <b>Soberano</b> • Desktop Wayland em Rust para Arch Linux & CachyOS
 </p>

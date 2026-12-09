@@ -683,7 +683,7 @@ fn build_ui(app: &Application, sock_path: PathBuf) {
 
 fn main() -> glib::ExitCode {
     if std::env::args().any(|a| a == "--help" || a == "-h") {
-        println!("soberano-hardware-menu-rs — Native GTK4 Hardware Popover for Soberano Linux");
+        println!("soberano-hardware-menu-rs — Native GTK4 Hardware Popover for Soberano (Desktop Wayland em Rust)");
         println!("Usage: soberano-hardware-menu-rs [--help|--version]");
         return glib::ExitCode::SUCCESS;
     }

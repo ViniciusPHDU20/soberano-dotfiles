@@ -639,7 +639,7 @@ fn build_ui(app: &Application, sock_path: PathBuf) {
 
     let window = Window::builder()
         .application(app)
-        .title("Atalhos do Sistema — Soberano Linux")
+        .title("Atalhos do Sistema — Soberano")
         .build();
     window.init_layer_shell();
     window.set_layer(Layer::Overlay);
@@ -679,7 +679,7 @@ fn build_ui(app: &Application, sock_path: PathBuf) {
     let header_info = GtkBox::new(Orientation::Vertical, 2);
     header_info.set_hexpand(true);
 
-    let title = Label::new(Some("󰌌  Atalhos do Sistema — Soberano Linux"));
+    let title = Label::new(Some("󰌌  Atalhos do Sistema — Soberano"));
     title.add_css_class("hud-title");
     title.set_halign(gtk4::Align::Start);
 
@@ -970,7 +970,7 @@ fn build_ui(app: &Application, sock_path: PathBuf) {
 
 fn main() -> glib::ExitCode {
     if std::env::args().any(|a| a == "--help" || a == "-h") {
-        println!("soberano-keybinds-rs — Native GTK4 Keybindings HUD for Soberano Linux");
+        println!("soberano-keybinds-rs — Native GTK4 Keybindings HUD for Soberano (Desktop Wayland em Rust)");
         println!("Usage: soberano-keybinds-rs [--help|--version]");
         return glib::ExitCode::SUCCESS;
     }

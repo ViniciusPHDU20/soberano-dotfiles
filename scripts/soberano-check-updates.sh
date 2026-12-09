@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Soberano Dotfiles - Update Check Daemon
+# Soberano — Update Check Daemon
 # Lightweight script executed by Wayle's custom module to check for git updates
 # ==============================================================================
 set -euo pipefail
@@ -17,7 +17,7 @@ fi
 LOCK_FILE="${XDG_RUNTIME_DIR:-/tmp}/soberano-update.lock"
 if [ -f "$DOTFILES_DIR/.git/index.lock" ] || ! flock -n 9 9>>"$LOCK_FILE" 2>/dev/null; then
     SHORT=$(git -C "$DOTFILES_DIR" rev-parse --short HEAD 2>/dev/null || echo "main")
-    printf '{"text": "", "tooltip": "󰚰 Soberano Dotfiles (%s)\\n• Sincronização em andamento"}\n' "$SHORT"
+    printf '{"text": "", "tooltip": "󰚰 Soberano (%s)\\n• Sincronização em andamento"}\n' "$SHORT"
     exit 0
 fi
 exec 9>&-
@@ -37,5 +37,5 @@ if [ "$BEHIND" -gt 0 ]; then
     printf '{"text": "%s", "tooltip": "󰚰 Atualização Disponível\\n• %s alteração(ões) no GitHub\\n• Clique para aplicar agora"}\n' "$BEHIND" "$BEHIND"
 else
     SHORT=$(git rev-parse --short HEAD 2>/dev/null || echo "main")
-    printf '{"text": "", "tooltip": "󰚰 Soberano Dotfiles (%s)\\n• Sistema sincronizado\\n• Clique para verificar o GitHub"}\n' "$SHORT"
+    printf '{"text": "", "tooltip": "󰚰 Soberano (%s)\\n• Sistema sincronizado\\n• Clique para verificar o GitHub"}\n' "$SHORT"
 fi

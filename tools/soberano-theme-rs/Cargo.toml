@@ -1,8 +1,8 @@
 [package]
 name = "soberano-theme-rs"
-version = "1.9.0"
+version = "1.9.1"
 edition = "2021"
-description = "Native Rust Theme Bundle, Wayle Bar Preset Engine, GitHub Store & Adaptive GTK4 Studio for Soberano Linux"
+description = "Native Rust Theme Bundle, Wayle Bar Preset Engine, GitHub Store & Adaptive GTK4 Studio for Soberano (Desktop Wayland em Rust)"
 
 [dependencies]
 gtk4 = { version = "0.11", features = ["v4_12"] }

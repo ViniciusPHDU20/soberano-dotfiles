@@ -1,6 +1,6 @@
 # Soberano Theme Craft Standard (Anti-Reskin Engineering Contract)
 
-Todo novo tema do Soberano Dotfiles — seja built-in ou publicado na Loja GitHub (`ViniciusPHDU20/soberano-themes`) — deve obedecer rigorosamente a este padrão. **Reembalar um preset existente trocando apenas wallpaper, shader e cor de borda é proibido.**
+Todo novo tema do **Soberano** (*Desktop Wayland em Rust*) — seja built-in ou publicado na Loja GitHub (`ViniciusPHDU20/soberano-themes`) — deve obedecer rigorosamente a este padrão. **Reembalar um preset existente trocando apenas wallpaper, shader e cor de borda é proibido.**
 
 ---
 

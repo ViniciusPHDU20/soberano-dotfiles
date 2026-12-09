@@ -727,7 +727,7 @@ pub fn apply_theme(theme: &ThemeSpec) -> Result<(), String> {
         anim_short,
         theme.shader
     );
-    run_quiet("notify-send", &["-u", "normal", "-a", "Soberano Dotfiles", &title, &body]);
+    run_quiet("notify-send", &["-u", "normal", "-a", "Soberano", &title, &body]);
 
     println!(
         "✓ Tema {} aplicado (Bar: {} • Ícones: {} • Cursor: {} • {} • {})",

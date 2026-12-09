@@ -256,7 +256,7 @@ fn build_ui(app: &Application, sock_path: PathBuf) {
 
 fn main() -> glib::ExitCode {
     if std::env::args().any(|a| a == "--help" || a == "-h") {
-        println!("soberano-dashboard-rs — Adaptive GTK4 Dashboard Menu for Soberano Linux");
+        println!("soberano-dashboard-rs — Adaptive GTK4 Dashboard Menu for Soberano (Desktop Wayland em Rust)");
         println!("Usage: soberano-dashboard-rs [--help|--version]");
         return glib::ExitCode::SUCCESS;
     }

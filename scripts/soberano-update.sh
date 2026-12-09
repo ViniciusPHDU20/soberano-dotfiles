@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Soberano Dotfiles - Auto-Updater & Zero-Breakage Upgrade Engine
+# Soberano — Auto-Updater & Zero-Breakage Upgrade Engine
 # Synchronizes local dotfiles with remote repository, preserves machine/runtime
 # state, syncs symlinks & systemd units, rebuilds changed Rust tools, and
 # reloads active desktop services selectively.
@@ -52,7 +52,7 @@ notify() {
         return 0
     fi
     if command -v notify-send >/dev/null 2>&1; then
-        notify-send -u "$urgency" -a "Soberano Dotfiles" "$title" "$msg" 2>/dev/null || true
+        notify-send -u "$urgency" -a "Soberano" "$title" "$msg" 2>/dev/null || true
     fi
 }
 
@@ -225,7 +225,7 @@ reexec_if_updater_changed() {
 LOCK_FILE="${XDG_RUNTIME_DIR:-/tmp}/soberano-update.lock"
 exec 9>"$LOCK_FILE"
 if ! flock -n 9; then
-    [ "$IS_TTY" = true ] && printf ":: Outra atualização do Soberano Dotfiles já está em andamento.\n"
+    [ "$IS_TTY" = true ] && printf ":: Outra atualização do Soberano já está em andamento.\n"
     exit 0
 fi
 
@@ -233,15 +233,15 @@ export GIT_TERMINAL_PROMPT=0
 
 # 1. Verify Git Repository & Connectivity
 if [ ! -d "$DOTFILES_DIR/.git" ]; then
-    notify "Soberano Dotfiles" "Erro: Diretório $DOTFILES_DIR não é um repositório git." "critical"
+    notify "Soberano" "Erro: Diretório $DOTFILES_DIR não é um repositório git." "critical"
     exit 1
 fi
 
 if [ "$RESUME" = false ]; then
-    notify "Soberano Dotfiles" "Verificando atualizações no GitHub..." "low"
+    notify "Soberano" "Verificando atualizações no GitHub..." "low"
 
     if ! curl -fsS --head --request GET https://github.com --max-time 4 >/dev/null 2>&1; then
-        notify "Soberano Dotfiles" "Sem conexão ou GitHub inacessível no momento." "low"
+        notify "Soberano" "Sem conexão ou GitHub inacessível no momento." "low"
         exit 0
     fi
 fi
@@ -260,7 +260,7 @@ recover_unmerged_tree
 
 BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || echo "")
 if [ -z "$BRANCH" ]; then
-    notify "Soberano Dotfiles" "Repositório em detached HEAD; atualização automática ignorada." "normal"
+    notify "Soberano" "Repositório em detached HEAD; atualização automática ignorada." "normal"
     exit 0
 fi
 
@@ -270,7 +270,7 @@ if [ "$RESUME" = false ]; then
     REMOTE=$(git rev-parse "origin/$BRANCH" 2>/dev/null || true)
 
     if [ -z "$REMOTE" ]; then
-        notify "Soberano Dotfiles" "Não foi possível contactar origin/$BRANCH." "low"
+        notify "Soberano" "Não foi possível contactar origin/$BRANCH." "low"
         exit 0
     fi
 
@@ -278,7 +278,7 @@ if [ "$RESUME" = false ]; then
 
     if [ "$BEHIND" -eq 0 ]; then
         SHORT_LOCAL=$(git rev-parse --short HEAD 2>/dev/null || echo "ok")
-        notify "Soberano Dotfiles" "✓ Seu sistema já está na versão mais recente (${SHORT_LOCAL})." "low"
+        notify "Soberano" "✓ Seu sistema já está na versão mais recente (${SHORT_LOCAL})." "low"
         run_migrations
         offer_quickshell_retirement
         exit 0
@@ -287,7 +287,7 @@ fi
 
 # 3. Backup Runtime / Machine-Specific State Before Pulling
 if [ "$RESUME" = false ]; then
-    notify "Atualização Detectada" "Aplicando ${BEHIND} atualização(ões) do Soberano Dotfiles..." "normal"
+    notify "Atualização Detectada" "Aplicando ${BEHIND} atualização(ões) do Soberano..." "normal"
 fi
 
 BACKUP_DIR=$(mktemp -d)
@@ -649,7 +649,7 @@ post_pull() {
         [ -n "${EDIT_BACKUP_DIR:-}" ] && where=" Cópia das edições: ${EDIT_BACKUP_DIR}."
         notify "Atualizado com Aviso ($NEW_REV)" "Sistema atualizado; suas edições manuais em arquivos rastreados foram salvas no git stash.${where} Use config/hypr/config/user_binds.lua para o futuro." "normal"
     else
-        notify "Soberano Dotfiles Atualizado" "Upgrade concluído para (${NEW_REV})!" "normal"
+        notify "Soberano Atualizado" "Upgrade concluído para (${NEW_REV})!" "normal"
     fi
 }
 

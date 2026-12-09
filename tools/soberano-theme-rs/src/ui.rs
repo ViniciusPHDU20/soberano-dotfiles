@@ -1,4 +1,4 @@
-//! Native GTK4 + gtk4-layer-shell Visual Theme & Wayle Bar Studio for Soberano Linux.
+//! Native GTK4 + gtk4-layer-shell Visual Theme & Wayle Bar Studio for Soberano (Desktop Wayland em Rust).
 //! Features:
 //! - Live Matugen CSS adaptation (~/.config/gtk-4.0/colors.css)
 //! - Instant startup (<40ms) with background cached 260x132 WebP wallpaper thumbnails

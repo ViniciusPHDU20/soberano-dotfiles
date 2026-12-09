@@ -714,7 +714,7 @@ fn build_ui(app: &Application, sock_path: PathBuf) {
 
 fn main() -> glib::ExitCode {
     if std::env::args().any(|a| a == "--help" || a == "-h") {
-        println!("soberano-sysup-rs — Native Update & Source Compilation Selector for Soberano Linux");
+        println!("soberano-sysup-rs — Native Update & Source Compilation Selector for Soberano (Desktop Wayland em Rust)");
         println!("Usage: soberano-sysup-rs [--cli|--help|--version]");
         return glib::ExitCode::SUCCESS;
     }

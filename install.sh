@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Soberano Dotfiles Installer & Hardware Prober
+# Soberano (Desktop Wayland em Rust) — Installer & Hardware Prober
 # Architected for Arch Linux / CachyOS (Minimal TTY or Post-Installation)
 # Inspired by Sovereign Gentoo Install (dialog TUI + Auto-Prober)
 # Stack: Hyprland (Native Lua) + Wayle (Rust) + Matugen + Fuzzel + awww + Pipewire
 # ==============================================================================
 set -euo pipefail
 
-BACKTITLE="Soberano Edition — Hyprland & Wayle Desktop Installer"
+BACKTITLE="Soberano — Desktop Wayland em Rust (Installer)"
 
 # Colors for CLI fallback
 C_RESET="\033[0m"
@@ -62,7 +62,7 @@ for arg in "$@"; do
     case "$arg" in
         -h|--help)
             cat <<EOF
-Soberano Dotfiles Installer
+Soberano — Desktop Wayland em Rust (Installer)
 Usage: ./install.sh [OPTIONS]
   --minimal                 Perfil enxuto (somente núcleo Hyprland + Wayle + Rust)
   --full                    Perfil completo (padrão)
@@ -613,7 +613,7 @@ if [ "$DRY_RUN" = true ]; then
 fi
 
 clear 2>/dev/null || true
-info "Iniciando processo de instalação do Soberano Dotfiles..."
+info "Iniciando processo de instalação do Soberano (Desktop Wayland em Rust)..."
 
 if [ "$REMOVE_CACHYOS_APPS" = true ] && [ ${#CACHYOS_GUI_APPS[@]} -gt 0 ]; then
     info "Removendo apps GUI redundantes do CachyOS (${CACHYOS_GUI_APPS[*]}) — mantendo base, keyring e kernel..."
@@ -1275,7 +1275,7 @@ if [ "$INTERACTIVE" = true ] && command -v dialog >/dev/null 2>&1; then
         --backtitle "$BACKTITLE" \
         --title "\Zb\Z2 Instalação Concluída com Sucesso! \ZB\Zn" \
         --msgbox \
-"\Zb\Z2O Soberano Dotfiles está pronto para uso!\ZB\Zn
+"\Zb\Z2O Soberano está pronto para uso!\ZB\Zn
 
 \ZbPrincipais Atalhos:\Zn
  • \ZbSuper + Enter:\Zn     Abrir Terminal Kitty
