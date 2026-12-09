@@ -938,21 +938,30 @@ fn load_css() {
             padding-left: 12px;
         }}
 
-        .search-field {{
+        entry.search-field, .search-field {{
+            background-image: none;
             background-color: rgba(255, 255, 255, 0.06);
             border: 1px solid rgba(255, 255, 255, 0.12);
             border-radius: 16px;
             color: #ffffff;
+            caret-color: {search_focus_border};
             font-size: 13px;
             padding: 10px 18px;
             min-width: 240px;
+            outline-style: none;
+            outline-width: 0px;
+            outline-color: transparent;
             transition: all 220ms ease;
         }}
 
-        .search-field:focus {{
+        entry.search-field:focus, entry.search-field:focus-within,
+        .search-field:focus, .search-field:focus-within {{
             background-color: rgba(255, 255, 255, 0.09);
             border-color: {search_focus_border};
             box-shadow: 0 0 0 2px {search_focus_shadow};
+            outline-style: none;
+            outline-width: 0px;
+            outline-color: transparent;
         }}
 
         /* Top Navigation Tabs */

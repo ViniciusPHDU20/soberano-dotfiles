@@ -63,10 +63,10 @@ const SHORTCUTS: &[ShortcutDef] = &[
     // Rice & Themes
     ShortcutDef {
         category: CategoryId::Rice,
-        name: "Temas Soberano",
-        desc: "Alterna entre 18 bundles completos (barra, cores, cursores, som e shader)",
+        name: "Temas Soberano (Studio)",
+        desc: "Alterna entre 23 bundles completos e 26 barras Wayle (cores, cursores, som e shader)",
         keys: &[("SUPER", "+"), ("CTRL", "+"), ("B", "")],
-        search_tags: "temas bundles completos soberano barra layout cores wallpaper sons cursores portal baphomet",
+        search_tags: "temas bundles completos soberano studio barra layout cores wallpaper sons cursores portal baphomet chronos sonar origami tape biolum",
         requires_live_wallpaper: false,
     },
     ShortcutDef {
@@ -80,17 +80,17 @@ const SHORTCUTS: &[ShortcutDef] = &[
     ShortcutDef {
         category: CategoryId::Rice,
         name: "Perfis de Animação",
-        desc: "Fast, Smooth, Bouncy, Cozy, Instant, Plotter, Portal Warp e Ritual Flame",
+        desc: "Fast, Smooth, Bouncy, Cozy, Instant, Plotter, Portal, Ritual, Horology, Sonar, Origami, Tape e Biolum",
         keys: &[("SUPER", "+"), ("ALT", "+"), ("A", "")],
-        search_tags: "animacoes fisica molas bounce fast smooth snappy zero plotter portal warp ritual flame",
+        search_tags: "animacoes fisica molas bounce fast smooth snappy zero plotter portal warp ritual flame horology sonar origami tape biolum",
         requires_live_wallpaper: false,
     },
     ShortcutDef {
         category: CategoryId::Rice,
         name: "Shaders GLSL de Tela",
-        desc: "Pós-processamento visual em tempo real (Vibrance, Blueprint, Portal, Baphomet)",
+        desc: "Pós-processamento adaptativo (Vibrance, Blueprint, Portal, Baphomet, Chronos, Sonar, Origami, Tape, Biolum)",
         keys: &[("SUPER", "+"), ("ALT", "+"), ("S", "")],
-        search_tags: "shaders glsl tela noturno vibrance cyberpunk bloom blueprint portal c137 baphomet sigil",
+        search_tags: "shaders glsl tela noturno vibrance cyberpunk bloom blueprint portal c137 baphomet sigil chronos sonar origami tape biolum",
         requires_live_wallpaper: false,
     },
     ShortcutDef {
@@ -464,17 +464,31 @@ fn build_css() -> String {
             background-color: @destructive_color;
             color: @window_bg_color;
         }}
-        .hud-search {{
+        entry.hud-search, .hud-search {{
+            background-image: none;
             background-color: alpha(@card_bg_color, 0.85);
-            border: 1px solid alpha(@window_fg_color, 0.12);
+            border: 1px solid alpha(@window_fg_color, 0.14);
             border-radius: 10px;
             padding: 6px 12px;
             color: @window_fg_color;
+            caret-color: @accent_color;
             font-size: 13px;
             min-height: 36px;
+            box-shadow: none;
+            outline-style: none;
+            outline-width: 0px;
+            outline-color: transparent;
         }}
-        .hud-search:focus-within {{
+        entry.hud-search:focus-within, .hud-search:focus-within {{
             border-color: @accent_color;
+            box-shadow: inset 0 0 0 1px alpha(@accent_color, 0.30);
+            outline-style: none;
+            outline-width: 0px;
+            outline-color: transparent;
+        }}
+        entry.hud-search > text > selection, .hud-search > text > selection {{
+            background-color: alpha(@accent_color, 0.35);
+            color: @window_fg_color;
         }}
         .hud-tab {{
             background-color: alpha(@card_bg_color, 0.82);

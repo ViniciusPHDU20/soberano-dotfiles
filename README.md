@@ -48,9 +48,21 @@ O Soberano Dotfiles foi desenvolvido com um motor de temas responsivo integrado 
 | :---: | :---: |
 | <img src="assets/screenshots/tema-portal-c137.webp" width="100%"> | <img src="assets/screenshots/tema-baphomet-sigil.webp" width="100%"> |
 
+| Chronos Astrolabe (Observatório Horológico) | Radar Sonar (Escopo PPI Abissal) |
+| :---: | :---: |
+| <img src="assets/screenshots/tema-chronos-astrolabe.webp" width="100%"> | <img src="assets/screenshots/tema-radar-sonar.webp" width="100%"> |
+
+| Origami Paper (Trilho Dobrado &amp; φ) | Synthwave Tape (Deck Hi-Fi &amp; VU PipeWire) |
+| :---: | :---: |
+| <img src="assets/screenshots/tema-origami-paper.webp" width="100%"> | <img src="assets/screenshots/tema-synthwave-tape.webp" width="100%"> |
+
+| Biolum Reef (Santuário Abissal) | Soberano Studio Adaptativo (`soberano-theme-rs`) |
+| :---: | :---: |
+| <img src="assets/screenshots/tema-biolum-reef.webp" width="100%"> | <img src="assets/screenshots/ferramenta-temas.webp" width="100%"> |
+
 > [!TIP]
-> **São 18 bundles completos; todas as 18 capturas acima são da sessão real, sem mockup.**
-> Alterne com **`Super + Ctrl + B`** ou **`soberano-theme`** no terminal. Cada bundle aplica o wallpaper correspondente de `wallpapers/`, a geometria da barra do Wayle, o dashboard e esquema do Matugen, os shaders GLSL, o perfil de animação, o tema de cursor (`Hyprcursor` + `Xcursor`) e o pack de sons — de uma vez, em menos de um segundo.
+> **São 23 bundles completos; todas as 23 capturas acima são da sessão real, sem mockup.**
+> Alterne com **`Super + Ctrl + B`** ou **`soberano-theme`** no terminal (estúdio GTK4 nativo `soberano-theme-rs`). Cada bundle aplica o wallpaper correspondente de `wallpapers/`, a geometria da barra do Wayle (26 presets), o dashboard e esquema do Matugen, os shaders GLSL 300 es adaptativos, o perfil de animação, o tema de cursor (`Hyprcursor` + `Xcursor`) e o pack de sons — de uma vez, sem Python residente.
 
 ### Som interativo por tema
 
@@ -91,15 +103,15 @@ No login, o bundle ativo toca a própria assinatura (`theme.opus`) uma vez, depo
 
 ## Ferramentas Nativas
 
-| Seletor de temas (18 bundles) | Seletor de wallpapers (196 itens) |
+| Soberano Studio — Biolum Reef (23 bundles · 26 barras) | Soberano Studio — Origami Paper (geometria 0px) |
 | :---: | :---: |
-| <img src="assets/screenshots/ferramenta-temas.webp" width="100%"> | <img src="assets/screenshots/ferramenta-wallpapers.webp" width="100%"> |
+| <img src="assets/screenshots/ferramenta-temas.webp" width="100%"> | <img src="assets/screenshots/ferramenta-temas-origami.webp" width="100%"> |
 
-<p align="center">
-  <img src="assets/screenshots/ferramenta-atalhos.webp" alt="HUD de atalhos do sistema" width="100%">
-</p>
+| Seletor de wallpapers (201 itens) | HUD de atalhos (`soberano-keybinds-rs`) |
+| :---: | :---: |
+| <img src="assets/screenshots/ferramenta-wallpapers.webp" width="100%"> | <img src="assets/screenshots/ferramenta-atalhos.webp" width="100%"> |
 
-As três telas acima são nativas em GTK4/Fuzzel: `soberano-theme.sh` (fuzzel), `wallpaper-picker-rs` (GTK4) e `soberano-keybinds-rs` (GTK4 + `gtk4-layer-shell`, acionado por `KeyBinds.sh`), todos lendo a paleta do Matugen no momento em que abrem.
+As quatro telas acima são nativas em Rust + GTK4 (`gtk4-layer-shell`): `soberano-theme-rs` (estúdio de temas e barras que adapta sua própria geometria, emblema SVG e texturas aos 23 temas), `wallpaper-picker-rs` e `soberano-keybinds-rs` (acionado por `KeyBinds.sh`), todos lendo a paleta viva do Matugen ao abrir.
 
 ---
 
@@ -116,8 +128,8 @@ As três telas acima são nativas em GTK4/Fuzzel: `soberano-theme.sh` (fuzzel), 
   - Notificações de desktop nativas (`notify-send`) informando novas revisões aplicadas.
   - Comando direto `soberano-update` no terminal.
 - **Wayle Desktop Shell (Rust)**:
-  - 18 bundles visuais completos alternáveis instantaneamente via `Super + Ctrl + B` (Floating Pill, Cyber Blade, Dynamic Island, Blueprint Cyanotype, Portal C-137, Baphomet Sigil, etc.).
-  - 21 presets de geometria da barra via `WayleBarPresetSelect.sh`, do Floating Pill ao Cockpit Split Dual-Surface, Drafting Title-Block, Portal C-137 Capsules e Occult Sanctum Arch (ilhas góticas + Cuneiforme Sumério `𒁹..𒐝`); o preset 18 sobe a barra inferior nativa `soberano-cockpit-bar-rs`.
+  - 23 bundles visuais completos alternáveis instantaneamente via `Super + Ctrl + B` (`soberano-theme-rs`: Floating Pill, Cyber Blade, Dynamic Island, Blueprint Cyanotype, Portal C-137, Baphomet Sigil, Chronos Astrolabe, Radar Sonar, Origami Paper, Synthwave Tape, Biolum Reef, etc.).
+  - 26 presets de geometria da barra executados pelo motor Rust `soberano-theme-rs` (via shim `WayleBarPresetSelect.sh`), do Floating Pill ao Cockpit Split Dual-Surface, Drafting Title-Block, Portal C-137 Capsules, Occult Sanctum Arch, Horology Meridian, Sonar Tactical, Origami Rail, Synthwave Deck e Biolum Reef; o preset 18 sobe a barra inferior nativa `soberano-cockpit-bar-rs`.
 - **Overview Nativo de Workspaces**:
   - `Super + A` abre um grid GTK4 + layer-shell com miniaturas ao vivo (`ext-image-copy-capture`), arrasto de janelas entre workspaces e navegação por teclado — código próprio em `tools/soberano-overview-rs`.
 - **Material You Engine (Matugen)**:
@@ -145,16 +157,17 @@ O Wayle é um projeto upstream — [`wayle-rs/wayle`](https://github.com/wayle-r
 - **`display-picker-rs` (Super + M)**: Gerenciador gráfico de monitores, resoluções, taxas de atualização (Hz) e escala HiDPI. Utiliza `gtk4::WindowHandle` integrado à GPU do Hyprland, eliminando qualquer atraso de arrasto do cursor (movimentação 1:1 com latência zero).
 - **`soberano-cockpit-bar-rs` (Preset 18)**: Barra inferior GTK4 `layer-shell` do bundle Cockpit Split Dual-Surface — relógio com calendário, notificações, volume e rede em ilhas. Sobe e desce junto com o preset 18 e herda a paleta do Matugen via `~/.config/gtk-4.0/gtk.css`, sem extração de cor própria.
 - **`soberano-draft-ruler-rs` (Preset 19 — Blueprint Cyanotype)**: Régua vetorial em GTK4 `layer-shell` + Cairo no topo da tela (com pass-through de ponteiro e stream `--watch-geo`) que desenha escala calibrada em pixels e cotas CAD vivas para a janela em foco via `.socket.sock`/`.socket2.sock`.
-- **`soberano-theme-hud-rs` (Motor Cairo por Tema)**: Binário unificado `--hud <modo>` / `--watch <modo>` para os decks vetoriais, selo *Hanko* flutuante, linha TTY mainframe, cabeçalho editorial suíço e asas corona dos demais bundles.
+- **`soberano-theme-rs` (Super + Ctrl + B — Motor de Temas & Soberano Studio)**: Motor nativo em Rust + GTK4 que substitui mais de 2.400 linhas de Bash/Python para aplicar os 23 temas, 26 presets de barra Wayle e shaders GLSL 300 es adaptativos; inclui o estúdio visual `Soberano Studio`, que muta cantos, bordas, texturas e emblema SVG conforme o tema ativo.
+- **`soberano-theme-hud-rs` (Motor Cairo por Tema)**: Binário unificado `--hud <modo>` / `--watch <modo>` para os decks vetoriais, selo *Hanko* flutuante, linha TTY mainframe, cabeçalho editorial suíço, asas corona e os HUDs horológico, sonar, origami, VU PipeWire e bioluminescente.
 - **`soberano-soundd-rs` (Daemon de Som)**: Daemon residente em Rust puro (`0,6 MB` privados / `2,6 MB` RSS) que monitora `.socket.sock` do Hyprland e notificações D-Bus em thread dedicada, com debounce e guarda de tela cheia em memória.
 - **`soberano-keybinds-rs` (Super + K / H / ?)**: HUD interativo de atalhos em Rust + GTK4 + `gtk4-layer-shell`, substituindo a antiga camada PyQt6 + Chromium WebEngine com busca instantânea, abas por categoria e fechamento por `Esc` ou clique fora.
 - **`soberano-hardware-menu-rs` (Popover CPU/RAM/Disco)**: Popover de telemetria em Rust + GTK4 que lê `/proc` e `statvfs` diretamente sem forks de subprocesso, com toggle via socket Unix e paleta do Matugen.
 - **`soberano-wallpaper-watcher-rs` (Auto-Mute Live Wallpaper)**: Daemon enxuto em Rust que monitora o foco/fullscreen do Hyprland via `.socket.sock` e `.socket2.sock` sem polling de `hyprctl`.
-- **`soberano-dashboard-rs` (Dashboard Adaptativo)**: Menu interno do dashboard em Rust + GTK4 que muda o emblema da barra, o arquétipo visual interno (Cyber HUD, Apple Control Center, Glass Crystal, Zen Editorial, Retro Mainframe, Drafting Sheet, Portal Lab C-137, Occult Sanctum), sliders de volume/player e atalhos conforme o tema ativo.
-- **`soberano-cursors-gen-rs` (Motor de Cursores por Tema)**: Compilador paralelo em Rust (`librsvg` + Cairo + ZIP Deflate `.hlc`) que gera e aplica em milissegundos os 18 pacotes duais (`Hyprcursor` vetorial + `Xcursor` multi-DPI) adaptados a cada bundle.
+- **`soberano-dashboard-rs` (Dashboard Adaptativo)**: Menu interno do dashboard em Rust + GTK4 que muda o emblema da barra, o arquétipo visual interno (Cyber HUD, Apple Control Center, Glass Crystal, Zen Editorial, Retro Mainframe, Drafting Sheet, Portal Lab C-137, Occult Sanctum, Horology, Sonar PPI, Origami Bauhaus, Mastering Deck e Biolum Sanctuary), sliders de volume/player e atalhos conforme o tema ativo.
+- **`soberano-cursors-gen-rs` (Motor de Cursores por Tema)**: Compilador paralelo em Rust (`librsvg` + Cairo + ZIP Deflate `.hlc`) que gera e aplica em milissegundos os 23 pacotes duais (`Hyprcursor` vetorial + `Xcursor` multi-DPI) adaptados a cada bundle.
 - **`soberano-sysup-rs` (Atualização & Compilação Nativa)**: Seletor gráfico (e `--cli`) que permite escolher em toda atualização entre modo rápido (`pacman`), recompilação AUR+Rust ou compilação máxima do código-fonte via `pkgctl`/`makepkg -march=native` (estilo Gentoo).
 - **Compilação Otimizada no Cliente (`target-cpu=native` + `mold`/`lld` + Anti-OOM)**: Durante a instalação via `install.sh` (perfis **Completo** ou **`--minimal`**, modo binário ou **`--source`**), os pacotes e as ferramentas são calibrados para a arquitetura/CPU real do usuário (`x86_64`, Zen 1–5, Intel, VMs ou `aarch64`) com limite seguro de threads por RAM.
-- **Organização Modular da Suíte Nativa**: Todo o código-fonte das 13 ferramentas em Rust (`display-picker-rs`, `wallpaper-picker-rs`, `soberano-cockpit-bar-rs`, `soberano-draft-ruler-rs`, `soberano-theme-hud-rs`, `soberano-overview-rs`, `soberano-soundd-rs`, `soberano-keybinds-rs`, `soberano-hardware-menu-rs`, `soberano-wallpaper-watcher-rs`, `soberano-dashboard-rs`, `soberano-cursors-gen-rs` e `soberano-sysup-rs`) é mantido unificado em `tools/`, com um `build.sh` único e um README por crate — o índice com build, disparo e política de artefato está em [`tools/README.md`](tools/README.md).
+- **Organização Modular da Suíte Nativa**: Todo o código-fonte das 14 ferramentas em Rust (`soberano-theme-rs`, `display-picker-rs`, `wallpaper-picker-rs`, `soberano-cockpit-bar-rs`, `soberano-draft-ruler-rs`, `soberano-theme-hud-rs`, `soberano-overview-rs`, `soberano-soundd-rs`, `soberano-keybinds-rs`, `soberano-hardware-menu-rs`, `soberano-wallpaper-watcher-rs`, `soberano-dashboard-rs`, `soberano-cursors-gen-rs` e `soberano-sysup-rs`) é mantido unificado em `tools/`, com um `build.sh` único e um README por crate — o índice com build, disparo e política de artefato está em [`tools/README.md`](tools/README.md).
 - **Benchmarks Locais Reprodutíveis**: Rode `./bench/run.sh` (ou `./bench/run.sh --markdown`) para medir em tempo real Privado/PSS/RSS via `smaps_rollup`, CPU%, latência IPC do socket do Hyprland e tamanho dos binários na própria máquina.
 
 | Métrica | Tecnologias Obsoletas (Noctalia / AGS / Electron) | Arquitetura Soberano (Wayle + Rust Nativo) |
@@ -253,7 +266,7 @@ O instalador configura opcionalmente o **Soberano Auto-Updater**, mantendo a má
 | `Super + W` | Galeria de Wallpapers GTK4 (Cinema Studio / Wallpaper Animator IA) |
 | `Super + Shift + W` | Seletor de Wallpapers Animados (Steam Wallpaper Engine + Matugen) |
 | `Super + Alt + W` | Wallpaper Aleatório com Transição + Matugen |
-| `Super + Ctrl + B` | Seletor de Temas Oficiais (18 bundles: Nordic, Cyberpunk, Blueprint, Portal C-137, Baphomet...) |
+| `Super + Ctrl + B` | Soberano Studio (`soberano-theme-rs` — 23 bundles completos e 26 barras Wayle) |
 | `Super + Alt + M` | Controle dos Sons do Sistema (volume, mudo, desligar, testar) |
 | `Super + Alt + B` | Seletor de Esquemas de Cores Material You |
 | `Super + Alt + S` | Alternar Shaders GLSL de Tela (Cyberpunk, CRT, etc.) |
@@ -341,7 +354,7 @@ soberano-dotfiles/
 │   ├── soberano-livewallpaper.sh # Motor de Live Wallpapers (Steam Wallpaper Engine + Matugen)
 │   ├── soberano-hw-lib.sh        # Camada de hardware compartilhada (governor, EPP, tetos por núcleo, GPU)
 │   ├── soberano-power-profile.sh # Perfis de energia eco / balanced / compute / game
-│   ├── soberano-sounds-gen.sh    # Gerador do pack de 180 sons (DSP + loudnorm + Opus 32 kbps mono)
+│   ├── soberano-sounds-gen.sh    # Gerador do pack de 230 sons (DSP + loudnorm + Opus 32 kbps mono)
 │   ├── soberano-sound.sh         # Reprodutor de um evento do tema ativo (debounce + guarda fullscreen)
 │   ├── soberano-soundd-rs        # Daemon nativo em Rust (socket .socket.sock + D-Bus)
 │   ├── soberano-boot-sound.sh    # Chime de login do tema ativo (espera o PipeWire responder)
@@ -349,14 +362,15 @@ soberano-dotfiles/
 │   ├── soberano-sound-menu.sh    # Menu Fuzzel do controle de sons
 │   ├── WallpaperSelect.sh        # Seletor de Wallpaper Estático + Matugen
 │   ├── MatugenSchemeSelect.sh    # Seletor de Esquemas de Cores
-│   ├── WayleBarPresetSelect.sh   # Seletor dos 21 presets da barra (Cockpit 18, Title-Block 19, Portal 20, Sanctum 21)
+│   ├── soberano-theme-rs         # Motor nativo de 23 temas, 26 presets Wayle + Soberano Studio GTK4
+│   ├── WayleBarPresetSelect.sh   # Shim compatível → soberano-theme-rs (26 presets de barra)
 │   ├── HyprAnimationsSelector.sh # Perfis de física e animações
 │   ├── GameMode.sh               # Modo de baixa latência para jogos
 │   └── KeyBinds.sh               # HUD de atalhos interativo
-├── tools/                  # 13 crates Rust, um README por crate + índice em tools/README.md
+├── tools/                  # 14 crates Rust, um README por crate + índice em tools/README.md
 ├── migrations/             # Migrações versionadas, idempotentes, com estado por máquina (0001–0006)
 ├── sounds/
-│   └── themes/             # 18 packs × 10 eventos (.opus 48 kHz mono, loudnorm)
+│   └── themes/             # 23 packs × 10 eventos (.opus 48 kHz mono, loudnorm)
 ├── wallpapers/             # Biblioteca curada de papéis de parede dinâmicos (.webp)
 └── install.sh              # Instalador TUI Gentoo-Style com autoprobing
 ```

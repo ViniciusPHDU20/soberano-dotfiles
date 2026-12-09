@@ -245,7 +245,7 @@ apply_live() {
         else
             local eff_vol="$VOLUME"
             if [ "$eff_vol" -gt 0 ]; then
-                eff_vol=$(python3 -c "import sys; v=int(sys.argv[1]); print(min(100, int(round((v/100.0)**0.6 * 100))))" "$VOLUME" 2>/dev/null || echo "$VOLUME")
+                eff_vol=$(awk -v v="$VOLUME" 'BEGIN { r = int(((v / 100.0) ^ 0.6) * 100.0 + 0.5); print (r > 100 ? 100 : r) }' 2>/dev/null || echo "$VOLUME")
             fi
             audio_opts="loop volume=${eff_vol}"
         fi
@@ -270,7 +270,7 @@ apply_live() {
     else
         local eff_vol="$VOLUME"
         if [ "$eff_vol" -gt 0 ]; then
-            eff_vol=$(python3 -c "import sys; v=int(sys.argv[1]); print(min(100, int(round((v/100.0)**0.6 * 100))))" "$VOLUME" 2>/dev/null || echo "$VOLUME")
+            eff_vol=$(awk -v v="$VOLUME" 'BEGIN { r = int(((v / 100.0) ^ 0.6) * 100.0 + 0.5); print (r > 100 ? 100 : r) }' 2>/dev/null || echo "$VOLUME")
         fi
         cmd_args+=(--volume "$eff_vol")
     fi

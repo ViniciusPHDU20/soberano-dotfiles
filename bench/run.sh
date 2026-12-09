@@ -86,6 +86,7 @@ BINARIES=(
     "soberano-cockpit-bar-rs"
     "soberano-draft-ruler-rs"
     "soberano-theme-hud-rs"
+    "soberano-theme-rs"
     "soberano-cursors-gen-rs"
     "soberano-soundd-rs"
     "soberano-keybinds-rs"

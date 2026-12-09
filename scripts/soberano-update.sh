@@ -391,6 +391,11 @@ restore_runtime_backups() {
                     continue
                 fi
                 ;;
+            scripts/soberano-theme-rs)
+                if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-theme-rs/"; then
+                    continue
+                fi
+                ;;
             scripts/soberano-overview-rs)
                 if printf '%s\n' "$changed_files" | grep -q "^tools/soberano-overview-rs/"; then
                     continue
@@ -469,7 +474,7 @@ PY
             continue
         fi
 
-        if [ "$rel" = "config/wayle/styles/index.scss" ] && printf '%s\n' "$changed_files" | grep -qE "^(config/wayle/|scripts/WayleBarPresetSelect\.sh$)"; then
+        if [ "$rel" = "config/wayle/styles/index.scss" ] && printf '%s\n' "$changed_files" | grep -qE "^(config/wayle/|scripts/WayleBarPresetSelect\.sh$|scripts/soberano-theme-rs$|tools/soberano-theme-rs/)"; then
             continue
         fi
 
@@ -520,6 +525,7 @@ sync_symlinks_and_units() {
     ln -sfn "$DOTFILES_DIR/scripts/soberano-cockpit-bar-rs" "$HOME/.local/bin/soberano-cockpit-bar-rs" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-draft-ruler-rs" "$HOME/.local/bin/soberano-draft-ruler-rs" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-theme-hud-rs" "$HOME/.local/bin/soberano-theme-hud-rs" 2>/dev/null || true
+    ln -sfn "$DOTFILES_DIR/scripts/soberano-theme-rs" "$HOME/.local/bin/soberano-theme-rs" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-keybinds-rs" "$HOME/.local/bin/soberano-keybinds-rs" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-hardware-menu-rs" "$HOME/.local/bin/soberano-hardware-menu-rs" 2>/dev/null || true
     ln -sfn "$DOTFILES_DIR/scripts/soberano-wallpaper-watcher-rs" "$HOME/.local/bin/soberano-wallpaper-watcher-rs" 2>/dev/null || true
@@ -570,7 +576,7 @@ post_pull() {
     # 1. Selectively compile changed/missing/broken Rust crates FIRST so newly linked
     # tools and preset HUD daemons already run native code before restarting desktop UI.
     CRATES_TO_BUILD=()
-    for crate in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-draft-ruler-rs soberano-theme-hud-rs soberano-overview-rs soberano-soundd-rs soberano-keybinds-rs soberano-hardware-menu-rs soberano-wallpaper-watcher-rs soberano-dashboard-rs soberano-cursors-gen-rs soberano-sysup-rs; do
+    for crate in wallpaper-picker-rs display-picker-rs soberano-cockpit-bar-rs soberano-draft-ruler-rs soberano-theme-hud-rs soberano-theme-rs soberano-overview-rs soberano-soundd-rs soberano-keybinds-rs soberano-hardware-menu-rs soberano-wallpaper-watcher-rs soberano-dashboard-rs soberano-cursors-gen-rs soberano-sysup-rs; do
         bin_path="$DOTFILES_DIR/scripts/$crate"
         rc=0
         if [ -x "$bin_path" ]; then
@@ -603,7 +609,7 @@ post_pull() {
     # 4. Re-apply user's saved Wayle bar preset if Wayle config/styles or preset script changed
     PRESET_STATE="${XDG_CACHE_HOME:-$HOME/.cache}/soberano_wayle_preset.txt"
     WAYLE_RELOADED=false
-    if printf '%s\n' "$CHANGED_FILES" | grep -qE "^(config/wayle/config\.toml|config/wayle/styles/|scripts/WayleBarPresetSelect\.sh)$"; then
+    if printf '%s\n' "$CHANGED_FILES" | grep -qE "^(config/wayle/config\.toml|config/wayle/styles/|scripts/WayleBarPresetSelect\.sh|scripts/soberano-theme-rs|tools/soberano-theme-rs/)"; then
         if [ -f "$PRESET_STATE" ]; then
             SAVED_PRESET=$(tr -d '[:space:]' < "$PRESET_STATE" 2>/dev/null || true)
             if [[ "$SAVED_PRESET" =~ ^[0-9]+$ ]] && [ -x "$DOTFILES_DIR/scripts/WayleBarPresetSelect.sh" ]; then
