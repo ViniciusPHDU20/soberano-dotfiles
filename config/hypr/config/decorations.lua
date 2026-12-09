@@ -23,18 +23,27 @@ if DYNAMIC_BLUR_XRAY ~= nil then
     d_blur_xray = DYNAMIC_BLUR_XRAY
 end
 
--- Restore active screen shader if configured
+-- Restore active screen shader if configured (supports adaptive Matugen cache & external Store .glsl)
 local active_shader = ""
-local shader_file = io.open(os.getenv("HOME") .. "/.config/hypr/.current_shader", "r")
+local home_dir = os.getenv("HOME") or ""
+local cache_dir = os.getenv("XDG_CACHE_HOME") or (home_dir .. "/.cache")
+local shader_file = io.open(home_dir .. "/.config/hypr/.current_shader", "r")
 if shader_file then
     local s = shader_file:read("*l")
     shader_file:close()
     if s and s ~= "off" and s ~= "" then
-        local p = os.getenv("HOME") .. "/.config/hypr/shaders/" .. s .. ".frag"
-        local check = io.open(p, "r")
-        if check then
-            check:close()
-            active_shader = p
+        local rendered = cache_dir .. "/soberano_active_shader.frag"
+        local rchk = io.open(rendered, "r")
+        if rchk then
+            rchk:close()
+            active_shader = rendered
+        else
+            local p = (s:sub(1, 1) == "/") and s or (home_dir .. "/.config/hypr/shaders/" .. s .. ".frag")
+            local check = io.open(p, "r")
+            if check then
+                check:close()
+                active_shader = p
+            end
         end
     end
 end

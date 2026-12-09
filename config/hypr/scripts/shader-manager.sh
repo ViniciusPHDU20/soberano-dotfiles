@@ -51,7 +51,12 @@ render_adaptive_shader() {
 
 apply_shader() {
     local shader_name="$1"
-    local shader_path="$SHADER_DIR/$shader_name.frag"
+    local shader_path
+    if [[ "$shader_name" == /* ]]; then
+        shader_path="$shader_name"
+    else
+        shader_path="$SHADER_DIR/$shader_name.frag"
+    fi
 
     if [ "$shader_name" = "off" ] || [ -z "$shader_name" ]; then
         local prev
@@ -59,6 +64,7 @@ apply_shader() {
         if [ -n "$prev" ] && [ "$prev" != "off" ]; then
             echo "$prev" > "$LAST_FILE"
         fi
+        rm -f "$RENDERED_SHADER"
         hyprctl eval 'hl.config({ decoration = { screen_shader = "" } })' >/dev/null 2>&1
         echo "off" > "$STATE_FILE"
         notify-send -a "Hyprland Shaders" -i video-display "Shaders Desativados" "Pós-processamento desativado." -t 2000
@@ -66,12 +72,15 @@ apply_shader() {
     fi
 
     if [ ! -f "$shader_path" ]; then
-        notify-send -a "Hyprland Shaders" -u critical "Erro de Shader" "Arquivo não encontrado: $shader_name.frag"
+        notify-send -a "Hyprland Shaders" -u critical "Erro de Shader" "Arquivo não encontrado: $shader_name"
         return 1
     fi
 
     local effective_path
     effective_path=$(render_adaptive_shader "$shader_path")
+    if [ "$effective_path" != "$RENDERED_SHADER" ]; then
+        rm -f "$RENDERED_SHADER"
+    fi
     hyprctl eval "hl.config({ decoration = { screen_shader = \"$effective_path\" } })" >/dev/null 2>&1
     echo "$shader_name" > "$STATE_FILE"
     echo "$shader_name" > "$LAST_FILE"
@@ -126,7 +135,7 @@ toggle_last() {
         apply_shader "off"
     else
         last=$(cat "$LAST_FILE" 2>/dev/null || echo "vibrance")
-        if [ -z "$last" ] || [ "$last" = "off" ] || [ ! -f "$SHADER_DIR/$last.frag" ]; then
+        if [ -z "$last" ] || [ "$last" = "off" ] || ([[ "$last" == /* ]] && [ ! -f "$last" ]) || ([[ "$last" != /* ]] && [ ! -f "$SHADER_DIR/$last.frag" ]); then
             last="vibrance"
         fi
         apply_shader "$last"
@@ -180,8 +189,12 @@ case "$1" in
         ;;
     refresh)
         cur=$(cat "$STATE_FILE" 2>/dev/null || echo "off")
-        if [ -n "$cur" ] && [ "$cur" != "off" ] && [ -f "$SHADER_DIR/$cur.frag" ]; then
-            apply_shader "$cur"
+        if [ -n "$cur" ] && [ "$cur" != "off" ]; then
+            if [[ "$cur" == /* ]] && [ -f "$cur" ]; then
+                apply_shader "$cur"
+            elif [ -f "$SHADER_DIR/$cur.frag" ]; then
+                apply_shader "$cur"
+            fi
         fi
         ;;
     menu|"")

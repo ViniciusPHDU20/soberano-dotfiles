@@ -363,7 +363,7 @@ pub fn parse_theme_toml(
     let mut tags: Vec<String> = Vec::new();
     let mut base_theme_id: u8 = 1;
     let mut base_preset: u8 = 2;
-    let mut matugen_scheme = String::from("scheme-tonal-spot");
+    let mut matugen_scheme = String::from("tonal-spot");
     let mut matugen_contrast = String::from("0.0");
     let mut anim_profile = String::from("2. Smooth-Fluid");
     let mut sound_slug = String::from("nordic");
@@ -484,7 +484,12 @@ pub fn parse_theme_toml(
                     }
                 }
             }
-            "matugen_scheme" => matugen_scheme = val.to_string(),
+            "matugen_scheme" => {
+                let normalized = val.strip_prefix("scheme-").unwrap_or(val);
+                if !normalized.is_empty() {
+                    matugen_scheme = normalized.to_string();
+                }
+            }
             "matugen_contrast" => matugen_contrast = val.to_string(),
             "anim_profile" => anim_profile = val.to_string(),
             "sound_slug" => sound_slug = val.to_string(),

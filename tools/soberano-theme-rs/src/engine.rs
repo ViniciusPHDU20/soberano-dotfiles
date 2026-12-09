@@ -188,6 +188,7 @@ pub fn apply_shader(shader_name: &str, dotfiles: &Path) -> Result<(), String> {
                 let _ = write_file_ensuring_dir(&last_file, &format!("{p}\n"));
             }
         }
+        let _ = fs::remove_file(cache_dir().join("soberano_active_shader.frag"));
         if has_hyprland() {
             run_quiet("hyprctl", &["eval", r#"hl.config({ decoration = { screen_shader = "" } })"#]);
         }
@@ -219,16 +220,21 @@ pub fn apply_shader(shader_name: &str, dotfiles: &Path) -> Result<(), String> {
     };
 
     let mut effective_path = src_path.clone();
+    let rendered_dst = cache_dir().join("soberano_active_shader.frag");
+    let mut wrote_adaptive = false;
     let colors_css_path = home_dir().join(".config/gtk-4.0/colors.css");
     if let (Ok(frag_src), Ok(css_src)) = (fs::read_to_string(&src_path), fs::read_to_string(&colors_css_path)) {
         if let Some((acc, fg)) = parse_matugen_hex_colors(&css_src) {
             if let Some(rendered) = render_adaptive_shader_source(&frag_src, acc, fg) {
-                let dst = cache_dir().join("soberano_active_shader.frag");
-                if write_file_ensuring_dir(&dst, &rendered).is_ok() {
-                    effective_path = dst;
+                if write_file_ensuring_dir(&rendered_dst, &rendered).is_ok() {
+                    effective_path = rendered_dst.clone();
+                    wrote_adaptive = true;
                 }
             }
         }
+    }
+    if !wrote_adaptive {
+        let _ = fs::remove_file(&rendered_dst);
     }
 
     if has_hyprland() {

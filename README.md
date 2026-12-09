@@ -61,8 +61,8 @@ O Soberano Dotfiles foi desenvolvido com um motor de temas responsivo integrado 
 | <img src="assets/screenshots/tema-biolum-reef.webp" width="100%"> | <img src="assets/screenshots/ferramenta-temas.webp" width="100%"> |
 
 > [!TIP]
-> **São 23 bundles completos; todas as 23 capturas acima são da sessão real, sem mockup.**
-> Alterne com **`Super + Ctrl + B`** ou **`soberano-theme`** no terminal (estúdio GTK4 nativo `soberano-theme-rs`). Cada bundle aplica o wallpaper correspondente de `wallpapers/`, a geometria da barra do Wayle (26 presets), o dashboard e esquema do Matugen, os shaders GLSL 300 es adaptativos, o perfil de animação, o tema de cursor (`Hyprcursor` + `Xcursor`) e o pack de sons — de uma vez, sem Python residente.
+> **São 23 bundles nativos + Loja GitHub oficial (`ViniciusPHDU20/soberano-themes`) com temas multi-edge sob demanda verificados por SHA-256; todas as capturas são da sessão real, sem mockup.**
+> Alterne com **`Super + Ctrl + B`** ou **`soberano-theme`** no terminal (estúdio GTK4 nativo `soberano-theme-rs`, abas **Temas · 23**, **Barras · 26** e **Loja · GitHub**). Cada bundle aplica o wallpaper, a geometria da barra do Wayle (26 presets + bordas customizadas), o dashboard e esquema do Matugen, os shaders GLSL 300 es adaptativos, o perfil de animação, o tema de cursor (`Hyprcursor` + `Xcursor`) e o pack de sons — de uma vez, sem Python residente.
 
 ### Som interativo por tema
 
