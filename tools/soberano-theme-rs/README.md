@@ -1,11 +1,41 @@
 # soberano-theme-rs
 
-Motor nativo em **Rust + GTK4 (`gtk4-layer-shell`)** responsável por toda a engine de **Temas Unificados (`1..23`)**, **Presets de Barra Wayle (`1..26`)**, **Shaders GLSL `#version 300 es` Adaptativos** e pelo **Seletor Visual GTK4 (`Soberano Studio`)** — substituindo integralmente a lógica Bash + Python inline que antes vivia em `WayleBarPresetSelect.sh` e `soberano-theme.sh`.
+Motor nativo em Rust (zero Python residente) responsável por aplicar os **23 bundles de temas oficiais**, os **26 presets de barra Wayle**, os **shaders GLSL 300 es adaptativos**, pacotes **externos declarativos (`theme.toml`)** e a **Loja GitHub** com verificação obrigatória de SHA-256 — além do estúdio visual GTK4 **Soberano Studio** (3 abas: `Temas`, `Barras`, `Loja · GitHub`), que adapta sua própria geometria, texturas e emblema ao tema ativo.
 
-## Recursos
+## Comandos CLI
 
-- **Zero Python em runtime**: edição determinística de `config/wayle/config.toml`, `gaps_dynamic.lua`, `index.scss`, `kitty.conf`, GTK/Qt/Fuzzel e injeção de paleta Matugen nos shaders GLSL em Rust puro.
-- **Invariantes verificados em tempo de compilação e `cargo test`**:
-  - `Rounding` tipado (`none | sm | md | lg | full` — nunca `"xl"`).
-  - Garantia automatizada de que `"systray"` nunca entra em grupos `{ name = ..., modules = [...] }` do Wayle 0.7.1.
-- **Seletor Visual GTK4 (`Super + Ctrl + B`)**: cards visuais dos 23 temas com miniaturas em cache assíncrono (`~/.cache/soberano-theme-thumbs/`), busca instantânea, aba dedicada para os 26 presets de barra e aplicação isolada via `systemd-run --user --scope`.
+```bash
+soberano-theme-rs                        # Abre o Soberano Studio (aba Temas)
+soberano-theme-rs <1..23 | nome>         # Aplica um dos 23 temas oficiais
+soberano-theme-rs ext:<slug>             # Aplica tema externo instalado da Loja
+soberano-theme-rs preset [1..26 | nome]  # Abre aba Barras ou aplica preset Wayle
+soberano-theme-rs store                  # Abre o Soberano Studio na aba Loja · GitHub
+soberano-theme-rs store list             # Lista temas do catálogo remoto
+soberano-theme-rs store install <slug> [--apply]  # Baixa, valida SHA-256 e instala
+soberano-theme-rs store remove <slug>    # Remove tema instalado (~/.local/share/soberano/themes/<slug>)
+soberano-theme-rs shader <nome|refresh|off>       # Aplica/atualiza shader GLSL adaptativo
+```
+
+## Pacotes de Tema da Loja (`theme.toml` — Schema v1)
+
+Temas externos vivem em `~/.local/share/soberano/themes/<slug>/` (sem recompilar Rust).
+O cliente valida antes de extrair:
+
+- **URL HTTPS obrigatória** (`http://127.0.0.1` permitido apenas com `SOBERANO_STORE_URL` explícito para QA local);
+- **SHA-256 exato** verificado via `sha256sum` antes de abrir o `.tar.zst` (limite 50 MB);
+- **Listagem `tar --zstd -tvf` saneada** (bloqueia caminhos absolutos, `..` e symlinks/hardlinks);
+- **Invariantes Soberano**: `bar.scss` sem cores `#hex` fixas (100% Matugen), `shader.glsl` com `#version 300 es` e `wayle_layout` sem `"systray"` dentro de `modules = [...]` (regra Wayle 0.7.1);
+- **Seção `[ui]` tipada**: sobrescreve geometria/bordas/tipografia em todas as janelas GTK4 via `soberano-theme-style` sem permitir injeção arbitrária de CSS.
+
+Para empacotar um tema e gerar/atualizar o `registry.json`:
+
+```bash
+tools/pack-theme.sh ./caminho/do-tema ./dist https://raw.githubusercontent.com/ViniciusPHDU20/soberano-themes/main
+```
+
+## Build e Testes
+
+```bash
+cargo test --manifest-path tools/soberano-theme-rs/Cargo.toml
+bash tools/build.sh --portable --no-sudo --only soberano-theme-rs
+```

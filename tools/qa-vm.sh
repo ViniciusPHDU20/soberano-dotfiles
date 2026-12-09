@@ -434,7 +434,7 @@ studio_origami_wh=$(capture_studio "ferramenta-temas-origami")
 kb_ori=$(capture_layer_tool "$HOME/dotfiles/scripts/soberano-keybinds-rs" "soberano-keybinds" "suite-keybinds-origami" "$HOME/dotfiles/scripts/soberano-keybinds-rs")
 hw_ori=$(capture_layer_tool "$HOME/dotfiles/scripts/soberano-hardware-menu-rs" "soberano-hardware-menu" "suite-hardware-origami" "$HOME/dotfiles/scripts/soberano-hardware-menu-rs")
 sys_ori=$(capture_layer_tool "$HOME/dotfiles/scripts/soberano-sysup-rs" "soberano-sysup" "suite-sysup-origami" "$HOME/dotfiles/scripts/soberano-sysup-rs")
-wp_ori=$(capture_layer_tool "$HOME/dotfiles/scripts/wallpaper-picker-rs" "soberano-wallpaper-picker" "suite-wallpaper-origami" "pkill -f wallpaper-picker-rs" 240)
+wp_ori=$(capture_layer_tool "$HOME/dotfiles/scripts/wallpaper-picker-rs" "soberano-wallpaper-picker" "suite-wallpaper-origami" "pkill -f wallpaper-picker-rs" 40)
 ov_ori=$(capture_layer_tool "$HOME/dotfiles/scripts/soberano-overview.sh" "soberano-overview-rs" "suite-overview-origami" "$HOME/dotfiles/scripts/soberano-overview.sh")
 pkill -f '^/.*soberano-overview-rs$' >/dev/null 2>&1 || true
 
@@ -465,6 +465,94 @@ if [ -n "$kb_bio" ] && [ -n "$hw_bio" ] && [ -n "$kb_ori" ] && [ -n "$hw_ori" ] 
     printf "OK   GTK4Suite| kb=%s/%s | hw=%s/%s | sys=%s | wp=%s | ov=%s | disp=%s\n" "$kb_bio" "$kb_ori" "$hw_bio" "$hw_ori" "$sys_ori" "$wp_ori" "$ov_ori" "$dp_ori"
 else
     printf "FAIL GTK4Suite| kb=%s/%s | hw=%s/%s | sys=%s | wp=%s | ov=%s | disp=%s\n" "${kb_bio:-NONE}" "${kb_ori:-NONE}" "${hw_bio:-NONE}" "${hw_ori:-NONE}" "${sys_ori:-NONE}" "${wp_ori:-NONE}" "${ov_ori:-NONE}" "${dp_ori:-NONE}"
+    bad=1
+fi
+
+# Verify GitHub Theme Store end-to-end (pack-theme.sh -> local HTTP registry -> Studio Loja tab -> SHA-256 install/apply -> remove)
+rm -rf /tmp/qa-store-src /tmp/qa-store-dist
+mkdir -p /tmp/qa-store-src
+cp -f ~/dotfiles/wallpapers/Origami-Paper.webp /tmp/qa-store-src/wallpaper.webp
+cat > /tmp/qa-store-src/bar.scss <<'SCSS'
+/* External Store theme test partial (100% Matugen adaptive, zero hardcoded hex) */
+.bar {
+    border-right: 2px solid var(--accent);
+}
+SCSS
+cat > /tmp/qa-store-src/theme.toml <<'TOML'
+schema = 1
+slug = "dual-obsidian"
+name = "Dual Obsidian"
+tagline = "Trilho Esquerdo + Fita Direita • Dual-Edge"
+author = "Soberano QA"
+version = "1.0.0"
+tags = ["dual-edge", "vertical", "monolith"]
+base_theme_id = 21
+base_preset = 24
+matugen_scheme = "scheme-fidelity"
+matugen_contrast = "0.0"
+anim_profile = "11. Origami-Fold"
+sound_slug = "origami"
+icon_theme = "Papirus-Dark"
+cursor_theme = "Soberano-Origami"
+wallpaper = "wallpaper.webp"
+bar_scss = "bar.scss"
+shader = "off"
+rounding = 0
+border_size = 2
+
+[ui]
+texture_preset = 21
+shell_radius = 0
+card_radius = 0
+control_radius = 0
+pill_radius = 0
+thumb_radius = 0
+shell_bw = 2
+font_preset = "mono"
+title_transform = "uppercase"
+letter_spacing = "0.85px"
+studio_title = "DUAL OBSIDIAN // LOJA"
+TOML
+
+store_ok=0
+if bash ~/dotfiles/tools/pack-theme.sh /tmp/qa-store-src /tmp/qa-store-dist "http://127.0.0.1:18765" >/dev/null 2>&1; then
+    python3 -m http.server 18765 --bind 127.0.0.1 --directory /tmp/qa-store-dist >/dev/null 2>&1 &
+    HTTP_PID=$!
+    sleep 0.6
+    export SOBERANO_STORE_URL="http://127.0.0.1:18765/registry.json"
+
+    list_out=$(~/dotfiles/scripts/soberano-theme-rs store list 2>&1 || true)
+    # Open Studio directly on Store tab and capture screenshot
+    store_ui_wh=$(capture_layer_tool "env SOBERANO_STORE_URL=http://127.0.0.1:18765/registry.json $HOME/dotfiles/scripts/soberano-theme-rs store" "soberano-theme-studio" "studio-loja" "$HOME/dotfiles/scripts/soberano-theme-rs" 40)
+    # Install + apply via Store CLI (validates SHA-256 + tar + theme.toml + SCSS + Wayle)
+    inst_ok=0
+    if ~/dotfiles/scripts/soberano-theme-rs store install dual-obsidian --apply >/dev/null 2>&1; then
+        sleep 1.4
+        ext_active=$(cat ~/.cache/soberano_active_ext_theme.txt 2>/dev/null | tr -d '[:space:]' || true)
+        if [ "$ext_active" = "dual-obsidian" ] && [ -f ~/.cache/soberano_active_theme_ui.toml ]; then
+            inst_ok=1
+        fi
+    fi
+    # Verify external theme morphs other GTK4 tools too (keybinds)
+    kb_ext=$(capture_layer_tool "$HOME/dotfiles/scripts/soberano-keybinds-rs" "soberano-keybinds" "suite-keybinds-store" "$HOME/dotfiles/scripts/soberano-keybinds-rs")
+    # Cleanly remove external theme and confirm fallback to built-in theme
+    rm_ok=0
+    if ~/dotfiles/scripts/soberano-theme-rs store remove dual-obsidian >/dev/null 2>&1; then
+        if [ ! -d ~/.local/share/soberano/themes/dual-obsidian ] && [ ! -f ~/.cache/soberano_active_ext_theme.txt ]; then
+            rm_ok=1
+        fi
+    fi
+    kill "$HTTP_PID" 2>/dev/null || true
+    unset SOBERANO_STORE_URL
+
+    if printf '%s' "$list_out" | grep -q "dual-obsidian" && [ -n "$store_ui_wh" ] && [ "$inst_ok" -eq 1 ] && [ -n "$kb_ext" ] && [ "$rm_ok" -eq 1 ]; then
+        store_ok=1
+        printf "OK   StoreE2E | ui=%s | sha256_install=ok | ext_morph=%s | remove=ok\n" "$store_ui_wh" "$kb_ext"
+    else
+        printf "FAIL StoreE2E | ui=%s | inst=%s | kb_ext=%s | rm=%s\n" "${store_ui_wh:-NONE}" "$inst_ok" "${kb_ext:-NONE}" "$rm_ok"
+    fi
+fi
+if [ "$store_ok" -ne 1 ]; then
     bad=1
 fi
 exit $bad

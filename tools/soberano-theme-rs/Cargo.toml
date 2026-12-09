@@ -1,13 +1,16 @@
 [package]
 name = "soberano-theme-rs"
-version = "1.6.0"
+version = "1.8.0"
 edition = "2021"
-description = "Native Rust Theme Bundle & Wayle Bar Preset Engine + GTK4 Visual Picker for Soberano Linux"
+description = "Native Rust Theme Bundle, Wayle Bar Preset Engine, GitHub Store & Adaptive GTK4 Studio for Soberano Linux"
 
 [dependencies]
 gtk4 = { version = "0.11", features = ["v4_12"] }
 gtk4-layer-shell = "0.8"
 glib = "0.22"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+soberano-theme-style = { path = "../soberano-theme-style" }
 
 [profile.release]
 opt-level = 3

@@ -5,9 +5,11 @@ config/hypr/.last_shader
 config/hypr/config/user_*.lua
 config/hypr/config/hardware.lua
 config/hypr/config/cursor_dynamic.lua
+config/wayle/styles/_external_theme.scss
 *.bak.*
 *.lock
 !tools/*/Cargo.lock
 target/
 **/target/
 **/target-*/
+tools/.target/

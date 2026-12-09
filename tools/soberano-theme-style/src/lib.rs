@@ -29,17 +29,64 @@ pub struct ThemeUiStyle {
 }
 
 pub const ACTIVE_THEME_FILE: &str = "soberano_active_theme.txt";
+pub const ACTIVE_EXT_SLUG_FILE: &str = "soberano_active_ext_theme.txt";
+pub const ACTIVE_UI_OVERRIDE_FILE: &str = "soberano_active_theme_ui.toml";
 
 /// Reads the active Soberano theme ID (`1..=23`) from `~/.cache/soberano_active_theme.txt`.
 pub fn active_theme_id() -> u8 {
-    let cache = env::var("XDG_CACHE_HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| PathBuf::from(env::var("HOME").unwrap_or_default()).join(".cache"));
+    let cache = cache_dir();
     fs::read_to_string(cache.join(ACTIVE_THEME_FILE))
         .ok()
         .and_then(|s| s.trim().parse::<u8>().ok())
         .filter(|&id| (1..=THEME_COUNT).contains(&id))
         .unwrap_or(1)
+}
+
+/// Returns the active external store theme slug if an external theme is currently active.
+pub fn active_external_slug() -> Option<String> {
+    let raw = fs::read_to_string(cache_dir().join(ACTIVE_EXT_SLUG_FILE)).ok()?;
+    let slug = raw.trim();
+    if slug.len() >= 2
+        && slug.len() <= 48
+        && slug
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    {
+        Some(slug.to_string())
+    } else {
+        None
+    }
+}
+
+fn cache_dir() -> PathBuf {
+    env::var("XDG_CACHE_HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from(env::var("HOME").unwrap_or_default()).join(".cache"))
+}
+
+fn map_font_preset(preset: &str) -> Option<&'static str> {
+    match preset.trim().to_ascii_lowercase().as_str() {
+        "sans" | "inter" => Some("'Inter', 'Noto Sans', sans-serif"),
+        "mono" | "jetbrains" => Some("'JetBrainsMono Nerd Font', monospace"),
+        "serif" => Some("'Noto Serif', 'Noto Sans', serif"),
+        "editorial" => Some("'Inter', 'Helvetica Neue', 'Noto Sans', sans-serif"),
+        _ => None,
+    }
+}
+
+fn map_letter_spacing(val: &str) -> Option<&'static str> {
+    match val.trim() {
+        "0.2px" => Some("0.2px"),
+        "0.3px" => Some("0.3px"),
+        "0.35px" => Some("0.35px"),
+        "0.4px" => Some("0.4px"),
+        "0.6px" => Some("0.6px"),
+        "0.75px" => Some("0.75px"),
+        "0.8px" | "0.85px" => Some("0.85px"),
+        "0.9px" | "0.95px" => Some("0.95px"),
+        "1.0px" | "1.1px" => Some("1.1px"),
+        _ => None,
+    }
 }
 
 /// Loads Matugen `@define-color` lines from `~/.config/gtk-4.0/colors.css`
@@ -81,9 +128,109 @@ pub fn load_matugen_gtk_css() -> String {
 }
 
 impl ThemeUiStyle {
-    /// Returns the active theme's visual grammar.
+    /// Returns the active theme's visual grammar, applying validated overrides
+    /// from `~/.cache/soberano_active_theme_ui.toml` when an external Store theme is active.
     pub fn active() -> Self {
-        Self::for_theme(active_theme_id())
+        let base = Self::for_theme(active_theme_id());
+        if let Ok(raw) = fs::read_to_string(cache_dir().join(ACTIVE_UI_OVERRIDE_FILE)) {
+            if !raw.trim().is_empty() {
+                return base.with_override_toml(&raw);
+            }
+        }
+        base
+    }
+
+    /// Applies validated `[ui]` key=value overrides from an external theme manifest.
+    /// Rejects arbitrary CSS strings to prevent injection from untrusted themes.
+    pub fn with_override_toml(mut self, raw: &str) -> Self {
+        for line in raw.lines() {
+            let trimmed = line.trim();
+            if trimmed.is_empty() || trimmed.starts_with('#') || trimmed.starts_with('[') {
+                continue;
+            }
+            let Some((k, v)) = trimmed.split_once('=') else {
+                continue;
+            };
+            let key = k.trim();
+            let val = v.trim().trim_matches('"').trim_matches('\'');
+            match key {
+                "texture_preset" => {
+                    if let Ok(id) = val.parse::<u8>() {
+                        if (1..=THEME_COUNT).contains(&id) {
+                            self.theme_id = id;
+                        }
+                    }
+                }
+                "shell_bg_alpha" => {
+                    if let Ok(a) = val.parse::<f32>() {
+                        if (0.72..=0.99).contains(&a) {
+                            self.shell_bg_alpha = a;
+                        }
+                    }
+                }
+                "shell_border_alpha" => {
+                    if let Ok(a) = val.parse::<f32>() {
+                        if (0.15..=0.98).contains(&a) {
+                            self.shell_border_alpha = a;
+                        }
+                    }
+                }
+                "neutral_shell_border" => {
+                    if let Ok(b) = val.parse::<bool>() {
+                        self.neutral_shell_border = b;
+                    }
+                }
+                "shell_bw" => {
+                    if let Ok(bw) = val.parse::<u8>() {
+                        if (1..=3).contains(&bw) {
+                            self.shell_bw = bw;
+                        }
+                    }
+                }
+                "shell_radius" => {
+                    if let Ok(r) = val.parse::<u16>() {
+                        self.shell_radius = r.min(28);
+                    }
+                }
+                "card_radius" => {
+                    if let Ok(r) = val.parse::<u16>() {
+                        self.card_radius = r.min(24);
+                    }
+                }
+                "control_radius" => {
+                    if let Ok(r) = val.parse::<u16>() {
+                        self.control_radius = r.min(999);
+                    }
+                }
+                "pill_radius" => {
+                    if let Ok(r) = val.parse::<u16>() {
+                        self.pill_radius = r.min(999);
+                    }
+                }
+                "thumb_radius" => {
+                    if let Ok(r) = val.parse::<u16>() {
+                        self.thumb_radius = r.min(20);
+                    }
+                }
+                "font_preset" => {
+                    if let Some(ff) = map_font_preset(val) {
+                        self.font_family = ff;
+                    }
+                }
+                "title_transform" => match val {
+                    "uppercase" => self.title_transform = "uppercase",
+                    "none" => self.title_transform = "none",
+                    _ => {}
+                },
+                "letter_spacing" => {
+                    if let Some(ls) = map_letter_spacing(val) {
+                        self.letter_spacing = ls;
+                    }
+                }
+                _ => {}
+            }
+        }
+        self
     }
 
     /// Returns the visual grammar for a specific theme ID (`1..=23`).
@@ -748,5 +895,33 @@ mod tests {
         assert_eq!(ACTIVE_THEME_FILE, "soberano_active_theme.txt");
         assert_eq!(ThemeUiStyle::for_theme(0), ThemeUiStyle::for_theme(1));
         assert_eq!(ThemeUiStyle::for_theme(99), ThemeUiStyle::for_theme(1));
+    }
+
+    #[test]
+    fn external_override_applies_validated_values_and_blocks_injection() {
+        let base = ThemeUiStyle::for_theme(1);
+        let raw = r#"
+            [ui]
+            texture_preset = 21
+            shell_radius = 0
+            card_radius = 0
+            control_radius = 9999
+            shell_bw = 2
+            font_preset = "mono"
+            title_transform = "uppercase"
+            letter_spacing = "0.85px"
+            # malicious value should be ignored
+            title_transform = "uppercase; background: red"
+            font_preset = "ComicSans; } window { color: #ff0000"
+        "#;
+        let morphed = base.with_override_toml(raw);
+        assert_eq!(morphed.theme_id, 21);
+        assert_eq!(morphed.shell_radius, 0);
+        assert_eq!(morphed.card_radius, 0);
+        assert_eq!(morphed.control_radius, 999);
+        assert_eq!(morphed.shell_bw, 2);
+        assert_eq!(morphed.font_family, "'JetBrainsMono Nerd Font', monospace");
+        assert_eq!(morphed.title_transform, "uppercase");
+        assert!(!morphed.texture_css(".s", ".c").contains('#'));
     }
 }

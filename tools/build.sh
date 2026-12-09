@@ -222,6 +222,9 @@ fi
 
 export RUSTFLAGS="$OPTIMIZED_RUSTFLAGS"
 export CARGO_BUILD_JOBS="$SAFE_JOBS"
+# Shared target dir across all crates: compiles gtk4/cairo/glib ONCE instead of 14x (~6.4 GB -> ~1 GB)
+SHARED_TARGET_DIR="${CARGO_TARGET_DIR:-$SCRIPT_DIR/.target}"
+export CARGO_TARGET_DIR="$SHARED_TARGET_DIR"
 
 # 3. Compile Selected Crates
 for crate in "${TO_BUILD[@]}"; do
@@ -232,16 +235,17 @@ for crate in "${TO_BUILD[@]}"; do
             cd "$src_dir"
             cargo build --release --quiet
         )
-        cp -f "$src_dir/target/release/$crate" "$DOTFILES_DIR/scripts/$crate"
+        cp -f "$SHARED_TARGET_DIR/release/$crate" "$DOTFILES_DIR/scripts/$crate"
         chmod +x "$DOTFILES_DIR/scripts/$crate"
         link_crate_binaries "$crate"
-        if [ "$CLEAN_AFTER" = true ]; then
-            rm -rf "$src_dir/target"
-            log_info "target/ de $crate removido (--clean)."
-        fi
         log_success "$crate compilado e instalado com sucesso."
     fi
 done
+
+if [ "$CLEAN_AFTER" = true ]; then
+    rm -rf "$SHARED_TARGET_DIR" "$SCRIPT_DIR"/*/target
+    log_info "Caches Cargo removidos (--clean)."
+fi
 
 printf "\n"
 log_success "Todas as ferramentas nativas selecionadas foram construídas para a máquina do cliente!"

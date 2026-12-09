@@ -11,6 +11,7 @@ use std::time::Duration;
 use crate::specs::{
     resolve_preset, HudCompanion, PresetSpec, ThemeSpec, BAR_DEFAULTS, PRESETS,
 };
+use crate::store::ExternalTheme;
 use crate::toml_edit::{replace_bar_layout, update_kitty_opacity, update_toml_table, upsert_ini_key};
 
 pub fn home_dir() -> PathBuf {
@@ -35,6 +36,12 @@ pub fn data_dir() -> PathBuf {
     env::var("XDG_DATA_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|_| home_dir().join(".local/share"))
+}
+
+pub fn config_dir() -> PathBuf {
+    env::var("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| home_dir().join(".config"))
 }
 
 pub fn dotfiles_dir() -> PathBuf {
@@ -87,7 +94,7 @@ fn run_quiet(program: &str, args: &[&str]) -> bool {
         .unwrap_or(false)
 }
 
-fn write_file_ensuring_dir(path: &Path, content: &str) -> Result<(), String> {
+pub fn write_file_ensuring_dir(path: &Path, content: &str) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)
             .map_err(|e| format!("Falha ao criar diretório {}: {e}", parent.display()))?;
@@ -197,14 +204,18 @@ pub fn apply_shader(shader_name: &str, dotfiles: &Path) -> Result<(), String> {
         return Ok(());
     }
 
-    let candidate_user = hypr_cfg.join("shaders").join(format!("{shader_name}.frag"));
-    let candidate_repo = dotfiles.join("config/hypr/shaders").join(format!("{shader_name}.frag"));
-    let src_path = if candidate_user.is_file() {
-        candidate_user
-    } else if candidate_repo.is_file() {
-        candidate_repo
+    let src_path = if Path::new(shader_name).is_absolute() && Path::new(shader_name).is_file() {
+        PathBuf::from(shader_name)
     } else {
-        return Err(format!("Shader não encontrado: {shader_name}.frag"));
+        let candidate_user = hypr_cfg.join("shaders").join(format!("{shader_name}.frag"));
+        let candidate_repo = dotfiles.join("config/hypr/shaders").join(format!("{shader_name}.frag"));
+        if candidate_user.is_file() {
+            candidate_user
+        } else if candidate_repo.is_file() {
+            candidate_repo
+        } else {
+            return Err(format!("Shader não encontrado: {shader_name}.frag"));
+        }
     };
 
     let mut effective_path = src_path.clone();
@@ -592,6 +603,11 @@ pub fn apply_theme(theme: &ThemeSpec) -> Result<(), String> {
     let dotfiles = dotfiles_dir();
     let cache = cache_dir();
 
+    // Clear any previously active external Store theme overrides
+    let _ = fs::remove_file(cache.join(soberano_theme_style::ACTIVE_EXT_SLUG_FILE));
+    let _ = fs::remove_file(cache.join(soberano_theme_style::ACTIVE_UI_OVERRIDE_FILE));
+    let _ = fs::remove_file(dotfiles.join("config/wayle/styles/_external_theme.scss"));
+
     write_file_ensuring_dir(&cache.join("soberano_active_theme.txt"), &format!("{}\n", theme.id))?;
     write_file_ensuring_dir(&cache.join("soberano_matugen_scheme.txt"), &format!("{}\n", theme.matugen_scheme))?;
     write_file_ensuring_dir(&cache.join("soberano_matugen_contrast.txt"), &format!("{}\n", theme.matugen_contrast))?;
@@ -710,6 +726,234 @@ pub fn apply_theme(theme: &ThemeSpec) -> Result<(), String> {
         theme.cursor_theme,
         theme.matugen_scheme,
         anim_short
+    );
+    Ok(())
+}
+
+/// Applies an installed external Store theme (`~/.local/share/soberano/themes/<slug>/`)
+/// using the exact same Wayle/Matugen/Hyprland/Shader/GTK4 pipeline with zero Rust recompile.
+pub fn apply_external_theme(ext: &ExternalTheme) -> Result<(), String> {
+    let dotfiles = dotfiles_dir();
+    let cache = cache_dir();
+
+    write_file_ensuring_dir(
+        &cache.join(soberano_theme_style::ACTIVE_THEME_FILE),
+        &format!("{}\n", ext.base_theme_id),
+    )?;
+    write_file_ensuring_dir(
+        &cache.join(soberano_theme_style::ACTIVE_EXT_SLUG_FILE),
+        &format!("{}\n", ext.slug),
+    )?;
+    let ui_override_path = cache.join(soberano_theme_style::ACTIVE_UI_OVERRIDE_FILE);
+    if ext.ui_toml.trim().is_empty() {
+        let _ = fs::remove_file(&ui_override_path);
+    } else {
+        write_file_ensuring_dir(&ui_override_path, &ext.ui_toml)?;
+    }
+
+    write_file_ensuring_dir(
+        &cache.join("soberano_matugen_scheme.txt"),
+        &format!("{}\n", ext.matugen_scheme),
+    )?;
+    write_file_ensuring_dir(
+        &cache.join("soberano_matugen_contrast.txt"),
+        &format!("{}\n", ext.matugen_contrast),
+    )?;
+    write_file_ensuring_dir(
+        &cache.join("soberano_active_sound.txt"),
+        &format!("{}\n", ext.sound_slug),
+    )?;
+
+    println!(":: Aplicando Tema da Loja: {} ({})", ext.name, ext.slug);
+
+    // 0. Sound chime + icon theme + dual Hyprcursor/Xcursor pack (base theme pack)
+    let sound_sh = dotfiles.join("scripts/soberano-sound.sh");
+    if sound_sh.is_file() {
+        let _ = Command::new(&sound_sh)
+            .arg("theme")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn();
+    }
+    apply_icon_theme(&ext.icon_theme, &dotfiles);
+
+    let cursor_bin = dotfiles.join("scripts/soberano-cursors-gen-rs");
+    if cursor_bin.is_file() {
+        let id_str = ext.base_theme_id.to_string();
+        run_quiet(
+            &cursor_bin.to_string_lossy(),
+            &["--theme", &id_str, "--apply", "--quiet"],
+        );
+    }
+
+    // 1. Sync Matugen scheme/contrast + Dashboard SVG emblem in Wayle config.toml
+    let wayle_cfg = dotfiles.join("config/wayle/config.toml");
+    if let Ok(cur) = fs::read_to_string(&wayle_cfg) {
+        let scheme_val = format!("\"{}\"", ext.matugen_scheme);
+        let icon_val = format!("\"{}\"", ext.dash_icon);
+        let mut next = update_toml_table(
+            &cur,
+            "styling",
+            &[
+                ("matugen-scheme", &scheme_val),
+                ("matugen-contrast", &ext.matugen_contrast),
+            ],
+        );
+        next = update_toml_table(&next, "modules.dashboard", &[("icon-override", &icon_val)]);
+        let _ = fs::write(&wayle_cfg, next);
+    }
+    sync_wayle_icons(&dotfiles, &ext.dash_icon);
+
+    // 2. Apply base Wayle preset + optional external Wayle/Hyprland/SCSS overrides
+    let preset = resolve_preset(&ext.base_preset.to_string())
+        .or_else(|| PRESETS.get(1))
+        .ok_or_else(|| format!("Preset base {} não encontrado", ext.base_preset))?;
+    apply_preset(preset, false)?;
+
+    let mut needs_wayle_restart = false;
+    if ext.wayle_location.is_some() || ext.wayle_layout.is_some() {
+        if let Ok(mut cfg) = fs::read_to_string(&wayle_cfg) {
+            if let Some(ref loc) = ext.wayle_location {
+                let loc_val = format!("\"{loc}\"");
+                cfg = update_toml_table(&cfg, "bar", &[("location", &loc_val)]);
+                needs_wayle_restart = true;
+            }
+            if let Some(ref layout) = ext.wayle_layout {
+                cfg = replace_bar_layout(&cfg, layout);
+                needs_wayle_restart = true;
+            }
+            let _ = fs::write(&wayle_cfg, cfg);
+        }
+    }
+
+    let styles_dir = dotfiles.join("config/wayle/styles");
+    let ext_scss_dst = styles_dir.join("_external_theme.scss");
+    if let Some(ref scss_rel) = ext.bar_scss_rel {
+        let scss_src = ext.dir.join(scss_rel);
+        if let Ok(scss_body) = fs::read_to_string(&scss_src) {
+            let _ = write_file_ensuring_dir(&ext_scss_dst, &scss_body);
+            if let Ok(mut idx) = fs::read_to_string(styles_dir.join("index.scss")) {
+                if !idx.contains("@import \"external_theme\";") {
+                    idx.push_str("@import \"external_theme\";\n");
+                    let _ = fs::write(styles_dir.join("index.scss"), idx);
+                }
+            }
+            needs_wayle_restart = true;
+        }
+    } else {
+        let _ = fs::remove_file(&ext_scss_dst);
+    }
+
+    if ext.gaps_in.is_some()
+        || ext.gaps_out.is_some()
+        || ext.rounding.is_some()
+        || ext.border_size.is_some()
+        || ext.blur.is_some()
+    {
+        let h = preset.hypr;
+        let gaps_in = ext.gaps_in.map(u32::from).unwrap_or(h.gaps_in);
+        let gaps_out = ext
+            .gaps_out
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| h.gaps_out.to_string());
+        let rounding = ext.rounding.map(u32::from).unwrap_or(h.rounding);
+        let border_size = ext.border_size.map(u32::from).unwrap_or(h.border_size);
+        let blur_enabled = ext.blur.unwrap_or(h.blur_enabled);
+        let gaps_lua = format!(
+            "-- Dynamic Hyprland Visuals (External Store Theme: {})\n\
+             DYNAMIC_GAPS_IN = {gaps_in}\n\
+             DYNAMIC_GAPS_OUT = {gaps_out}\n\
+             DYNAMIC_ROUNDING = {rounding}\n\
+             DYNAMIC_BORDER_SIZE = {border_size}\n\
+             DYNAMIC_BORDER_ANGLE = {}\n\
+             DYNAMIC_INACTIVE_OPACITY = {}\n\
+             DYNAMIC_BLUR_ENABLED = {}\n\
+             DYNAMIC_BLUR_SIZE = {}\n\
+             DYNAMIC_BLUR_PASSES = {}\n\
+             DYNAMIC_BLUR_XRAY = {}\n",
+            ext.slug,
+            h.border_angle,
+            h.inactive_opacity,
+            if blur_enabled { "true" } else { "false" },
+            h.blur_size,
+            h.blur_passes,
+            if h.blur_xray { "true" } else { "false" },
+        );
+        let _ = write_file_ensuring_dir(&dotfiles.join("config/hypr/config/gaps_dynamic.lua"), &gaps_lua);
+        if has_hyprland() {
+            let eval_str = format!(
+                "hl.config({{ general = {{ gaps_in = {gaps_in}, gaps_out = {gaps_out}, border_size = {border_size} }}, decoration = {{ rounding = {rounding}, blur = {{ enabled = {} }} }} }})",
+                if blur_enabled { "true" } else { "false" },
+            );
+            run_quiet("hyprctl", &["eval", &eval_str]);
+        }
+    }
+
+    if needs_wayle_restart {
+        let wayle_active = run_quiet("systemctl", &["--user", "is-active", "--quiet", "wayle.service"]);
+        if wayle_active || has_wayland() {
+            run_quiet("systemctl", &["--user", "reset-failed", "wayle.service"]);
+            run_quiet("systemctl", &["--user", "restart", "wayle.service"]);
+        }
+    }
+
+    // 3. Animation profile + Kitty opacity
+    let anim_src = dotfiles
+        .join("config/hypr/animations")
+        .join(format!("{}.lua", ext.anim_profile));
+    if anim_src.is_file() {
+        let _ = fs::copy(&anim_src, dotfiles.join("config/hypr/config/animations.lua"));
+        let _ = write_file_ensuring_dir(
+            &cache.join("soberano_animation.txt"),
+            &format!("{}\n", ext.anim_profile),
+        );
+    }
+    let kitty_cfg = dotfiles.join("config/kitty/kitty.conf");
+    if let Ok(cur) = fs::read_to_string(&kitty_cfg) {
+        let next = update_kitty_opacity(&cur, &ext.kitty_opacity);
+        let _ = fs::write(&kitty_cfg, next);
+    }
+
+    // 4. Wallpaper + Matugen color extraction
+    let wp_path = ext.wallpaper_path();
+    let wp_script = dotfiles.join("scripts/WallpaperSelect.sh");
+    if wp_path.is_file() && wp_script.is_file() {
+        let _ = Command::new(&wp_script)
+            .args(["--apply", &wp_path.to_string_lossy()])
+            .env("SOBERANO_BUNDLE_APPLY", "1")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+
+    // 5. Adaptive GLSL screen shader (supports external .glsl inside theme dir OR built-in shader name)
+    if ext.shader.ends_with(".glsl") {
+        let sh_abs = ext.dir.join(&ext.shader);
+        if sh_abs.is_file() {
+            let _ = apply_shader(&sh_abs.to_string_lossy(), &dotfiles);
+        }
+    } else {
+        let _ = apply_shader(&ext.shader, &dotfiles);
+    }
+
+    // 6. Reload Hyprland + Kitty + Notification
+    if has_hyprland() {
+        run_quiet("hyprctl", &["reload"]);
+    }
+    run_quiet("killall", &["-SIGUSR1", "kitty"]);
+
+    let title = format!("󰏘 {} (Loja)", ext.name);
+    let body = format!(
+        "Autor: {} • v{}\nBase: Preset #{} • Cursor: {} • {}",
+        ext.author, ext.version, ext.base_preset, ext.cursor_theme, ext.matugen_scheme
+    );
+    run_quiet("notify-send", &["-u", "normal", "-a", "Soberano Store", &title, &body]);
+
+    println!(
+        "✓ Tema externo '{}' ({}) aplicado com sucesso",
+        ext.name, ext.slug
     );
     Ok(())
 }
